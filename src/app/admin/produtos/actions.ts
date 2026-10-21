@@ -1,0 +1,263 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { can, getStaff } from "@/lib/auth";
+import { parseBRL, parseIntField, slugify } from "@/lib/format";
+import { MAX_IMAGES, SPECS } from "@/lib/products";
+
+/* ---------- helpers ---------- */
+
+function fail(path: string, msg: string): never {
+  redirect(`${path}?erro=${encodeURIComponent(msg)}`);
+}
+
+function done(path: string, msg: string): never {
+  revalidatePath("/admin/produtos", "layout");
+  revalidatePath("/");
+  redirect(`${path}?ok=${encodeURIComponent(msg)}`);
+}
+
+async function guard(path: string) {
+  const staff = await getStaff();
+  if (!staff || !can(staff, "products", "write")) fail(path, "Seu cargo não tem permissão para editar produtos.");
+  return staff;
+}
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+function readSpecs(fd: FormData) {
+  const specs: Record<string, string | number> = {};
+  for (const s of SPECS) {
+    const raw = text(fd, `spec_${s.key}`);
+    if (!raw) continue;
+    if (s.type === "number") {
+      const n = Number(raw.replace(",", "."));
+      if (Number.isFinite(n)) specs[s.key] = n;
+    } else {
+      specs[s.key] = raw;
+    }
+  }
+  return specs;
+}
+
+function readProduct(fd: FormData, path: string) {
+  const name = text(fd, "name");
+  const category_id = text(fd, "category_id");
+  if (!name) fail(path, "Informe o nome do produto.");
+  if (!category_id) fail(path, "Escolha uma categoria.");
+  const slug = slugify(text(fd, "slug") || name);
+  if (!slug) fail(path, "Não foi possível gerar o endereço (slug) a partir do nome.");
+  return {
+    name,
+    slug,
+    category_id,
+    brand: text(fd, "brand") || null,
+    description: text(fd, "description") || null,
+    specs: readSpecs(fd),
+    active: fd.get("active") === "on",
+  };
+}
+
+function readVariant(fd: FormData, path: string) {
+  const price = parseBRL(fd.get("price"));
+  if (price === null || Number.isNaN(price) || price <= 0) fail(path, "Informe um preço de tabela válido (ex.: 4.990,00).");
+  const promo = parseBRL(fd.get("promo_price"));
+  if (promo !== null && (Number.isNaN(promo) || promo <= 0 || promo >= price))
+    fail(path, "O preço promocional precisa ser maior que zero e menor que o de tabela.");
+  const min = parseIntField(fd.get("min_stock"), 1);
+  if (Number.isNaN(min)) fail(path, "Estoque mínimo precisa ser um número inteiro.");
+  const sku = text(fd, "sku").toUpperCase();
+  return {
+    name: text(fd, "variant_name") || "Padrão",
+    sku: sku || null,
+    price_cents: price,
+    promo_price_cents: promo,
+    min_stock: min,
+  };
+}
+
+function readInitialStock(fd: FormData, path: string) {
+  const n = parseIntField(fd.get("initial_stock"), 0);
+  if (Number.isNaN(n)) fail(path, "Estoque inicial precisa ser um número inteiro.");
+  return n;
+}
+
+type Supa = Awaited<ReturnType<typeof createClient>>;
+
+/** Estoque só muda por movimentação: o trigger do banco aplica no saldo. */
+async function addInitialStock(supabase: Supa, variantId: string, qty: number, actor: string) {
+  if (qty <= 0) return null;
+  const { error } = await supabase.from("inventory_movements").insert({
+    variant_id: variantId,
+    quantity: qty,
+    reason: "entry",
+    note: "Estoque inicial no cadastro",
+    actor,
+  });
+  return error;
+}
+
+async function setFeatured(supabase: Supa, productId: string, on: boolean) {
+  if (on) await supabase.from("featured_products").upsert({ product_id: productId }, { onConflict: "product_id", ignoreDuplicates: true });
+  else await supabase.from("featured_products").delete().eq("product_id", productId);
+}
+
+const skuOrMsg = (code: string | undefined, msg: string | undefined) =>
+  code === "23505" ? "Esse SKU já está em uso por outra variação." : `Erro ao salvar variação: ${msg}`;
+
+/* ---------- produto ---------- */
+
+export async function createProduct(fd: FormData) {
+  const path = "/admin/produtos/novo";
+  const staff = await guard(path);
+  const supabase = await createClient();
+  const product = readProduct(fd, path);
+  const variant = readVariant(fd, path);
+  const stock = readInitialStock(fd, path);
+
+  // slug único: tenta o gerado e, se já existir, acrescenta um sufixo curto
+  let productId: string | null = null;
+  let slug = product.slug;
+  for (let i = 0; i < 4 && !productId; i++) {
+    const { data, error } = await supabase.from("products").insert({ ...product, slug }).select("id").single();
+    if (data) productId = data.id;
+    else if (error?.code === "23505") slug = `${product.slug}-${Math.random().toString(36).slice(2, 6)}`;
+    else fail(path, `Erro ao salvar produto: ${error?.message}`);
+  }
+  if (!productId) fail(path, "Não foi possível gerar um endereço único para o produto.");
+
+  const { data: v, error: vErr } = await supabase
+    .from("product_variants")
+    .insert({ product_id: productId, ...variant })
+    .select("id")
+    .single();
+  if (vErr || !v) {
+    await supabase.from("products").delete().eq("id", productId);
+    fail(path, skuOrMsg(vErr?.code, vErr?.message));
+  }
+
+  const stockErr = await addInitialStock(supabase, v.id, stock, staff.user_id);
+  await setFeatured(supabase, productId, fd.get("featured") === "on");
+
+  const editPath = `/admin/produtos/${productId}`;
+  if (stockErr) fail(editPath, `Produto criado, mas o estoque inicial não foi lançado: ${stockErr.message}`);
+  done(editPath, "Produto criado. Agora adicione as fotos.");
+}
+
+export async function updateProduct(productId: string, fd: FormData) {
+  const path = `/admin/produtos/${productId}`;
+  await guard(path);
+  const supabase = await createClient();
+  const product = readProduct(fd, path);
+
+  const { error } = await supabase.from("products").update(product).eq("id", productId);
+  if (error) fail(path, error.code === "23505" ? "Já existe outro produto com esse endereço (slug)." : error.message);
+
+  await setFeatured(supabase, productId, fd.get("featured") === "on");
+  done(path, "Produto salvo.");
+}
+
+/* ---------- variações ---------- */
+
+export async function addVariant(productId: string, fd: FormData) {
+  const path = `/admin/produtos/${productId}`;
+  const staff = await guard(path);
+  const supabase = await createClient();
+  const variant = readVariant(fd, path);
+  const stock = readInitialStock(fd, path);
+
+  const { data: v, error } = await supabase
+    .from("product_variants")
+    .insert({ product_id: productId, ...variant })
+    .select("id")
+    .single();
+  if (error || !v) fail(path, skuOrMsg(error?.code, error?.message));
+
+  const stockErr = await addInitialStock(supabase, v.id, stock, staff.user_id);
+  if (stockErr) fail(path, `Variação criada, mas o estoque inicial não foi lançado: ${stockErr.message}`);
+  done(path, `Variação "${variant.name}" adicionada.`);
+}
+
+export async function updateVariant(productId: string, variantId: string, fd: FormData) {
+  const path = `/admin/produtos/${productId}`;
+  await guard(path);
+  const supabase = await createClient();
+  const variant = readVariant(fd, path);
+
+  const { error } = await supabase
+    .from("product_variants")
+    .update({ ...variant, active: fd.get("variant_active") === "on" })
+    .eq("id", variantId)
+    .eq("product_id", productId);
+  if (error) fail(path, skuOrMsg(error.code, error.message));
+  done(path, `Variação "${variant.name}" salva.`);
+}
+
+/* ---------- fotos ---------- */
+
+/**
+ * O navegador envia o arquivo direto ao Storage (sem passar pelo servidor, evitando limite de tamanho
+ * da Vercel) e depois chama esta ação para registrar as fotos no produto.
+ */
+export async function registerImages(
+  productId: string,
+  paths: string[]
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const staff = await getStaff();
+  if (!staff || !can(staff, "products", "write")) return { ok: false, error: "Seu cargo não tem permissão para editar produtos." };
+  const supabase = await createClient();
+
+  const valid = paths.filter((p) => p.startsWith(`${productId}/`) && !p.includes(".."));
+  const { data: existing } = await supabase.from("product_images").select("sort_order").eq("product_id", productId);
+  const room = MAX_IMAGES - (existing?.length ?? 0);
+  const accepted = valid.slice(0, Math.max(0, room));
+  const rejected = valid.slice(accepted.length);
+  if (rejected.length) await supabase.storage.from("products").remove(rejected);
+  if (!accepted.length) return { ok: false, error: `Limite de ${MAX_IMAGES} fotos por produto.` };
+
+  let order = Math.max(-1, ...(existing ?? []).map((i) => i.sort_order ?? 0));
+  const { error } = await supabase
+    .from("product_images")
+    .insert(accepted.map((storage_path) => ({ product_id: productId, storage_path, sort_order: ++order })));
+  if (error) {
+    await supabase.storage.from("products").remove(accepted);
+    return { ok: false, error: `Erro ao registrar fotos: ${error.message}` };
+  }
+
+  revalidatePath("/admin/produtos", "layout");
+  revalidatePath("/");
+  return { ok: true, count: accepted.length };
+}
+
+export async function deleteImage(productId: string, imageId: string) {
+  const path = `/admin/produtos/${productId}`;
+  await guard(path);
+  const supabase = await createClient();
+
+  const { data: img } = await supabase
+    .from("product_images")
+    .select("storage_path")
+    .eq("id", imageId)
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (!img) fail(path, "Foto não encontrada.");
+
+  const { error } = await supabase.from("product_images").delete().eq("id", imageId);
+  if (error) fail(path, error.message);
+  await supabase.storage.from("products").remove([img.storage_path]);
+  done(path, "Foto removida.");
+}
+
+export async function makeCover(productId: string, imageId: string) {
+  const path = `/admin/produtos/${productId}`;
+  await guard(path);
+  const supabase = await createClient();
+
+  const { data: imgs } = await supabase.from("product_images").select("sort_order").eq("product_id", productId);
+  const min = Math.min(0, ...(imgs ?? []).map((i) => i.sort_order ?? 0));
+  const { error } = await supabase.from("product_images").update({ sort_order: min - 1 }).eq("id", imageId);
+  if (error) fail(path, error.message);
+  done(path, "Capa atualizada.");
+}

@@ -1,0 +1,109 @@
+import { SPECS, type Specs } from "@/lib/products";
+import { Field, Section, Toggle, inputCls } from "./ui";
+
+type Category = { id: string; name: string };
+type ProductLike = {
+  name: string;
+  slug: string;
+  brand: string | null;
+  description: string | null;
+  specs: unknown;
+  category_id: string | null;
+};
+
+export function ProductInfoFields({ product, categories }: { product?: ProductLike; categories: Category[] }) {
+  const specs = (product?.specs ?? {}) as Specs;
+  return (
+    <>
+      <Section first title="Informações básicas">
+        <Field label="Nome" required hint="Tipo + marca + modelo + potência: é assim que o cliente busca.">
+          <input name="name" required defaultValue={product?.name} placeholder="Patinete Elétrico Kugoo G2 Pro 800W" className={inputCls} />
+        </Field>
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Field label="Categoria" required>
+            <select name="category_id" required defaultValue={product?.category_id ?? ""} className={inputCls}>
+              <option value="" disabled>Escolha…</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Marca">
+            <input name="brand" defaultValue={product?.brand ?? ""} placeholder="Kugoo" className={inputCls} />
+          </Field>
+        </div>
+        <Field label="Descrição" hint="Escreva para leigos: autonomia em km, velocidade, para quem é indicado.">
+          <textarea
+            name="description"
+            rows={5}
+            defaultValue={product?.description ?? ""}
+            placeholder="Motor de 800 W, bateria 48V 15Ah, freios a disco nas duas rodas…"
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Endereço na loja" hint="Deixe em branco para gerar a partir do nome.">
+          <div className="flex items-center rounded-xl border border-line bg-white pl-3.5 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+            <span className="text-sm text-muted">/produto/</span>
+            <input
+              name="slug"
+              defaultValue={product?.slug ?? ""}
+              placeholder="gerado-automaticamente"
+              className="w-full rounded-xl bg-transparent py-2.5 pl-0.5 pr-3.5 text-sm outline-none"
+            />
+          </div>
+        </Field>
+      </Section>
+
+      <Section title="Especificações" desc="Aparecem na página do produto. Preencha só o que fizer sentido.">
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          {SPECS.map((s) => (
+            <Field key={s.key} label={s.label}>
+              <input
+                name={`spec_${s.key}`}
+                defaultValue={specs[s.key] ?? ""}
+                inputMode={s.type === "number" ? "decimal" : undefined}
+                placeholder={s.placeholder}
+                className={inputCls}
+              />
+            </Field>
+          ))}
+        </div>
+      </Section>
+    </>
+  );
+}
+
+export function VisibilityFields({ active = true, featured = false }: { active?: boolean; featured?: boolean }) {
+  return (
+    <div className="space-y-4">
+      <Toggle name="active" defaultChecked={active} label="Ativo na loja" hint="Inativo some da loja, mas mantém o histórico de pedidos." />
+      <Toggle name="featured" defaultChecked={featured} label="Destaque na home" hint="Aparece em “Ofertas da semana”." />
+    </div>
+  );
+}
+
+/** Campos de uma variação nova (no cadastro do produto ou em "+ Nova variação"). */
+export function VariantFields({ defaultName = "Padrão" }: { defaultName?: string }) {
+  return (
+    <div className="grid gap-x-4 sm:grid-cols-2">
+      <Field label="Variação" hint='Cor, voltagem… Use "Padrão" se o produto não tiver.'>
+        <input name="variant_name" defaultValue={defaultName} placeholder="Preto" className={inputCls} />
+      </Field>
+      <Field label="SKU" hint="Código interno, opcional.">
+        <input name="sku" placeholder="KG-G2P-PR" className={`${inputCls} uppercase`} />
+      </Field>
+      <Field label="Preço de tabela" required>
+        <input name="price" required inputMode="decimal" placeholder="4.990,00" className={inputCls} />
+      </Field>
+      <Field label="Preço promocional" hint='Se preencher, aparece "% OFF" e o de tabela riscado.'>
+        <input name="promo_price" inputMode="decimal" placeholder="4.490,00" className={inputCls} />
+      </Field>
+      <Field label="Estoque inicial" hint="Quantas unidades você tem agora.">
+        <input name="initial_stock" inputMode="numeric" defaultValue="0" className={inputCls} />
+      </Field>
+      <Field label="Estoque mínimo" hint="Abaixo disso o painel avisa para repor.">
+        <input name="min_stock" inputMode="numeric" defaultValue="1" className={inputCls} />
+      </Field>
+    </div>
+  );
+}

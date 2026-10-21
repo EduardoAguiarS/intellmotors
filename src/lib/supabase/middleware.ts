@@ -24,7 +24,10 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims() valida o JWT localmente (chaves públicas em cache) e só vai à rede quando precisa renovar a sessão.
+  // getUser() fazia uma chamada ao Supabase Auth em TODO request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
   const { pathname } = request.nextUrl;
   const protectedPrefixes = ["/admin", "/conta"];
 

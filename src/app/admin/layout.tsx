@@ -1,50 +1,79 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
+import { NavLink } from "@/components/admin/nav-link";
 
-const nav = [
-  { href: "/admin", label: "📊 Painel", module: null },
+type Item = { href: string; label: string; icon: string; module: string | null } | { group: string };
+
+const nav: Item[] = [
+  { href: "/admin", label: "Painel", icon: "📊", module: null },
   { group: "Vendas" },
-  { href: "/admin/pedidos", label: "📦 Pedidos", module: "orders" },
-  { href: "/admin/liberacoes", label: "📍 Liberação de vendas", module: "releases" },
-  { href: "/admin/cupons", label: "🏷️ Cupons", module: "coupons" },
-  { href: "/admin/clientes", label: "👤 Clientes", module: "customers" },
+  { href: "/admin/pedidos", label: "Pedidos", icon: "📦", module: "orders" },
+  { href: "/admin/liberacoes", label: "Liberação de vendas", icon: "📍", module: "releases" },
+  { href: "/admin/cupons", label: "Cupons", icon: "🏷️", module: "coupons" },
+  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers" },
   { group: "Catálogo" },
-  { href: "/admin/produtos", label: "🛴 Produtos", module: "products" },
-  { href: "/admin/estoque", label: "📊 Estoque", module: "inventory" },
-  { href: "/admin/home", label: "🖼️ Home e destaques", module: "content" },
+  { href: "/admin/produtos", label: "Produtos", icon: "🛴", module: "products" },
+  { href: "/admin/estoque", label: "Estoque", icon: "📊", module: "inventory" },
+  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content" },
   { group: "Operação" },
-  { href: "/admin/areas", label: "🗺️ Áreas atendidas", module: "areas" },
-  { href: "/admin/suporte", label: "🛠️ Suporte", module: "support" },
-  { href: "/admin/equipe", label: "🔐 Equipe e cargos", module: "staff" },
-] as const;
+  { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
+  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support" },
+  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff" },
+];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const staff = await getStaff();
   // Logado mas sem cargo: não é operador. Não revela que /admin existe.
   if (!staff) redirect("/");
 
+  const visible = nav.filter((i) => "group" in i || !i.module || can(staff, i.module, "read"));
+  const links = visible.filter((i): i is Extract<Item, { href: string }> => "href" in i);
+
   return (
-    <div className="grid min-h-screen grid-cols-[256px_1fr]">
-      <aside className="sticky top-0 h-screen overflow-auto bg-ink p-4 text-[#c9cdd6]">
-        <div className="font-display px-2 pb-5 text-lg font-extrabold text-white">
-          Intell<span className="text-brand">Motors</span>
-        </div>
-        {nav.map((item, i) =>
+    <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
+      {/* desktop */}
+      <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
+        <Link href="/admin" className="font-display flex items-center gap-2.5 px-2.5 pb-5 text-lg font-extrabold tracking-tight text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#ffb45c] text-lg">⚡</span>
+          <span>Intell<span className="text-brand">Motors</span></span>
+        </Link>
+        {visible.map((item, i) =>
           "group" in item ? (
-            <div key={i} className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-[#6b7080]">{item.group}</div>
-          ) : item.module && !can(staff, item.module, "read") ? null : (
-            <Link key={item.href} href={item.href} className="block rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/5 hover:text-white">
+            <div key={i} className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-[#6b7080]">
+              {item.group}
+            </div>
+          ) : (
+            <NavLink key={item.href} href={item.href}>
+              <span aria-hidden>{item.icon}</span>
               {item.label}
-            </Link>
+            </NavLink>
           )
         )}
-        <div className="mt-6 rounded-xl bg-white/5 p-3 text-xs">
-          <b className="block text-white">{staff.display_name ?? "Operador"}</b>
-          {staff.role.name}
+        <div className="mt-auto pt-6">
+          <div className="rounded-2xl bg-white/5 p-3 text-xs">
+            <b className="block text-sm text-white">{staff.display_name ?? "Operador"}</b>
+            {staff.role.name}
+            <div className="mt-2 flex gap-3">
+              <Link href="/" className="text-[#aeb4c0] hover:text-white">Ver loja ↗</Link>
+              <form action="/auth/sair" method="post">
+                <button className="text-[#aeb4c0] hover:text-white">Sair</button>
+              </form>
+            </div>
+          </div>
         </div>
       </aside>
-      <main className="p-7">{children}</main>
+
+      {/* celular */}
+      <nav className="flex gap-1.5 overflow-auto bg-ink px-4 py-2.5 lg:hidden">
+        {links.map((item) => (
+          <NavLink key={item.href} href={item.href} pill>
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <main className="min-w-0 p-4 sm:p-7">{children}</main>
     </div>
   );
 }

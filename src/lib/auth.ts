@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type Staff = {
@@ -8,11 +9,13 @@ export type Staff = {
   permissions: Set<string>; // "module:action"
 };
 
-/** Usuário logado (ou null). Cacheado por request. */
-export const getUser = cache(async () => {
+/** Usuário logado (ou null), a partir do JWT validado localmente. Cacheado por request. */
+export const getUser = cache(async (): Promise<{ id: string; email: string | null } | null> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  return user;
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return { id: claims.sub, email: (claims.email as string | undefined) ?? null };
 });
 
 /** Operador do CMS com cargo e permissões, ou null se não for da equipe. */
@@ -44,4 +47,12 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 export function can(staff: Staff | null, module: string, action: "read" | "write") {
   if (!staff) return false;
   return staff.role.is_superadmin || staff.permissions.has(`${module}:${action}`);
+}
+
+/** Para páginas do CMS: sem cargo volta para a loja; sem permissão no módulo volta para o painel. */
+export async function requirePermission(module: string, action: "read" | "write") {
+  const staff = await getStaff();
+  if (!staff) redirect("/");
+  if (!can(staff, module, action)) redirect("/admin");
+  return staff;
 }
