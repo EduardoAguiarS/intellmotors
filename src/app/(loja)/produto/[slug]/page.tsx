@@ -15,6 +15,8 @@ import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { CepCheck } from "@/components/store/cep-check";
 
 type Product = ProductPaymentOverrides & {
+  free_shipping: boolean;
+  shipping_extra_cents: number;
   id: string;
   name: string;
   slug: string;
@@ -31,7 +33,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, name, slug, brand, description, specs, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt)`
+      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -134,6 +136,9 @@ export default async function ProdutoPage({ params }: Params) {
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
             {p.brand && <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{p.brand}</span>}
             {p.category && <span>{p.category.name}</span>}
+            {p.free_shipping && (
+              <span className="rounded-full bg-green/10 px-2.5 py-0.5 text-xs font-semibold text-green">🚚 Frete grátis</span>
+            )}
           </div>
           <h1 className="font-display mt-3 text-[26px] font-extrabold leading-tight tracking-tight">{p.name}</h1>
 
@@ -159,7 +164,7 @@ export default async function ProdutoPage({ params }: Params) {
           />
 
           <hr className="my-5 border-line" />
-          <CepCheck />
+          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} />
 
           <hr className="my-5 border-line" />
           <div className="space-y-1.5 text-[13px] text-muted">

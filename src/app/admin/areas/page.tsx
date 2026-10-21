@@ -1,0 +1,166 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { brl, centsToInput } from "@/lib/format";
+import { formatCep } from "@/lib/cep";
+import { digits } from "@/lib/validators";
+import { STORE } from "@/lib/store";
+import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { saveArea } from "./actions";
+
+export const metadata = { title: "Áreas atendidas" };
+
+type Area = {
+  id: string;
+  name: string;
+  cep_start: string;
+  cep_end: string;
+  delivery_fee_cents: number;
+  free_above_cents: number | null;
+  active: boolean | null;
+};
+
+type Props = { searchParams: Promise<{ editar?: string; testar?: string; ok?: string; erro?: string }> };
+
+export default async function AreasPage({ searchParams }: Props) {
+  const staff = await requirePermission("areas", "read");
+  const canWrite = can(staff, "areas", "write");
+  const { editar, testar, ok, erro } = await searchParams;
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("service_areas")
+    .select("id, name, cep_start, cep_end, delivery_fee_cents, free_above_cents, active")
+    .order("cep_start");
+  const areas = (data ?? []) as Area[];
+  const editing = areas.find((a) => a.id === editar) ?? null;
+
+  // testar CEP: usa a mesma função do checkout
+  let test: { cep: string; area: Area | null } | null = null;
+  if (testar && digits(testar).length === 8) {
+    const { data: found } = await supabase.rpc("find_service_area", { p_cep: digits(testar) });
+    const a = found as Area | null;
+    test = { cep: formatCep(testar), area: a?.id ? a : null };
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Áreas atendidas"
+        desc="CEP fora destas faixas não finaliza a compra: vai para “Liberação de vendas”."
+        actions={canWrite && editing && <Link href="/admin/areas" className={btn("primary", "sm")}>+ Nova área</Link>}
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_420px]">
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-3 font-semibold">Região</th>
+                  <th className="px-4 py-3 font-semibold">CEPs</th>
+                  <th className="px-4 py-3 font-semibold">Entrega</th>
+                  <th className="px-4 py-3 font-semibold">Grátis acima de</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {areas.map((a) => (
+                  <tr key={a.id} className={`border-t border-line-2 ${a.id === editar ? "bg-brand-50" : ""} ${a.active ? "" : "text-muted"}`}>
+                    <td className="px-4 py-3 font-semibold">{a.name}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {a.cep_start === a.cep_end ? formatCep(a.cep_start) : `${formatCep(a.cep_start)} a ${formatCep(a.cep_end)}`}
+                    </td>
+                    <td className="px-4 py-3">
+                      {a.delivery_fee_cents === 0 ? <Chip tone="ok">Grátis</Chip> : brl(a.delivery_fee_cents)}
+                    </td>
+                    <td className="px-4 py-3">{a.free_above_cents != null ? brl(a.free_above_cents) : <span className="text-muted">—</span>}</td>
+                    <td className="px-4 py-3"><Chip tone={a.active ? "ok" : "neutral"}>{a.active ? "Ativa" : "Inativa"}</Chip></td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/admin/areas?editar=${a.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                    </td>
+                  </tr>
+                ))}
+                <tr className="border-t border-line-2 text-muted">
+                  <td className="px-4 py-3">🏬 Retirada na loja</td>
+                  <td className="px-4 py-3">qualquer CEP</td>
+                  <td className="px-4 py-3"><Chip tone="ok">Grátis</Chip></td>
+                  <td colSpan={3} className="px-4 py-3 text-xs">{STORE.address}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <div className="space-y-5 xl:sticky xl:top-6">
+          <Card className="p-6">
+            <form action={saveArea.bind(null, editing?.id ?? null)} key={editing?.id ?? "nova"}>
+              <fieldset disabled={!canWrite}>
+                <Section first title={editing ? `Editar: ${editing.name}` : "Nova área"}>
+                  <Field label="Nome da região" required hint="O cliente vê: “Entregamos em Álvares Machado”.">
+                    <input name="name" required defaultValue={editing?.name} placeholder="Ex.: Álvares Machado" className={inputCls} />
+                  </Field>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <Field label="CEP inicial" required>
+                      <input name="cep_start" required defaultValue={editing ? formatCep(editing.cep_start) : ""} placeholder="19160-000" className={inputCls} />
+                    </Field>
+                    <Field label="CEP final" hint="CEP único: repita o inicial ou deixe em branco.">
+                      <input name="cep_end" defaultValue={editing ? formatCep(editing.cep_end) : ""} placeholder="19169-999" className={inputCls} />
+                    </Field>
+                    <Field label="Taxa de entrega (R$)" hint="0 = grátis.">
+                      <input name="fee" inputMode="decimal" defaultValue={editing ? centsToInput(editing.delivery_fee_cents) : ""} placeholder="0,00" className={inputCls} />
+                    </Field>
+                    <Field label="Grátis acima de (R$)" hint="Valor dos produtos, já com cupom. Vazio = não usa.">
+                      <input
+                        name="free_above"
+                        inputMode="decimal"
+                        defaultValue={editing?.free_above_cents != null ? centsToInput(editing.free_above_cents) : ""}
+                        placeholder="ex.: 1.000,00"
+                        className={inputCls}
+                      />
+                    </Field>
+                  </div>
+                  <div className="mt-5">
+                    <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Área ativa" hint="Inativa: o CEP passa a cair em “Liberação de vendas”." />
+                  </div>
+                </Section>
+                {canWrite && (
+                  <div className="mt-6 flex gap-2">
+                    <SubmitButton className={btn("primary")}>{editing ? "Salvar área" : "Criar área"}</SubmitButton>
+                    {editing && <Link href="/admin/areas" className={btn("ghost")}>Cancelar</Link>}
+                  </div>
+                )}
+              </fieldset>
+            </form>
+          </Card>
+
+          <Card className="p-6">
+            <Section first title="Testar CEP" desc="Mostra qual área atende o CEP, como no checkout.">
+              <form className="mt-3 flex gap-2">
+                {editar && <input type="hidden" name="editar" value={editar} />}
+                <input name="testar" defaultValue={testar ?? ""} placeholder="00000-000" inputMode="numeric" className={inputCls} />
+                <button className={btn("dark", "sm")}>Testar</button>
+              </form>
+              {test && (
+                <p className={`mt-3 rounded-xl px-3 py-2.5 text-[13px] ${test.area ? "bg-green/10 text-[#0f5132]" : "bg-red/10 text-[#7a1f23]"}`}>
+                  {test.area ? (
+                    <>
+                      ✔ {test.cep} → <b>{test.area.name}</b> · {test.area.delivery_fee_cents ? brl(test.area.delivery_fee_cents) : "grátis"}
+                      {test.area.free_above_cents != null && ` · grátis acima de ${brl(test.area.free_above_cents)}`}
+                    </>
+                  ) : (
+                    <>✗ {test.cep} está <b>fora de todas as áreas ativas</b>: vai para Liberação de vendas.</>
+                  )}
+                </p>
+              )}
+              <Hint>Se dois cadastros cobrem o mesmo CEP, vale a faixa mais estreita (a mais específica).</Hint>
+            </Section>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

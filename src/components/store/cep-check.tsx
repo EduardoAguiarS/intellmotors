@@ -5,10 +5,24 @@ import { formatCep } from "@/lib/cep";
 import { brl } from "@/lib/format";
 import { STORE } from "@/lib/store";
 
-export function CepCheck() {
+/**
+ * Calcular entrega na página do produto. Considera as regras do produto (frete grátis / acréscimo)
+ * e da área (taxa e "grátis acima de"). O valor final é sempre recalculado no checkout.
+ */
+export function CepCheck({ freeShipping = false, extraCents = 0, priceCents }: { freeShipping?: boolean; extraCents?: number; priceCents?: number }) {
   const [cep, setCep] = useState("");
   const [res, setRes] = useState<CepResult | null>(null);
   const [pending, start] = useTransition();
+
+  let feeText: string | null = null;
+  let freeHint: string | null = null;
+  if (res?.ok && res.served) {
+    const reachesFree = res.freeAboveCents != null && priceCents != null && priceCents >= res.freeAboveCents;
+    const fee = freeShipping || reachesFree ? 0 : res.feeCents + extraCents;
+    feeText = fee === 0 ? "grátis" : brl(fee);
+    if (freeShipping) freeHint = "Este produto tem frete grátis.";
+    else if (fee > 0 && res.freeAboveCents != null) freeHint = `Grátis em pedidos acima de ${brl(res.freeAboveCents)}.`;
+  }
 
   return (
     <div>
@@ -35,7 +49,8 @@ export function CepCheck() {
       {res && !res.ok && <p className="mt-2 text-[13px] text-red">{res.error}</p>}
       {res?.ok && res.served && (
         <div className="mt-2 rounded-xl bg-green/10 px-3 py-2.5 text-[13px] text-[#0f5132]">
-          🚚 <b>Entregamos no seu CEP</b> · {res.areaName} · {res.feeCents === 0 ? "grátis" : brl(res.feeCents)}
+          🚚 <b>Entregamos no seu CEP</b> · {res.areaName} · {feeText}
+          {freeHint && <span className="mt-0.5 block">{freeHint}</span>}
         </div>
       )}
       {res?.ok && !res.served && (

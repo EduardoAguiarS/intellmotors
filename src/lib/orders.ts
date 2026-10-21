@@ -1,0 +1,44 @@
+/** Rótulos e mensagens de pedido. Arquivo puro (servidor e navegador). */
+
+export type PaymentMethod = "mercadopago_pix" | "mercadopago_card" | "seller_direct";
+export type DeliveryMethod = "delivery" | "pickup";
+
+export const ORDER_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "info" | "neutral" }> = {
+  awaiting_payment: { label: "Aguardando pagamento", tone: "warn" },
+  paid: { label: "Pago", tone: "ok" },
+  preparing: { label: "Em separação", tone: "info" },
+  out_for_delivery: { label: "Saiu para entrega", tone: "info" },
+  ready_for_pickup: { label: "Pronto para retirada", tone: "info" },
+  delivered: { label: "Entregue", tone: "neutral" },
+  cancelled: { label: "Cancelado", tone: "bad" },
+  expired: { label: "Expirado", tone: "bad" },
+};
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  mercadopago_pix: "Pix",
+  mercadopago_card: "Cartão de crédito",
+  seller_direct: "Combinar com o vendedor",
+};
+
+export type ErrorField = "profile" | "address" | "coupon" | "cart" | "release" | null;
+
+/** Códigos levantados por checkout_calc / create_order → mensagem para o cliente. */
+export function checkoutError(code: string): { field: ErrorField; text: string } {
+  if (code.startsWith("insufficient_stock"))
+    return { field: "cart", text: "Algum item do carrinho acabou de esgotar ou mudou de quantidade. Confira o carrinho." };
+  const map: Record<string, { field: ErrorField; text: string }> = {
+    not_authenticated: { field: null, text: "Sua sessão expirou. Entre de novo para finalizar." },
+    profile_incomplete: { field: "profile", text: "Complete seus dados: nome, WhatsApp, CPF e data de nascimento." },
+    address_incomplete: { field: "address", text: "Complete o endereço de entrega (CEP, rua, número, cidade e UF)." },
+    cart_empty: { field: "cart", text: "Seu carrinho está vazio." },
+    cep_invalid: { field: "address", text: "Digite os 8 números do CEP." },
+    cep_not_served: { field: "address", text: "Ainda não entregamos nesse CEP. Escolha retirada na loja ou consulte pelo WhatsApp." },
+    release_token_invalid: { field: "release", text: "Este link de liberação expirou ou já foi usado. Fale com a loja pelo WhatsApp." },
+    release_cep_mismatch: { field: "address", text: "A liberação vale só para o CEP combinado com a loja." },
+    coupon_invalid: { field: "coupon", text: "Cupom inválido ou expirado." },
+    coupon_exhausted: { field: "coupon", text: "Este cupom já atingiu o limite de usos." },
+    coupon_user_limit: { field: "coupon", text: "Você já usou este cupom." },
+    coupon_min_subtotal: { field: "coupon", text: "O pedido não atingiu o valor mínimo deste cupom." },
+  };
+  return map[code] ?? { field: null, text: "Não foi possível concluir. Tente de novo em instantes." };
+}

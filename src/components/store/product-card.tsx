@@ -25,7 +25,10 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         )}
       </div>
 
-      <div className="mt-1 text-[12.5px] text-muted">{[p.brand, p.categoryName].filter(Boolean).join(" · ")}</div>
+      <div className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-muted">
+        <span className="truncate">{[p.brand, p.categoryName].filter(Boolean).join(" · ")}</span>
+        {p.freeShipping && <span className="shrink-0 font-semibold text-green">🚚 Frete grátis</span>}
+      </div>
       <div className="min-h-[40px] text-[14.5px] font-semibold leading-snug">{p.name}</div>
       <span className="text-[13px] text-muted line-through">{p.oldPrice ? brl(p.oldPrice) : "\u00a0"}</span>
       <div className="font-display text-[21px] font-extrabold tracking-tight">

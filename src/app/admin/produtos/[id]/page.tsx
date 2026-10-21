@@ -7,7 +7,7 @@ import {
   MAX_IMAGES, isFeatured, publicImageUrl, sortImages, type ImageRow, type VariantRow,
 } from "@/lib/products";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
-import { PaymentFields, ProductInfoFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
+import { PaymentFields, ProductInfoFields, ShippingFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
 import { getSettings } from "@/lib/settings";
 import { PRODUCT_PAYMENT_COLUMNS, type ProductPaymentOverrides } from "@/lib/payment";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
@@ -15,6 +15,8 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { addVariant, deleteImage, makeCover, updateProduct, updateVariant } from "../actions";
 
 type Product = ProductPaymentOverrides & {
+  free_shipping: boolean;
+  shipping_extra_cents: number;
   id: string;
   name: string;
   slug: string;
@@ -44,7 +46,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     supabase
       .from("products")
       .select(
-        `id, name, slug, brand, description, specs, active, category_id, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt), featured:featured_products(product_id)`
+        `id, name, slug, brand, description, specs, active, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt), featured:featured_products(product_id)`
       )
       .eq("id", id)
       .maybeSingle(),
@@ -81,6 +83,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
             <fieldset disabled={!canWrite}>
               <ProductInfoFields product={product} categories={categories ?? []} />
               <PaymentFields product={product} settings={settings} />
+              <ShippingFields freeShipping={product.free_shipping} extraCents={product.shipping_extra_cents} />
               <Section title="Visibilidade">
                 <div className="mt-4">
                   <VisibilityFields active={product.active ?? true} featured={isFeatured(product.featured)} />

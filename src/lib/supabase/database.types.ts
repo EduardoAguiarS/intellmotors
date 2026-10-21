@@ -437,9 +437,13 @@ export type Database = {
           delivery_fee_cents: number
           discount_cents: number
           id: string
+          interest_free_installments: number | null
+          max_installments: number | null
           note: string | null
           number: number
           paid_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          pix_discount_cents: number
           release_token_id: string | null
           reserved_until: string | null
           service_area_id: string | null
@@ -458,9 +462,13 @@ export type Database = {
           delivery_fee_cents?: number
           discount_cents?: number
           id?: string
+          interest_free_installments?: number | null
+          max_installments?: number | null
           note?: string | null
           number?: number
           paid_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pix_discount_cents?: number
           release_token_id?: string | null
           reserved_until?: string | null
           service_area_id?: string | null
@@ -479,9 +487,13 @@ export type Database = {
           delivery_fee_cents?: number
           discount_cents?: number
           id?: string
+          interest_free_installments?: number | null
+          max_installments?: number | null
           note?: string | null
           number?: number
           paid_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pix_discount_cents?: number
           release_token_id?: string | null
           reserved_until?: string | null
           service_area_id?: string | null
@@ -697,11 +709,13 @@ export type Database = {
           category_id: string | null
           created_at: string | null
           description: string | null
+          free_shipping: boolean
           id: string
           interest_free_installments: number | null
           max_installments: number | null
           name: string
           pix_discount_pct: number | null
+          shipping_extra_cents: number
           slug: string
           specs: Json | null
           updated_at: string | null
@@ -712,11 +726,13 @@ export type Database = {
           category_id?: string | null
           created_at?: string | null
           description?: string | null
+          free_shipping?: boolean
           id?: string
           interest_free_installments?: number | null
           max_installments?: number | null
           name: string
           pix_discount_pct?: number | null
+          shipping_extra_cents?: number
           slug: string
           specs?: Json | null
           updated_at?: string | null
@@ -727,11 +743,13 @@ export type Database = {
           category_id?: string | null
           created_at?: string | null
           description?: string | null
+          free_shipping?: boolean
           id?: string
           interest_free_installments?: number | null
           max_installments?: number | null
           name?: string
           pix_discount_pct?: number | null
+          shipping_extra_cents?: number
           slug?: string
           specs?: Json | null
           updated_at?: string | null
@@ -930,6 +948,7 @@ export type Database = {
           cep_end: string
           cep_start: string
           delivery_fee_cents: number
+          free_above_cents: number | null
           id: string
           name: string
         }
@@ -938,6 +957,7 @@ export type Database = {
           cep_end: string
           cep_start: string
           delivery_fee_cents?: number
+          free_above_cents?: number | null
           id?: string
           name: string
         }
@@ -946,6 +966,7 @@ export type Database = {
           cep_end?: string
           cep_start?: string
           delivery_fee_cents?: number
+          free_above_cents?: number | null
           id?: string
           name?: string
         }
@@ -1159,13 +1180,33 @@ export type Database = {
       }
     }
     Functions: {
-      create_order: {
+      checkout_calc: {
         Args: {
           p_cep: string
+          p_coupon_code: string
+          p_delivery: Database["public"]["Enums"]["delivery_method"]
+          p_payment: Database["public"]["Enums"]["payment_method"]
+          p_release_token: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      checkout_quote: {
+        Args: {
+          p_cep?: string
           p_coupon_code?: string
           p_delivery: Database["public"]["Enums"]["delivery_method"]
+          p_payment: Database["public"]["Enums"]["payment_method"]
           p_release_token?: string
-          p_reserve_minutes?: number
+        }
+        Returns: Json
+      }
+      create_order: {
+        Args: {
+          p_coupon_code?: string
+          p_delivery: Database["public"]["Enums"]["delivery_method"]
+          p_payment: Database["public"]["Enums"]["payment_method"]
+          p_release_token?: string
         }
         Returns: {
           address: Json
@@ -1176,9 +1217,13 @@ export type Database = {
           delivery_fee_cents: number
           discount_cents: number
           id: string
+          interest_free_installments: number | null
+          max_installments: number | null
           note: string | null
           number: number
           paid_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          pix_discount_cents: number
           release_token_id: string | null
           reserved_until: string | null
           service_area_id: string | null
@@ -1203,6 +1248,7 @@ export type Database = {
           cep_end: string
           cep_start: string
           delivery_fee_cents: number
+          free_above_cents: number | null
           id: string
           name: string
         }

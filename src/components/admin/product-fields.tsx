@@ -119,6 +119,33 @@ export function PaymentFields({ product, settings }: { product?: ProductPaymentO
   );
 }
 
+/** Regras de entrega do produto. */
+export function ShippingFields({ freeShipping = false, extraCents = 0 }: { freeShipping?: boolean; extraCents?: number }) {
+  return (
+    <Section title="Entrega" desc="A taxa base vem da área atendida do cliente. Aqui ficam só as regras deste produto.">
+      <div className="mt-4">
+        <Toggle
+          name="free_shipping"
+          defaultChecked={freeShipping}
+          label="Frete grátis"
+          hint="Pedido com este produto sai com entrega grátis (a equipe faz uma viagem só). Mostra o selo na loja."
+        />
+      </div>
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <Field label="Acréscimo de entrega por unidade (R$)" hint="Para itens volumosos. Ex.: moto + R$ 50. Somado à taxa da área; ignorado se o frete sair grátis.">
+          <input
+            name="shipping_extra"
+            inputMode="decimal"
+            defaultValue={extraCents ? (extraCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""}
+            placeholder="0,00"
+            className={inputCls}
+          />
+        </Field>
+      </div>
+    </Section>
+  );
+}
+
 export function VisibilityFields({ active = true, featured = false }: { active?: boolean; featured?: boolean }) {
   return (
     <div className="space-y-4">

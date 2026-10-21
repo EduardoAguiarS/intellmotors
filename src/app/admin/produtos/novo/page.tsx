@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Flash, PageHeader, Section, btn } from "@/components/admin/ui";
-import { PaymentFields, ProductInfoFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
+import { PaymentFields, ProductInfoFields, ShippingFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
 import { getSettings } from "@/lib/settings";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { createProduct } from "../actions";
@@ -31,6 +31,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
         <Card className="p-6">
           <ProductInfoFields categories={categories ?? []} />
           <PaymentFields settings={settings} />
+          <ShippingFields />
         </Card>
 
         <div className="space-y-5 xl:sticky xl:top-6">

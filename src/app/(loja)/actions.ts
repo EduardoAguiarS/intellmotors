@@ -85,7 +85,7 @@ export async function subscribeStockAlert(
 
 export type CepResult =
   | { ok: false; error: string }
-  | { ok: true; served: true; areaName: string; feeCents: number; city: string | null }
+  | { ok: true; served: true; areaName: string; feeCents: number; freeAboveCents: number | null; city: string | null }
   | { ok: true; served: false; city: string | null; state: string | null };
 
 export async function checkCep(cep: string): Promise<CepResult> {
@@ -97,9 +97,17 @@ export async function checkCep(cep: string): Promise<CepResult> {
     supabase.rpc("find_service_area", { p_cep: d }),
     lookupCep(d),
   ]);
-  const a = area as { id: string | null; name: string | null; delivery_fee_cents: number | null } | null;
+  const a = area as { id: string | null; name: string | null; delivery_fee_cents: number | null; free_above_cents: number | null } | null;
 
-  if (a?.id) return { ok: true, served: true, areaName: a.name ?? "", feeCents: a.delivery_fee_cents ?? 0, city: info?.city ?? null };
+  if (a?.id)
+    return {
+      ok: true,
+      served: true,
+      areaName: a.name ?? "",
+      feeCents: a.delivery_fee_cents ?? 0,
+      freeAboveCents: a.free_above_cents ?? null,
+      city: info?.city ?? null,
+    };
   if (!info) return { ok: false, error: "CEP não encontrado. Confira os números." };
   return { ok: true, served: false, city: info.city, state: info.state };
 }

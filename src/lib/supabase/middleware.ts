@@ -29,12 +29,13 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
   const { pathname } = request.nextUrl;
-  const protectedPrefixes = ["/admin", "/conta"];
+  const protectedPrefixes = ["/admin", "/conta", "/checkout", "/pedido"];
 
   if (!user && protectedPrefixes.some((p) => pathname.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
-    url.searchParams.set("next", pathname);
+    url.search = "";
+    url.searchParams.set("next", pathname + request.nextUrl.search); // mantém ?liberacao=…
     return NextResponse.redirect(url);
   }
 

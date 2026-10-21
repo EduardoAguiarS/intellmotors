@@ -61,6 +61,12 @@ function readPaymentOverrides(fd: FormData, path: string) {
   return { pix_discount_pct, max_installments, interest_free_installments };
 }
 
+function readShipping(fd: FormData, path: string) {
+  const extra = parseBRL(fd.get("shipping_extra"));
+  if (extra !== null && (Number.isNaN(extra) || extra < 0)) fail(path, "Acréscimo de entrega: informe um valor em reais (ex.: 50,00) ou deixe em branco.");
+  return { free_shipping: fd.get("free_shipping") === "on", shipping_extra_cents: extra ?? 0 };
+}
+
 function readProduct(fd: FormData, path: string) {
   const name = text(fd, "name");
   const category_id = text(fd, "category_id");
@@ -77,6 +83,7 @@ function readProduct(fd: FormData, path: string) {
     specs: readSpecs(fd),
     active: fd.get("active") === "on",
     ...readPaymentOverrides(fd, path),
+    ...readShipping(fd, path),
   };
 }
 

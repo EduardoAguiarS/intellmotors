@@ -1,0 +1,97 @@
+import { redirect } from "next/navigation";
+import { getUser } from "@/lib/auth";
+import { getCart } from "@/lib/cart";
+import { getSettings } from "@/lib/settings";
+import { STORE } from "@/lib/store";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { isoToBr } from "@/lib/validators";
+import { formatCep } from "@/lib/cep";
+import { CheckoutSteps } from "@/components/store/checkout-steps";
+import { CheckoutForm, type CheckoutProfile, type ReleaseInfo } from "@/components/store/checkout-form";
+import { quoteCheckout } from "./actions";
+
+export const metadata = { title: "Finalizar compra" };
+
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ liberacao?: string }> }) {
+  const user = await getUser();
+  if (!user) redirect("/entrar?next=/checkout");
+  const { liberacao } = await searchParams;
+
+  const [cart, settings] = await Promise.all([getCart(), getSettings()]);
+  if (!cart.lines.length || cart.lines.some((l) => l.problem)) redirect("/carrinho");
+
+  const supabase = await createClient();
+  const { data: p } = await supabase
+    .from("profiles")
+    .select("full_name, whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  // link de liberação: só vale se a solicitação for deste cliente
+  let release: ReleaseInfo | null = null;
+  if (liberacao) {
+    const { data } = await createServiceClient()
+      .from("sale_release_tokens")
+      .select("token, delivery_fee_cents, expires_at, used_at, request:sale_release_requests!inner(cep, city, state, user_id, status)")
+      .eq("token", liberacao)
+      .maybeSingle();
+    const t = data as unknown as {
+      token: string; delivery_fee_cents: number; expires_at: string; used_at: string | null;
+      request: { cep: string; city: string | null; state: string | null; user_id: string; status: string };
+    } | null;
+    if (t && t.request.user_id === user.id) {
+      release = {
+        token: t.token,
+        cep: formatCep(t.request.cep),
+        city: t.request.city ? `${t.request.city}/${t.request.state}` : null,
+        feeCents: t.delivery_fee_cents,
+        expiresAt: t.expires_at,
+        valid: !t.used_at && new Date(t.expires_at) > new Date() && t.request.status === "released",
+      };
+    }
+  }
+
+  const profile: CheckoutProfile = {
+    full_name: p?.full_name ?? "",
+    whatsapp: p?.whatsapp ?? "",
+    cpf: p?.cpf ?? "",
+    birth: isoToBr(p?.birth_date),
+    cep: release?.cep ?? (p?.cep ? formatCep(p.cep) : ""),
+    street: p?.street ?? "",
+    number: p?.number ?? "",
+    complement: p?.complement ?? "",
+    district: p?.district ?? "",
+    city: p?.city ?? "",
+    state: p?.state ?? "",
+  };
+
+  const initialQuote = await quoteCheckout({
+    delivery: "delivery",
+    payment: "mercadopago_pix",
+    cep: profile.cep || null,
+    coupon: null,
+    token: release?.valid ? release.token : null,
+  });
+
+  return (
+    <div className="mx-auto max-w-[1240px] px-6">
+      <CheckoutSteps step={2} />
+      <CheckoutForm
+        profile={profile}
+        email={user.email}
+        lines={cart.lines.map((l) => ({
+          id: l.variantId,
+          name: l.productName,
+          variant: l.variantName,
+          quantity: l.quantity,
+          total: l.unitPrice * l.quantity,
+          image: l.image,
+        }))}
+        release={release}
+        initialQuote={initialQuote}
+        sellerDirectHours={settings.seller_direct_hours}
+        storeAddress={STORE.address}
+      />
+    </div>
+  );
+}
