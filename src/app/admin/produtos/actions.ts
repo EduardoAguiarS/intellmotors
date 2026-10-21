@@ -42,6 +42,25 @@ function readSpecs(fd: FormData) {
   return specs;
 }
 
+/** Campo opcional numérico: vazio = null (usa o padrão da loja). */
+function optionalNumber(fd: FormData, key: string, path: string, label: string, min: number, max: number, integer: boolean) {
+  const raw = text(fd, key).replace("%", "").replace(",", ".");
+  if (!raw) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n)))
+    fail(path, `${label}: use ${integer ? "um número inteiro" : "um número"} entre ${min} e ${max}, ou deixe em branco.`);
+  return n;
+}
+
+function readPaymentOverrides(fd: FormData, path: string) {
+  const pix_discount_pct = optionalNumber(fd, "pix_discount_pct", path, "Desconto no Pix", 0, 50, false);
+  const max_installments = optionalNumber(fd, "max_installments", path, "Parcelas máx.", 1, 24, true);
+  const interest_free_installments = optionalNumber(fd, "interest_free_installments", path, "Sem juros até", 1, 24, true);
+  if (max_installments !== null && interest_free_installments !== null && interest_free_installments > max_installments)
+    fail(path, "“Sem juros até” não pode ser maior que “Parcelas máx.”.");
+  return { pix_discount_pct, max_installments, interest_free_installments };
+}
+
 function readProduct(fd: FormData, path: string) {
   const name = text(fd, "name");
   const category_id = text(fd, "category_id");
@@ -57,6 +76,7 @@ function readProduct(fd: FormData, path: string) {
     description: text(fd, "description") || null,
     specs: readSpecs(fd),
     active: fd.get("active") === "on",
+    ...readPaymentOverrides(fd, path),
   };
 }
 

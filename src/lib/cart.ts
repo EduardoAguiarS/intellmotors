@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { effectivePrice, publicImageUrl, sortImages } from "@/lib/products";
+import { getSettings } from "@/lib/settings";
+import {
+  PRODUCT_PAYMENT_COLUMNS, cartPayment, rulesFor, type PaymentRules, type ProductPaymentOverrides,
+} from "@/lib/payment";
 
 /**
  * Carrinho persistente.
@@ -79,6 +83,7 @@ export type CartLine = {
   quantity: number;
   available: number;
   image: string | null;
+  rules: PaymentRules;
   /** unavailable: inativo ou esgotado · insufficient: pediu mais do que tem */
   problem: null | "unavailable" | "insufficient";
 };
@@ -93,19 +98,25 @@ type ItemRow = {
     stock: number;
     reserved: number;
     active: boolean | null;
-    product: { name: string; slug: string; active: boolean | null; images: { storage_path: string; sort_order: number | null }[] } | null;
+    product: (ProductPaymentOverrides & {
+      name: string;
+      slug: string;
+      active: boolean | null;
+      images: { storage_path: string; sort_order: number | null }[];
+    }) | null;
   } | null;
 };
 
 /** Carrinho completo com preço e disponibilidade atuais. Cacheado por request (header + página usam o mesmo). */
 export const getCart = cache(async () => {
-  const cartId = await currentCartId();
-  if (!cartId) return { cartId: null, lines: [] as CartLine[], count: 0, subtotal: 0 };
+  const [cartId, settings] = await Promise.all([currentCartId(), getSettings()]);
+  const storeRules = rulesFor(settings);
+  if (!cartId) return { cartId: null, lines: [] as CartLine[], count: 0, subtotal: 0, pixDiscount: 0, rules: storeRules };
 
   const { data } = await createServiceClient()
     .from("cart_items")
     .select(
-      "quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, images:product_images(storage_path, sort_order)))"
+      `quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, ${PRODUCT_PAYMENT_COLUMNS}, images:product_images(storage_path, sort_order)))`
     )
     .eq("cart_id", cartId);
 
@@ -128,17 +139,24 @@ export const getCart = cache(async () => {
         quantity: r.quantity,
         available,
         image: cover ? publicImageUrl(cover.storage_path) : null,
+        rules: rulesFor(settings, p),
         problem,
       };
     })
     .sort((a, b) => a.productName.localeCompare(b.productName, "pt-BR"));
 
   const valid = lines.filter((l) => l.problem !== "unavailable");
+  const pay = cartPayment(
+    valid.map((l) => ({ total: l.unitPrice * Math.min(l.quantity, l.available), rules: l.rules })),
+    storeRules
+  );
   return {
     cartId,
     lines,
     count: lines.reduce((n, l) => n + l.quantity, 0),
-    subtotal: valid.reduce((s, l) => s + l.unitPrice * Math.min(l.quantity, l.available), 0),
+    subtotal: pay.subtotal,
+    pixDiscount: pay.pixDiscount,
+    rules: pay.rules,
   };
 });
 

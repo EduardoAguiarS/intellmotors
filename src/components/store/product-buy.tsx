@@ -4,13 +4,21 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { addToCart, subscribeStockAlert } from "@/app/(loja)/actions";
 import { brl } from "@/lib/format";
-import { STORE, installments, pixPrice, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
+import { interestFreeOffer, maxInstallmentsFor, pixPrice, type PaymentRules } from "@/lib/payment";
 
 export type BuyVariant = { id: string; name: string; price: number; oldPrice: number | null; off: number; available: number };
 
 export function ProductBuy({
-  variants, defaultId, productName, productUrl, userEmail,
-}: { variants: BuyVariant[]; defaultId: string; productName: string; productUrl: string; userEmail: string | null }) {
+  variants, defaultId, rules, productName, productUrl, userEmail,
+}: {
+  variants: BuyVariant[];
+  defaultId: string;
+  rules: PaymentRules;
+  productName: string;
+  productUrl: string;
+  userEmail: string | null;
+}) {
   const router = useRouter();
   const [selId, setSelId] = useState(defaultId);
   const [qty, setQty] = useState(1);
@@ -21,7 +29,8 @@ export function ProductBuy({
   const showPicker = !(variants.length === 1 && variants[0].name === "Padrão");
   const out = v.available <= 0;
   const maxQty = Math.max(1, Math.min(v.available, 99));
-  const inst = installments(v.price);
+  const offer = interestFreeOffer(v.price, rules);
+  const maxInst = maxInstallmentsFor(v.price, rules);
 
   function pick(id: string) {
     setSelId(id);
@@ -50,10 +59,18 @@ export function ProductBuy({
         <span className="font-display text-[32px] font-extrabold tracking-tight">{brl(v.price)}</span>
         {v.off > 0 && <span className="rounded-full bg-green/10 px-2.5 py-0.5 text-xs font-semibold text-green">{v.off}% OFF</span>}
       </div>
-      {inst && <div className="text-[13px] font-semibold text-green">{inst.n}x de {brl(inst.each)} sem juros</div>}
-      <div className="text-[13px] text-muted">
-        ou <b className="text-ink">{brl(pixPrice(v.price))}</b> no Pix ({STORE.pixDiscountPct}% off)
-      </div>
+      {offer && (
+        <div className="text-[13px] font-semibold text-green">
+          {offer.n}x de {brl(offer.each)} sem juros
+          {maxInst > offer.n && <span className="font-normal text-muted"> · ou até {maxInst}x no cartão</span>}
+        </div>
+      )}
+      {!offer && maxInst >= 2 && <div className="text-[13px] text-muted">em até {maxInst}x no cartão</div>}
+      {rules.pixPct > 0 && (
+        <div className="text-[13px] text-muted">
+          ou <b className="text-ink">{brl(pixPrice(v.price, rules.pixPct))}</b> no Pix ({rules.pixPct.toLocaleString("pt-BR")}% off)
+        </div>
+      )}
 
       {/* variações */}
       {showPicker && (

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getCart, type CartLine } from "@/lib/cart";
 import { brl } from "@/lib/format";
-import { installments, pixPrice, STORE, waLink } from "@/lib/store";
+import { STORE, waLink } from "@/lib/store";
+import { interestFreeOffer, maxInstallmentsFor } from "@/lib/payment";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { removeCartItem, setCartQty } from "../actions";
@@ -30,7 +31,8 @@ export default async function CarrinhoPage() {
   }
 
   const blocking = cart.lines.some((l) => l.problem);
-  const inst = installments(cart.subtotal);
+  const offer = interestFreeOffer(cart.subtotal, cart.rules);
+  const maxInst = maxInstallmentsFor(cart.subtotal, cart.rules);
   const waText =
     "Olá! Quero fazer este pedido:\n" +
     cart.lines.map((l) => `• ${l.quantity}x ${lineLabel(l)} — ${brl(l.unitPrice * l.quantity)}`).join("\n") +
@@ -116,10 +118,21 @@ export default async function CarrinhoPage() {
               </tr>
             </tbody>
           </table>
-          <p className="mt-1 text-right text-[13px] text-muted">
-            {inst && <span className="font-semibold text-green">{inst.n}x de {brl(inst.each)} sem juros · </span>}
-            ou {brl(pixPrice(cart.subtotal))} no Pix
-          </p>
+          <div className="mt-1 space-y-0.5 text-right text-[13px] text-muted">
+            {offer ? (
+              <p className="font-semibold text-green">
+                {offer.n}x de {brl(offer.each)} sem juros
+                {maxInst > offer.n && <span className="font-normal text-muted"> · até {maxInst}x no cartão</span>}
+              </p>
+            ) : (
+              maxInst >= 2 && <p>em até {maxInst}x no cartão</p>
+            )}
+            {cart.pixDiscount > 0 && (
+              <p>
+                ou <b className="text-ink">{brl(cart.subtotal - cart.pixDiscount)}</b> no Pix (economia de {brl(cart.pixDiscount)})
+              </p>
+            )}
+          </div>
 
           {blocking ? (
             <p className="mt-5 rounded-xl bg-amber/10 px-3 py-2.5 text-[13px] text-[#6b4300]">

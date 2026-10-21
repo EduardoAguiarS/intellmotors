@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, toCards } from "@/lib/catalog";
+import { getSettings } from "@/lib/settings";
 import { ProductGrid } from "@/components/store/product-card";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
 
@@ -50,7 +51,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
   const ordem = sp.ordem ?? "relevancia";
   const pagina = Math.max(1, Number(sp.pagina) || 1);
 
-  const categories = await getCategories();
+  const [categories, settings] = await Promise.all([getCategories(), getSettings()]);
   const cat = categories.find((c) => c.slug === sp.categoria);
 
   const supabase = await createClient();
@@ -61,7 +62,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
     query = query.or(`name.ilike.%${safe}%,brand.ilike.%${safe}%`);
   }
   const { data } = await query;
-  const all = toCards(data);
+  const all = toCards(data, settings);
 
   // marcas disponíveis no recorte atual (antes de filtrar por marca)
   const brands = [...new Set(all.map((p) => p.brand).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, "pt-BR"));

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Flash, PageHeader, Section, btn } from "@/components/admin/ui";
-import { ProductInfoFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
+import { PaymentFields, ProductInfoFields, VariantFields, VisibilityFields } from "@/components/admin/product-fields";
+import { getSettings } from "@/lib/settings";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { createProduct } from "../actions";
 
@@ -12,7 +13,10 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
   await requirePermission("products", "write");
   const { erro } = await searchParams;
   const supabase = await createClient();
-  const { data: categories } = await supabase.from("categories").select("id, name").eq("active", true).order("sort_order");
+  const [{ data: categories }, settings] = await Promise.all([
+    supabase.from("categories").select("id, name").eq("active", true).order("sort_order"),
+    getSettings(),
+  ]);
 
   return (
     <>
@@ -26,6 +30,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
       <form action={createProduct} className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <Card className="p-6">
           <ProductInfoFields categories={categories ?? []} />
+          <PaymentFields settings={settings} />
         </Card>
 
         <div className="space-y-5 xl:sticky xl:top-6">

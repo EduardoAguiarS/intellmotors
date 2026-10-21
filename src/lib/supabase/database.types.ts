@@ -698,7 +698,10 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          interest_free_installments: number | null
+          max_installments: number | null
           name: string
+          pix_discount_pct: number | null
           slug: string
           specs: Json | null
           updated_at: string | null
@@ -710,7 +713,10 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          interest_free_installments?: number | null
+          max_installments?: number | null
           name: string
+          pix_discount_pct?: number | null
           slug: string
           specs?: Json | null
           updated_at?: string | null
@@ -722,7 +728,10 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          interest_free_installments?: number | null
+          max_installments?: number | null
           name?: string
+          pix_discount_pct?: number | null
           slug?: string
           specs?: Json | null
           updated_at?: string | null
@@ -1018,6 +1027,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      store_settings: {
+        Row: {
+          id: number
+          interest_free_installments: number
+          max_installments: number
+          min_installment_cents: number
+          pix_discount_pct: number
+          pix_stacks_with_coupon: boolean
+          release_link_hours: number
+          reserve_minutes: number
+          seller_direct_hours: number
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          interest_free_installments?: number
+          max_installments?: number
+          min_installment_cents?: number
+          pix_discount_pct?: number
+          pix_stacks_with_coupon?: boolean
+          release_link_hours?: number
+          reserve_minutes?: number
+          seller_direct_hours?: number
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          interest_free_installments?: number
+          max_installments?: number
+          min_installment_cents?: number
+          pix_discount_pct?: number
+          pix_stacks_with_coupon?: boolean
+          release_link_hours?: number
+          reserve_minutes?: number
+          seller_direct_hours?: number
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       support_tickets: {
         Row: {

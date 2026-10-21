@@ -1,12 +1,14 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { cheapestVariant, discountPct, effectivePrice, publicImageUrl, sortImages } from "@/lib/products";
+import {
+  PRODUCT_PAYMENT_COLUMNS, interestFreeOffer, pixPrice, rulesFor, type ProductPaymentOverrides, type StoreSettings,
+} from "@/lib/payment";
 
 /** Colunas necessárias para montar um card de produto. */
-export const CARD_SELECT =
-  "id, name, slug, brand, created_at, category_id, category:categories(name, slug), variants:product_variants(id, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order)";
+export const CARD_SELECT = `id, name, slug, brand, created_at, category_id, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order)`;
 
-type CardRow = {
+type CardRow = ProductPaymentOverrides & {
   id: string;
   name: string;
   slug: string;
@@ -27,16 +29,20 @@ export type ProductCardData = {
   price: number;
   oldPrice: number | null;
   off: number;
+  pixPrice: number;
+  offer: { n: number; each: number } | null;
   soldOut: boolean;
   multiPrice: boolean;
   createdAt: string;
 };
 
-function toCard(p: CardRow): ProductCardData | null {
+function toCard(p: CardRow, settings: StoreSettings): ProductCardData | null {
   const v = cheapestVariant(p.variants);
   if (!v) return null;
   const active = p.variants.filter((x) => x.active !== false);
   const cover = sortImages(p.images)[0];
+  const price = effectivePrice(v);
+  const rules = rulesFor(settings, p);
   return {
     id: p.id,
     name: p.name,
@@ -44,17 +50,19 @@ function toCard(p: CardRow): ProductCardData | null {
     brand: p.brand,
     categoryName: p.category?.name ?? null,
     cover: cover ? publicImageUrl(cover.storage_path) : null,
-    price: effectivePrice(v),
+    price,
     oldPrice: v.promo_price_cents ? v.price_cents : null,
     off: discountPct(v),
+    pixPrice: pixPrice(price, rules.pixPct),
+    offer: interestFreeOffer(price, rules),
     soldOut: active.every((x) => x.stock - x.reserved <= 0),
     multiPrice: new Set(active.map(effectivePrice)).size > 1,
     createdAt: p.created_at ?? "",
   };
 }
 
-export function toCards(rows: unknown): ProductCardData[] {
-  return ((rows ?? []) as CardRow[]).map(toCard).filter((c): c is ProductCardData => !!c);
+export function toCards(rows: unknown, settings: StoreSettings): ProductCardData[] {
+  return ((rows ?? []) as CardRow[]).map((r) => toCard(r, settings)).filter((c): c is ProductCardData => !!c);
 }
 
 export const getCategories = cache(async () => {

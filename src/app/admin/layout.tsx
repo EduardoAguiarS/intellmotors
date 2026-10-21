@@ -20,6 +20,7 @@ const nav: Item[] = [
   { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
   { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support" },
   { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff" },
+  { href: "/admin/config", label: "Configurações", icon: "⚙️", module: "settings" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

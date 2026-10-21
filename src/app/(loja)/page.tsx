@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, toCards } from "@/lib/catalog";
-import { CATEGORY_EMOJI, STORE, waLink } from "@/lib/store";
+import { getSettings } from "@/lib/settings";
+import { CATEGORY_EMOJI, waLink } from "@/lib/store";
 import { ProductGrid } from "@/components/store/product-card";
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: latestRows }, categories] = await Promise.all([
+  const [{ data: featuredRows }, { data: latestRows }, categories, settings] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
@@ -15,10 +16,17 @@ export default async function Home() {
       .limit(8),
     supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(8),
     getCategories(),
+    getSettings(),
   ]);
 
-  const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product));
-  const latest = toCards(latestRows);
+  const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
+  const latest = toCards(latestRows, settings);
+  const pix = settings.pix_discount_pct;
+  const parcelas = settings.interest_free_installments;
+  const payLine = [
+    parcelas >= 2 ? `Até ${parcelas}x sem juros` : null,
+    pix > 0 ? `${pix.toLocaleString("pt-BR")}% off no Pix` : null,
+  ].filter(Boolean);
   const hero = featured.find((p) => p.cover) ?? latest.find((p) => p.cover);
 
   return (
@@ -34,8 +42,7 @@ export default async function Home() {
             Sua cidade, sem trânsito e sem gasolina.
           </h1>
           <p className="mt-4 max-w-[460px] text-base text-[#b9bec9]">
-            Patinetes, motos e triciclos elétricos com entrega por equipe própria. Até {STORE.maxInstallments}x sem juros ou{" "}
-            {STORE.pixDiscountPct}% off no Pix.
+            Patinetes, motos e triciclos elétricos com entrega por equipe própria.{payLine.length > 0 && ` ${payLine.join(" ou ")}.`}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/catalogo" className="rounded-full bg-brand px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] hover:bg-brand-600">
@@ -67,7 +74,7 @@ export default async function Home() {
       <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["🚚", "Entrega com equipe própria", "Consulte seu CEP"],
-          ["💳", `Até ${STORE.maxInstallments}x sem juros`, `Pix com ${STORE.pixDiscountPct}% de desconto`],
+          ["💳", parcelas >= 2 ? `Até ${parcelas}x sem juros` : "Cartão de crédito", pix > 0 ? `Pix com ${pix.toLocaleString("pt-BR")}% de desconto` : "Pix com aprovação na hora"],
           ["🛠️", "Assistência na loja", "Garantia de 12 meses"],
           ["💬", "Atendimento humano", "Tire dúvidas no WhatsApp"],
         ].map(([icon, title, sub]) => (

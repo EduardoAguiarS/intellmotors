@@ -8,11 +8,13 @@ import {
   SPECS, discountPct, effectivePrice, formatSpec, publicImageUrl, sortImages, type ImageRow, type Specs, type VariantRow,
 } from "@/lib/products";
 import { siteUrl } from "@/lib/store";
+import { getSettings } from "@/lib/settings";
+import { PRODUCT_PAYMENT_COLUMNS, rulesFor, type ProductPaymentOverrides } from "@/lib/payment";
 import { Gallery } from "@/components/store/gallery";
 import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { CepCheck } from "@/components/store/cep-check";
 
-type Product = {
+type Product = ProductPaymentOverrides & {
   id: string;
   name: string;
   slug: string;
@@ -29,7 +31,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      "id, name, slug, brand, description, specs, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt)"
+      `id, name, slug, brand, description, specs, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -52,8 +54,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProdutoPage({ params }: Params) {
   const { slug } = await params;
-  const [p, user] = await Promise.all([getProduct(slug), getUser()]);
+  const [p, user, settings] = await Promise.all([getProduct(slug), getUser(), getSettings()]);
   if (!p) notFound();
+  const rules = rulesFor(settings, p);
 
   const variants = p.variants.filter((v) => v.active !== false).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   if (!variants.length) notFound();
@@ -149,6 +152,7 @@ export default async function ProdutoPage({ params }: Params) {
           <ProductBuy
             variants={buyVariants}
             defaultId={def.id}
+            rules={rules}
             productName={p.name}
             productUrl={`${siteUrl()}/produto/${p.slug}`}
             userEmail={user?.email ?? null}

@@ -1,10 +1,8 @@
 import Link from "next/link";
 import type { ProductCardData } from "@/lib/catalog";
 import { brl } from "@/lib/format";
-import { installments, pixPrice } from "@/lib/store";
 
 export function ProductCard({ p }: { p: ProductCardData }) {
-  const inst = installments(p.price);
   return (
     <Link
       href={`/produto/${p.slug}`}
@@ -35,7 +33,7 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         {brl(p.price)}
       </div>
       <div className="text-[13px] font-semibold text-green">
-        {inst ? `${inst.n}x de ${brl(inst.each)} sem juros` : `ou ${brl(pixPrice(p.price))} no Pix`}
+        {p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `ou ${brl(p.pixPrice)} no Pix`}
       </div>
       <span
         className={`mt-1 inline-flex items-center justify-center rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${

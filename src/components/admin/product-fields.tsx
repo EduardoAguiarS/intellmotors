@@ -1,4 +1,5 @@
 import { SPECS, type Specs } from "@/lib/products";
+import type { ProductPaymentOverrides, StoreSettings } from "@/lib/payment";
 import { Field, Section, Toggle, inputCls } from "./ui";
 
 type Category = { id: string; name: string };
@@ -70,6 +71,51 @@ export function ProductInfoFields({ product, categories }: { product?: ProductLi
         </div>
       </Section>
     </>
+  );
+}
+
+/** Exceções de pagamento do produto. Vazio = padrão da loja (mostrado no placeholder). */
+export function PaymentFields({ product, settings }: { product?: ProductPaymentOverrides; settings: StoreSettings }) {
+  const pct = (n: number) => n.toLocaleString("pt-BR");
+  return (
+    <Section
+      title="Pagamento"
+      desc="Deixe em branco para usar o padrão da loja (Configurações). Preencha só se este produto tiver regra diferente."
+    >
+      <div className="grid gap-x-4 sm:grid-cols-3">
+        <Field label="Desconto no Pix (%)">
+          <input
+            name="pix_discount_pct"
+            inputMode="decimal"
+            defaultValue={product?.pix_discount_pct != null ? pct(Number(product.pix_discount_pct)) : ""}
+            placeholder={`padrão: ${pct(settings.pix_discount_pct)}`}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Parcelas máx.">
+          <input
+            name="max_installments"
+            inputMode="numeric"
+            defaultValue={product?.max_installments ?? ""}
+            placeholder={`padrão: ${settings.max_installments}`}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Sem juros até">
+          <input
+            name="interest_free_installments"
+            inputMode="numeric"
+            defaultValue={product?.interest_free_installments ?? ""}
+            placeholder={`padrão: ${settings.interest_free_installments}`}
+            className={inputCls}
+          />
+        </Field>
+      </div>
+      <span className="mt-2 flex gap-1.5 text-xs text-muted">
+        <span>💡</span>
+        <span>Ex.: motos com margem menor podem ter Pix 3% e sem juros até 6x. Use 0 no Pix para não dar desconto.</span>
+      </span>
+    </Section>
   );
 }
 
