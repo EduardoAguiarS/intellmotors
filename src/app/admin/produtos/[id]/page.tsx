@@ -62,6 +62,9 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
           <>
             <Chip tone={product.active ? "ok" : "neutral"}>{product.active ? "Ativo" : "Inativo"}</Chip>
             {isFeatured(product.featured) && <Chip tone="dark">Destaque</Chip>}
+            {product.active && (
+              <Link href={`/produto/${product.slug}`} target="_blank" className={btn("default", "sm")}>Ver na loja ↗</Link>
+            )}
             <Link href="/admin/produtos" className={btn("default", "sm")}>← Produtos</Link>
           </>
         }

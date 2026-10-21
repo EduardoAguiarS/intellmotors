@@ -1,12 +1,17 @@
 /** Especificações guardadas em products.specs (jsonb). Adicionar aqui aparece no form automaticamente. */
 export const SPECS = [
-  { key: "potencia_w", label: "Potência (W)", type: "number", placeholder: "800" },
-  { key: "autonomia_km", label: "Autonomia (km)", type: "number", placeholder: "50" },
-  { key: "velocidade_kmh", label: "Velocidade máx. (km/h)", type: "number", placeholder: "50" },
-  { key: "peso_kg", label: "Peso (kg)", type: "number", placeholder: "24" },
-  { key: "carga_max_kg", label: "Suporta até (kg)", type: "number", placeholder: "120" },
-  { key: "bateria", label: "Bateria", type: "text", placeholder: "48V 15Ah lítio" },
+  { key: "potencia_w", label: "Potência (W)", name: "Potência", unit: "W", type: "number", placeholder: "800" },
+  { key: "autonomia_km", label: "Autonomia (km)", name: "Autonomia", unit: "km", type: "number", placeholder: "50" },
+  { key: "velocidade_kmh", label: "Velocidade máx. (km/h)", name: "Velocidade máx.", unit: "km/h", type: "number", placeholder: "50" },
+  { key: "peso_kg", label: "Peso (kg)", name: "Peso", unit: "kg", type: "number", placeholder: "24" },
+  { key: "carga_max_kg", label: "Suporta até (kg)", name: "Suporta até", unit: "kg", type: "number", placeholder: "120" },
+  { key: "bateria", label: "Bateria", name: "Bateria", unit: "", type: "text", placeholder: "48V 15Ah lítio" },
 ] as const;
+
+export function formatSpec(value: string | number, unit: string) {
+  const v = typeof value === "number" ? value.toLocaleString("pt-BR") : value;
+  return unit ? `${v} ${unit}` : v;
+}
 
 export type Specs = Record<string, string | number>;
 

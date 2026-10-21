@@ -1,0 +1,180 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { getUser } from "@/lib/auth";
+import { createServiceClient } from "@/lib/supabase/server";
+import { effectivePrice, publicImageUrl, sortImages } from "@/lib/products";
+
+/**
+ * Carrinho persistente.
+ * - Logado: carts.user_id
+ * - Anônimo: carts.session_id, guardado no cookie httpOnly `im_cart`
+ * Todo acesso usa a service role, sempre filtrando pelo user_id (vindo do JWT validado)
+ * ou pelo session_id do cookie. O navegador nunca escolhe qual carrinho lê.
+ */
+export const CART_COOKIE = "im_cart";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 60; // 60 dias
+
+type Db = ReturnType<typeof createServiceClient>;
+
+async function findCart(db: Db, userId: string | null, sessionId: string | null) {
+  if (userId) {
+    const { data } = await db.from("carts").select("id").eq("user_id", userId).maybeSingle();
+    return data?.id ?? null;
+  }
+  if (sessionId) {
+    const { data } = await db.from("carts").select("id").eq("session_id", sessionId).is("user_id", null).maybeSingle();
+    return data?.id ?? null;
+  }
+  return null;
+}
+
+/** id do carrinho atual, sem criar. */
+export async function currentCartId() {
+  const user = await getUser();
+  const sessionId = user ? null : (await cookies()).get(CART_COOKIE)?.value ?? null;
+  return findCart(createServiceClient(), user?.id ?? null, sessionId);
+}
+
+/** id do carrinho atual, criando se preciso. Só chamar de Server Actions / Route Handlers (pode gravar cookie). */
+export async function ensureCart(): Promise<string> {
+  const db = createServiceClient();
+  const user = await getUser();
+  const jar = await cookies();
+  let sessionId = user ? null : jar.get(CART_COOKIE)?.value ?? null;
+
+  const existing = await findCart(db, user?.id ?? null, sessionId);
+  if (existing) return existing;
+
+  if (!user && !sessionId) {
+    sessionId = crypto.randomUUID();
+    jar.set(CART_COOKIE, sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: COOKIE_MAX_AGE,
+      path: "/",
+    });
+  }
+
+  const { data, error } = await db
+    .from("carts")
+    .insert(user ? { user_id: user.id } : { session_id: sessionId })
+    .select("id")
+    .single();
+  if (data) return data.id;
+
+  // corrida: outra aba criou ao mesmo tempo
+  const again = await findCart(db, user?.id ?? null, sessionId);
+  if (again) return again;
+  throw new Error(`Não foi possível criar o carrinho: ${error?.message}`);
+}
+
+export type CartLine = {
+  variantId: string;
+  productName: string;
+  productSlug: string;
+  variantName: string;
+  unitPrice: number;
+  oldPrice: number | null;
+  quantity: number;
+  available: number;
+  image: string | null;
+  /** unavailable: inativo ou esgotado · insufficient: pediu mais do que tem */
+  problem: null | "unavailable" | "insufficient";
+};
+
+type ItemRow = {
+  quantity: number;
+  variant: {
+    id: string;
+    name: string;
+    price_cents: number;
+    promo_price_cents: number | null;
+    stock: number;
+    reserved: number;
+    active: boolean | null;
+    product: { name: string; slug: string; active: boolean | null; images: { storage_path: string; sort_order: number | null }[] } | null;
+  } | null;
+};
+
+/** Carrinho completo com preço e disponibilidade atuais. Cacheado por request (header + página usam o mesmo). */
+export const getCart = cache(async () => {
+  const cartId = await currentCartId();
+  if (!cartId) return { cartId: null, lines: [] as CartLine[], count: 0, subtotal: 0 };
+
+  const { data } = await createServiceClient()
+    .from("cart_items")
+    .select(
+      "quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, images:product_images(storage_path, sort_order)))"
+    )
+    .eq("cart_id", cartId);
+
+  const lines: CartLine[] = ((data ?? []) as unknown as ItemRow[])
+    .filter((r) => r.variant?.product)
+    .map((r) => {
+      const v = r.variant!;
+      const p = v.product!;
+      const available = Math.max(0, v.stock - v.reserved);
+      const cover = sortImages(p.images)[0];
+      const problem =
+        v.active === false || p.active === false || available === 0 ? "unavailable" : r.quantity > available ? "insufficient" : null;
+      return {
+        variantId: v.id,
+        productName: p.name,
+        productSlug: p.slug,
+        variantName: v.name,
+        unitPrice: effectivePrice(v),
+        oldPrice: v.promo_price_cents ? v.price_cents : null,
+        quantity: r.quantity,
+        available,
+        image: cover ? publicImageUrl(cover.storage_path) : null,
+        problem,
+      };
+    })
+    .sort((a, b) => a.productName.localeCompare(b.productName, "pt-BR"));
+
+  const valid = lines.filter((l) => l.problem !== "unavailable");
+  return {
+    cartId,
+    lines,
+    count: lines.reduce((n, l) => n + l.quantity, 0),
+    subtotal: valid.reduce((s, l) => s + l.unitPrice * Math.min(l.quantity, l.available), 0),
+  };
+});
+
+/**
+ * Ao logar: junta o carrinho anônimo (cookie) no carrinho da conta.
+ * Para o mesmo item fica a maior quantidade (não soma, para não dobrar sem querer).
+ */
+export async function mergeAnonCart(userId: string) {
+  const jar = await cookies();
+  const sid = jar.get(CART_COOKIE)?.value;
+  if (!sid) return;
+  const db = createServiceClient();
+  const anonId = await findCart(db, null, sid);
+
+  if (anonId) {
+    const { data: items } = await db.from("cart_items").select("variant_id, quantity").eq("cart_id", anonId);
+    if (items?.length) {
+      let userCart = await findCart(db, userId, null);
+      if (!userCart) {
+        const { data } = await db.from("carts").insert({ user_id: userId }).select("id").single();
+        userCart = data?.id ?? null;
+      }
+      if (userCart) {
+        const { data: existing } = await db.from("cart_items").select("variant_id, quantity").eq("cart_id", userCart);
+        const current = new Map((existing ?? []).map((i) => [i.variant_id, i.quantity]));
+        await db.from("cart_items").upsert(
+          items.map((i) => ({
+            cart_id: userCart!,
+            variant_id: i.variant_id,
+            quantity: Math.max(i.quantity, current.get(i.variant_id) ?? 0),
+          })),
+          { onConflict: "cart_id,variant_id" }
+        );
+      }
+    }
+    await db.from("carts").delete().eq("id", anonId);
+  }
+  jar.delete(CART_COOKIE);
+}

@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { mergeAnonCart } from "@/lib/cart";
 
 const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -9,9 +10,10 @@ export async function signInWithEmail(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "/");
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/entrar?erro=${encodeURIComponent("E-mail ou senha inválidos")}&next=${encodeURIComponent(next)}`);
-  redirect(next);
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) redirect(`/entrar?erro=${encodeURIComponent("E-mail ou senha inválidos")}&next=${encodeURIComponent(next)}`);
+  await mergeAnonCart(data.user.id);
+  redirect(next.startsWith("/") ? next : "/");
 }
 
 export async function signUpWithEmail(formData: FormData) {
