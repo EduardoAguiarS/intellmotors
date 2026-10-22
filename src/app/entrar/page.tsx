@@ -9,6 +9,7 @@ const inputCls = "w-full rounded-xl border border-line bg-white px-4 py-3 text-s
 export default async function EntrarPage({ searchParams }: Props) {
   const { erro, ok, next = "/", modo } = await searchParams;
   const cadastro = modo === "cadastro";
+  const googleOn = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "on";
   const q = (m?: string) => `/entrar?${new URLSearchParams({ ...(m ? { modo: m } : {}), ...(next !== "/" ? { next } : {}) })}`;
 
   return (
@@ -33,17 +34,22 @@ export default async function EntrarPage({ searchParams }: Props) {
         <p className="mt-4 rounded-xl bg-green/10 px-4 py-3 text-sm text-green">Enviamos um e-mail de confirmação. Abra o link para ativar a conta.</p>
       )}
 
-      <form action={signInWithGoogle} className="mt-6">
-        <input type="hidden" name="next" value={next} />
-        <button className="w-full rounded-xl border border-line bg-white py-3 text-sm font-semibold hover:bg-line-2">
-          <span className="mr-2 font-bold text-[#4285F4]">G</span>
-          {cadastro ? "Criar conta com Google" : "Continuar com Google"}
-        </button>
-      </form>
-
-      <div className="my-5 flex items-center gap-3 text-xs text-muted">
-        <hr className="flex-1 border-line" />ou com e-mail<hr className="flex-1 border-line" />
-      </div>
+      {/* só aparece com o Google configurado no Supabase (NEXT_PUBLIC_GOOGLE_AUTH=on) */}
+      {googleOn && (
+        <>
+          <form action={signInWithGoogle} className="mt-6">
+            <input type="hidden" name="next" value={next} />
+            <button className="w-full rounded-xl border border-line bg-white py-3 text-sm font-semibold hover:bg-line-2">
+              <span className="mr-2 font-bold text-[#4285F4]">G</span>
+              {cadastro ? "Criar conta com Google" : "Continuar com Google"}
+            </button>
+          </form>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted">
+            <hr className="flex-1 border-line" />ou com e-mail<hr className="flex-1 border-line" />
+          </div>
+        </>
+      )}
+      {!googleOn && <div className="mt-6" />}
 
       {cadastro ? (
         <SignupForm next={next} />

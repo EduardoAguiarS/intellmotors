@@ -3,6 +3,7 @@ import { getStaff, getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
 import { BagIcon, BoltIcon, SearchIcon, UserIcon } from "./icons";
+import { MobileSearch } from "./mobile-search";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -48,9 +49,7 @@ export async function StoreHeader() {
                 className="h-8 w-28 rounded-full bg-black/[.05] pl-8 pr-3 text-[13px] outline-none transition-all placeholder:text-muted focus:w-56 focus:bg-white focus:ring-2 focus:ring-brand/40"
               />
             </form>
-            <Link href="/catalogo" aria-label="Buscar" className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05] md:hidden">
-              <SearchIcon />
-            </Link>
+            <MobileSearch />
             {staff && (
               <Link href="/admin" className="hidden rounded-full px-3 py-1.5 text-ink/80 hover:bg-black/[.05] sm:block">Painel</Link>
             )}

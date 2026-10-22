@@ -16,6 +16,7 @@ import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { CepCheck } from "@/components/store/cep-check";
 import { SpecMeter } from "@/components/store/spec-meter";
 import { metersOf, specScaleOf } from "@/lib/catalog";
+import { CardIcon, PinIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -106,14 +107,57 @@ export default async function ProdutoPage({ params }: Params) {
       </div>
 
       <VariantProvider defaultId={def.id}>
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <div className="space-y-6">
-          <div className="rounded-[28px] bg-white p-6 sm:p-8">
-            <Gallery images={images} name={p.name} />
+      {/*
+        Ordem no celular: galeria → compra → detalhes.
+        No computador: galeria e detalhes na coluna da esquerda, compra fixa na direita.
+      */}
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-6">
+        <div className="rounded-[28px] bg-white p-5 sm:p-8 lg:col-start-1 lg:row-start-1">
+          <Gallery images={images} name={p.name} />
+        </div>
+
+        <div className="rounded-[28px] bg-white p-6 sm:p-8 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+            {p.brand && <span className="font-semibold text-brand-700">{p.brand}</span>}
+            {p.category && <span className="text-muted">{p.category.name}</span>}
+            {p.free_shipping && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-green/10 px-2.5 py-0.5 text-xs font-semibold text-green">
+                <TruckIcon /> Frete grátis
+              </span>
+            )}
+          </div>
+          <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] sm:text-[36px]">{p.name}</h1>
+
+          <div className="mt-4">
+            <ProductBuy
+              variants={buyVariants}
+              defaultId={def.id}
+              rules={rules}
+              productName={p.name}
+              productUrl={`${siteUrl()}/produto/${p.slug}`}
+              userEmail={user?.email ?? null}
+            />
           </div>
 
+          {meters.length > 0 && (
+            <div className="mt-6 space-y-4 rounded-[20px] bg-[#14161A] p-5">
+              {meters.map((m) => <SpecMeter key={m.key} m={m} size="md" tone="dark" />)}
+            </div>
+          )}
+
+          <hr className="my-5 border-line" />
+          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} />
+
+          <hr className="my-5 border-line" />
+          <ul className="space-y-2 text-[13px] text-muted">
+            <li className="flex items-center gap-2"><PinIcon className="text-[16px] text-ink-2" /> Retirada grátis na loja</li>
+            <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-ink-2" /> Pagamento seguro via Mercado Pago</li>
+            <li className="flex items-center gap-2"><WrenchIcon className="text-[16px] text-ink-2" /> Assistência técnica própria e 12 meses de garantia</li>
+          </ul>
+        </div>
+
           {(p.description || specRows.length > 0) && (
-            <div id="detalhes" className="scroll-mt-24 rounded-[28px] bg-white p-7 sm:p-9">
+            <div id="detalhes" className="scroll-mt-24 rounded-[28px] bg-white p-6 sm:p-9 lg:col-start-1 lg:row-start-2">
               {p.description && (
                 <>
                   <h2 className="font-display text-[24px] font-semibold">Sobre o produto</h2>
@@ -141,44 +185,6 @@ export default async function ProdutoPage({ params }: Params) {
               )}
             </div>
           )}
-        </div>
-
-        <div className="rounded-[28px] bg-white p-7 sm:p-8 lg:sticky lg:top-20">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-            {p.brand && <span className="font-semibold text-brand-700">{p.brand}</span>}
-            {p.category && <span className="text-muted">{p.category.name}</span>}
-            {p.free_shipping && (
-              <span className="rounded-full bg-green/10 px-2.5 py-0.5 text-xs font-semibold text-green">🚚 Frete grátis</span>
-            )}
-          </div>
-          <h1 className="font-display mt-2 text-[30px] font-semibold leading-[1.1] sm:text-[36px]">{p.name}</h1>
-
-          {meters.length > 0 && (
-            <div className="mt-6 space-y-4 rounded-[20px] bg-[#14161A] p-5">
-              {meters.map((m) => <SpecMeter key={m.key} m={m} size="md" tone="dark" />)}
-            </div>
-          )}
-
-          <hr className="my-5 border-line" />
-          <ProductBuy
-            variants={buyVariants}
-            defaultId={def.id}
-            rules={rules}
-            productName={p.name}
-            productUrl={`${siteUrl()}/produto/${p.slug}`}
-            userEmail={user?.email ?? null}
-          />
-
-          <hr className="my-5 border-line" />
-          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} />
-
-          <hr className="my-5 border-line" />
-          <div className="space-y-1.5 text-[13px] text-muted">
-            <p>🏬 Retirada grátis na loja</p>
-            <p>🔒 Pagamento seguro via Mercado Pago</p>
-            <p>🛠️ Assistência técnica própria · garantia de 12 meses</p>
-          </div>
-        </div>
       </div>
       </VariantProvider>
     </div>

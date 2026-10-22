@@ -5,6 +5,7 @@ import { CARD_SELECT, getCategories, toCards } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { ProductGrid } from "@/components/store/product-card";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
+import { CollapsibleFilters } from "@/components/store/collapsible-filters";
 
 const PAGE_SIZE = 24;
 
@@ -103,10 +104,12 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-[250px_1fr]">
-        <AutoSubmitForm action="/catalogo" className="rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-[140px]">
+        <div className="lg:sticky lg:top-20">
+        <CollapsibleFilters active={marcas.length + precos.length + (estoque ? 1 : 0) + (ofertas ? 1 : 0) + (cat ? 1 : 0)}>
+        <AutoSubmitForm action="/catalogo" className="rounded-2xl bg-white p-5">
           {keep.q && <input type="hidden" name="q" value={keep.q} />}
           {ordem !== "relevancia" && <input type="hidden" name="ordem" value={ordem} />}
-          <h3 className="font-display text-lg font-bold">Filtros</h3>
+          <h3 className="font-display hidden text-lg font-semibold lg:block">Filtros</h3>
 
           <FilterGroup title="Categoria">
             <label className="flex items-center gap-2.5 py-1 text-sm text-ink-2">
@@ -158,6 +161,8 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
             </Link>
           )}
         </AutoSubmitForm>
+        </CollapsibleFilters>
+        </div>
 
         <div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

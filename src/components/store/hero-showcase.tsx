@@ -28,11 +28,6 @@ export function HeroShowcase({ items }: { items: HeroItem[] }) {
 
   return (
     <section className="relative overflow-hidden bg-[#14161A] text-white">
-      {/* linhas de faixa de rua, discretas, só na lateral */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-[52%] hidden w-[3px] bg-[repeating-linear-gradient(to_bottom,rgba(255,255,255,.07)_0_38px,transparent_38px_70px)] lg:block"
-      />
       <div className="mx-auto max-w-[1200px] px-5 pb-12 pt-8 sm:pb-16">
         {items.length > 1 && (
           <div role="tablist" aria-label="Escolha a categoria" className="-mx-5 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none]">
