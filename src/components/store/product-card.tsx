@@ -103,12 +103,13 @@ export function ProductGrid({ products, scale }: { products: ProductCardData[]; 
 
 /**
  * Fileira que rola para o lado (arrastar no celular, setas no computador).
- * Os cards esticam até a altura do maior (alinhados). As setas ficam na altura do meio da foto.
+ * Os cards esticam até a altura do maior (alinhados). As setas ficam no meio da altura dos cards
+ * (desconta os 24px de respiro embaixo, o pb-6, que existe só para a sombra).
  */
 export function ProductShelf({ products, scale, label = "Produtos" }: { products: ProductCardData[]; scale?: SpecScale; label?: string }) {
   const s = scale ?? specScaleOf(products);
   return (
-    <ScrollRow className="items-stretch pb-6" arrowTop="top-[100px]" label={label}>
+    <ScrollRow className="items-stretch pb-6" arrowTop="top-[calc(50%-12px)] -translate-y-1/2" label={label}>
       {products.map((p) => (
         <div key={p.id} className="flex w-[280px] shrink-0 snap-start sm:w-[300px]">
           <ProductCard p={p} scale={s} />
