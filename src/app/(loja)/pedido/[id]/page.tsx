@@ -8,6 +8,8 @@ import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { STORE, waLink } from "@/lib/store";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { CardPaymentForm, PixPayment } from "@/components/store/payment-panel";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { changePaymentMethod } from "./actions";
 
 export const metadata = { title: "Pedido" };
 
@@ -27,6 +29,7 @@ type Order = {
   created_at: string;
   paid_at: string | null;
   max_installments: number | null;
+  customer: { name?: string; cpf?: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
   payments: { status: string; provider_data: { pix?: { qr_code: string; qr_code_base64: string | null; ticket_url: string | null } | null } | null; created_at: string }[];
 };
@@ -43,7 +46,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, max_installments, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
+      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, max_installments, customer, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -66,7 +69,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
-      <CheckoutSteps step={awaiting ? 3 : 4} />
+      <CheckoutSteps step={o.status === "awaiting_payment" ? 3 : 4} />
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
@@ -103,11 +106,30 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
 
             {awaiting && o.payment_method === "mercadopago_card" && (
               <div className="mt-5">
-                <CardPaymentForm orderId={o.id} totalCents={o.total_cents} maxInstallments={o.max_installments ?? 12} email={user.email} />
+                <CardPaymentForm
+                  orderId={o.id}
+                  totalCents={o.total_cents}
+                  maxInstallments={o.max_installments ?? 12}
+                  email={user.email}
+                  holder={{ name: o.customer?.name ?? null, cpf: o.customer?.cpf ?? null }}
+                />
                 {o.reserved_until && (
                   <p className="mt-2 text-xs text-muted">Itens reservados até {fmtDate(o.reserved_until)}.</p>
                 )}
               </div>
+            )}
+
+            {awaiting && (
+              <form action={changePaymentMethod.bind(null, o.id)} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+                <span>Quer pagar de outro jeito ou mudar algo no pedido?</span>
+                <SubmitButton
+                  confirm={`Desfazer o pedido #${o.number} e voltar ao checkout? Os itens voltam para o seu carrinho${o.payment_method === "mercadopago_pix" ? " e o QR Code deste Pix deixa de valer: não pague ele depois." : "."}`}
+                  pendingText="Voltando…"
+                  className="font-semibold text-brand-700 underline"
+                >
+                  ← Trocar forma de pagamento
+                </SubmitButton>
+              </form>
             )}
 
             {o.status === "paid" && (

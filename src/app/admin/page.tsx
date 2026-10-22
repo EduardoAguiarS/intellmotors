@@ -1,37 +1,270 @@
-import { createClient } from "@/lib/supabase/server";
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { getStaff } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { brl } from "@/lib/format";
+import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
+import { Card } from "@/components/admin/ui";
+import { Donut, RevenueChart } from "@/components/admin/dashboard-charts";
 
-export default async function AdminDashboard() {
+export const metadata = { title: "Painel" };
+
+const PAID = ["paid", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
+const PERIODS = [
+  { id: "hoje", label: "Hoje", days: 1 },
+  { id: "7", label: "7 dias", days: 7 },
+  { id: "30", label: "30 dias", days: 30 },
+  { id: "ano", label: "12 meses", days: 365 },
+] as const;
+const TZ = "America/Sao_Paulo";
+
+type Order = {
+  id: string;
+  status: string;
+  total_cents: number;
+  payment_method: PaymentMethod | null;
+  channel: string;
+  created_at: string;
+  paid_at: string | null;
+  items: {
+    quantity: number;
+    unit_price_cents: number;
+    product_name: string;
+    variant: { product: { category: { name: string } | null } | null } | null;
+  }[];
+};
+
+const pct = (cur: number, prev: number) => (prev ? Math.round(((cur - prev) / prev) * 100) : cur ? 100 : 0);
+const dayKey = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: TZ }); // 2026-10-22
+const hourKey = (d: Date) => Number(d.toLocaleString("en-US", { timeZone: TZ, hour: "2-digit", hour12: false })) % 24;
+const monthKey = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: TZ }).slice(0, 7);
+
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
   const staff = await getStaff();
-  const supabase = await createClient();
+  const { periodo = "30" } = await searchParams;
+  const period = PERIODS.find((p) => p.id === periodo) ?? PERIODS[2];
+  const now = new Date();
+  const start =
+    period.id === "hoje"
+      ? new Date(`${dayKey(now)}T00:00:00-03:00`)
+      : new Date(now.getTime() - period.days * 86400000);
+  const prevStart = new Date(start.getTime() - (now.getTime() - start.getTime()));
 
-  const [{ count: products }, { count: pendingReleases }, { count: openTickets }, { count: awaiting }] =
+  const supabase = await createClient();
+  const db = createServiceClient();
+  const [{ data }, { data: awaitingRows }, { count: pendingReleases }, { data: variants }, { data: alerts }, { data: releaseCities }, { count: paidToSeparate }] =
     await Promise.all([
-      supabase.from("products").select("*", { count: "exact", head: true }).eq("active", true),
+      supabase
+        .from("orders")
+        .select(
+          "id, status, total_cents, payment_method, channel, created_at, paid_at, items:order_items(quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
+        )
+        .gte("created_at", prevStart.toISOString())
+        .limit(5000),
+      supabase.from("orders").select("total_cents, payment_method").eq("status", "awaiting_payment"),
       supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
-      supabase.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "open"),
-      supabase.from("orders").select("*", { count: "exact", head: true }).eq("status", "awaiting_payment"),
+      supabase.from("product_variants").select("id, stock, reserved, min_stock, active"),
+      db.from("stock_alerts").select("variant_id").is("notified_at", null),
+      db.from("sale_release_requests").select("city").gte("created_at", start.toISOString()),
+      supabase.from("orders").select("*", { count: "exact", head: true }).eq("status", "paid"),
     ]);
 
-  const kpis = [
-    { l: "Produtos ativos", n: products ?? 0 },
-    { l: "Aguardando pagamento", n: awaiting ?? 0 },
-    { l: "Liberações pendentes", n: pendingReleases ?? 0 },
-    { l: "Chamados abertos", n: openTickets ?? 0 },
-  ];
+  const orders = (data ?? []) as unknown as Order[];
+  const when = (o: Order) => new Date(o.paid_at ?? o.created_at);
+  const paidIn = (from: Date, to: Date) => orders.filter((o) => PAID.includes(o.status) && when(o) >= from && when(o) < to);
+  const cur = paidIn(start, now);
+  const prev = paidIn(prevStart, start);
+  const revenue = cur.reduce((s, o) => s + o.total_cents, 0);
+  const prevRevenue = prev.reduce((s, o) => s + o.total_cents, 0);
+  const ticket = cur.length ? Math.round(revenue / cur.length) : 0;
+  const created = orders.filter((o) => new Date(o.created_at) >= start);
+  const lost = created.filter((o) => o.status === "expired" || o.status === "cancelled").length;
+
+  // série temporal
+  const buckets: { key: string | number; label: string; revenue: number; orders: number }[] = [];
+  if (period.id === "hoje") {
+    for (let h = 0; h < 24; h++) buckets.push({ key: h, label: `${h}h`, revenue: 0, orders: 0 });
+  } else if (period.id === "ano") {
+    for (let m = 11; m >= 0; m--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
+      buckets.push({ key: monthKey(d), label: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), revenue: 0, orders: 0 });
+    }
+  } else {
+    for (let i = period.days - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000);
+      buckets.push({ key: dayKey(d), label: d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" }), revenue: 0, orders: 0 });
+    }
+  }
+  const keyOf = (d: Date) => (period.id === "hoje" ? hourKey(d) : period.id === "ano" ? monthKey(d) : dayKey(d));
+  cur.forEach((o) => {
+    const b = buckets.find((x) => x.key === keyOf(when(o)));
+    if (b) {
+      b.revenue += o.total_cents;
+      b.orders += 1;
+    }
+  });
+
+  // por categoria, forma de pagamento e top produtos
+  const byCat = new Map<string, number>();
+  const byProduct = new Map<string, { revenue: number; units: number }>();
+  cur.forEach((o) =>
+    o.items.forEach((i) => {
+      const v = i.unit_price_cents * i.quantity;
+      const cat = i.variant?.product?.category?.name ?? "Sem categoria";
+      byCat.set(cat, (byCat.get(cat) ?? 0) + v);
+      const p = byProduct.get(i.product_name) ?? { revenue: 0, units: 0 };
+      byProduct.set(i.product_name, { revenue: p.revenue + v, units: p.units + i.quantity });
+    })
+  );
+  const byPay = new Map<string, number>();
+  cur.forEach((o) => {
+    const k = o.channel === "manual" ? "Venda manual" : o.payment_method ? PAYMENT_LABEL[o.payment_method] : "Outro";
+    byPay.set(k, (byPay.get(k) ?? 0) + 1);
+  });
+  const top = [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 5);
+  const topMax = top[0]?.[1].revenue ?? 1;
+
+  // precisa de ação (agora, independente do período)
+  const awaiting = awaitingRows ?? [];
+  const sellerWaiting = awaiting.filter((o) => o.payment_method === "seller_direct").length;
+  const toSeparate = paidToSeparate ?? 0;
+  const vs = variants ?? [];
+  const low = vs.filter((v) => v.active !== false && v.stock - v.reserved > 0 && v.stock - v.reserved <= (v.min_stock ?? 0)).length;
+  const waitingAlerts = (alerts ?? []).length;
+  const cities = new Map<string, number>();
+  (releaseCities ?? []).forEach((r) => r.city && cities.set(r.city, (cities.get(r.city) ?? 0) + 1));
+  const topCities = [...cities.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+  const actions = [
+    pendingReleases ? { tone: "bad", icon: "📍", text: <><b>{pendingReleases} liberação(ões)</b> esperando resposta</>, href: "/admin/liberacoes" } : null,
+    sellerWaiting ? { tone: "warn", icon: "⏳", text: <><b>{sellerWaiting} pedido(s)</b> “combinar com o vendedor” para confirmar</>, href: "/admin/pedidos?aba=aguardando" } : null,
+    toSeparate ? { tone: "info", icon: "📦", text: <><b>{toSeparate} pedido(s) pago(s)</b> aguardando separação</>, href: "/admin/pedidos?aba=pagos" } : null,
+    low ? { tone: "warn", icon: "📉", text: <><b>{low} item(ns)</b> no estoque mínimo</>, href: "/admin/estoque?filtro=baixo" } : null,
+    waitingAlerts ? { tone: "info", icon: "🔔", text: <><b>{waitingAlerts} cliente(s)</b> no avise-me</>, href: "/admin/estoque?filtro=esgotado" } : null,
+  ].filter(Boolean) as { tone: string; icon: string; text: ReactNode; href: string }[];
+  const toneCls: Record<string, string> = { bad: "bg-red/10 text-[#7a1f23]", warn: "bg-amber/10 text-[#6b4300]", info: "bg-blue/10 text-[#1a3d99]" };
+
+  const delta = pct(revenue, prevRevenue);
+  const greeting = (() => {
+    const h = hourKey(now);
+    return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  })();
 
   return (
     <>
-      <h1 className="font-display text-2xl font-bold">Olá, {staff?.display_name ?? "operador"}</h1>
-      <p className="mt-1 text-sm text-muted">Fase 1 · os números abaixo vêm direto do banco, filtrados pela RLS do seu cargo.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((k) => (
-          <div key={k.l} className="rounded-2xl border border-line bg-white p-5">
-            <div className="text-sm font-medium text-muted">{k.l}</div>
-            <div className="font-display mt-1 text-3xl font-extrabold">{k.n}</div>
-          </div>
-        ))}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">{greeting}, {staff?.display_name ?? "equipe"}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {now.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" })} · resumo da loja
+          </p>
+        </div>
+        <div className="flex gap-1 rounded-full border border-line bg-white p-1">
+          {PERIODS.map((p) => (
+            <Link
+              key={p.id}
+              href={`/admin?periodo=${p.id}`}
+              className={`rounded-full px-4 py-2 text-[13.5px] font-medium ${p.id === period.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+            >
+              {p.label}
+            </Link>
+          ))}
+        </div>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* card escuro próprio: o Card padrão tem bg-white, que brigava com o fundo escuro */}
+        <div className="rounded-2xl bg-ink p-5 text-white shadow-[0_10px_30px_-10px_rgba(15,17,21,.35)]">
+          <div className="text-[13px] text-[#9aa0ad]">Receita · {period.label.toLowerCase()}</div>
+          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight text-white">{brl(revenue)}</div>
+          <div className={`text-[12.5px] font-medium ${delta >= 0 ? "text-[#5ee29a]" : "text-[#ff8d91]"}`}>
+            {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs. período anterior
+          </div>
+        </div>
+        <Card className="p-5">
+          <div className="text-[13px] text-muted">Pedidos pagos</div>
+          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{cur.length}</div>
+          <div className="text-[12.5px] text-muted">ticket médio {brl(ticket)}</div>
+        </Card>
+        <Card className="p-5">
+          <div className="text-[13px] text-muted">Aguardando pagamento</div>
+          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{awaiting.length}</div>
+          <div className="text-[12.5px] text-muted">{brl(awaiting.reduce((s, o) => s + o.total_cents, 0))} em reserva</div>
+        </Card>
+        <Card className="p-5">
+          <div className="text-[13px] text-muted">Não concluídos no período</div>
+          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{lost}</div>
+          <div className="text-[12.5px] text-muted">expirados ou cancelados de {created.length} criados</div>
+        </Card>
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[2fr_1fr]">
+        <Card className="p-6">
+          <h3 className="font-display text-base font-bold">Receita e pedidos</h3>
+          <p className="mb-3 text-[13px] text-muted">Pedidos pagos · {period.label.toLowerCase()}</p>
+          <RevenueChart data={buckets.map(({ label, revenue, orders }) => ({ label, revenue, orders }))} />
+        </Card>
+        <Card className="p-6">
+          <h3 className="font-display text-base font-bold">Receita por categoria</h3>
+          <p className="mb-1 text-[13px] text-muted">{period.label}</p>
+          <Donut money data={[...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))} />
+        </Card>
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-3">
+        <Card className="p-6">
+          <h3 className="font-display text-base font-bold">Top produtos</h3>
+          <p className="mb-3 text-[13px] text-muted">Receita · {period.label.toLowerCase()}</p>
+          {top.length === 0 && <p className="text-sm text-muted">Sem vendas no período.</p>}
+          {top.map(([name, v], i) => (
+            <div key={name} className="flex items-center gap-3 border-b border-line-2 py-2.5 last:border-0">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-bg text-xs font-bold">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex justify-between gap-2 text-[13px]">
+                  <b className="truncate">{name}</b>
+                  <span className="shrink-0 text-muted">{brl(v.revenue)} · {v.units} un.</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line-2">
+                  <i className="block h-full rounded-full bg-brand" style={{ width: `${(v.revenue / topMax) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </Card>
+        <Card className="p-6">
+          <h3 className="font-display text-base font-bold">Formas de pagamento</h3>
+          <p className="mb-1 text-[13px] text-muted">Nº de pedidos pagos</p>
+          <Donut data={[...byPay.entries()].map(([name, value]) => ({ name, value }))} />
+        </Card>
+        <Card className="p-6">
+          <h3 className="font-display text-base font-bold">Precisa de ação</h3>
+          <div className="mt-3 space-y-2">
+            {actions.length === 0 && <p className="rounded-xl bg-green/10 px-3.5 py-3 text-sm text-[#0f5132]">✔ Tudo em dia.</p>}
+            {actions.map((a, i) => (
+              <Link key={i} href={a.href} className={`flex gap-2.5 rounded-xl px-3.5 py-3 text-sm transition hover:opacity-80 ${toneCls[a.tone]}`}>
+                <span>{a.icon}</span>
+                <span>{a.text}</span>
+              </Link>
+            ))}
+          </div>
+          {topCities.length > 0 && (
+            <>
+              <h4 className="mt-5 text-[13px] font-semibold">Cidades que mais pedem liberação</h4>
+              <table className="mt-1.5 w-full text-sm">
+                <tbody>
+                  {topCities.map(([c, n]) => (
+                    <tr key={c}><td className="py-1">{c}</td><td className="py-1 text-right font-semibold">{n}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </Card>
+      </div>
+      <p className="mt-4 text-xs text-muted">
+        💡 Visitas, conversão do site e origem dos clientes (Instagram, Google…) precisam de uma ferramenta de analytics, como PostHog ou Google
+        Analytics. Dá para ligar depois.
+      </p>
     </>
   );
 }

@@ -12,7 +12,9 @@ import { getSettings } from "@/lib/settings";
 import { PRODUCT_PAYMENT_COLUMNS, type ProductPaymentOverrides } from "@/lib/payment";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { addVariant, deleteImage, makeCover, updateProduct, updateVariant } from "../actions";
+import { MoneyInput } from "@/components/admin/money-input";
+import { AutoSubmitForm } from "@/components/store/auto-submit-form";
+import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -26,7 +28,7 @@ type Product = ProductPaymentOverrides & {
   active: boolean | null;
   category_id: string | null;
   variants: VariantRow[];
-  images: ImageRow[];
+  images: (ImageRow & { variant_id: string | null })[];
   featured: unknown;
 };
 
@@ -46,7 +48,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     supabase
       .from("products")
       .select(
-        `id, name, slug, brand, description, specs, active, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt), featured:featured_products(product_id)`
+        `id, name, slug, brand, description, specs, active, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
       )
       .eq("id", id)
       .maybeSingle(),
@@ -57,6 +59,30 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
   const product = data as unknown as Product;
   const images = sortImages(product.images);
   const variants = [...product.variants].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const variantName = new Map(variants.map((v) => [v.id, v.name]));
+  // capa do produto = 1ª foto geral; capa de cada variação = 1ª foto dela (a ordem já vem de sort_order)
+  const productCoverId = (images.find((im) => !im.variant_id) ?? images[0])?.id;
+  const variantCoverIds = new Set(
+    variants.map((v) => images.find((im) => im.variant_id === v.id)?.id).filter((x): x is string => !!x)
+  );
+  const coverLabel = (im: (typeof images)[number]) =>
+    im.id === productCoverId && !im.variant_id
+      ? "Capa"
+      : variantCoverIds.has(im.id)
+        ? `Capa · ${variantName.get(im.variant_id!) ?? "variação"}`
+        : im.id === productCoverId
+          ? "Capa"
+          : null;
+  // variação "padrão" para pré-preencher a próxima: a chamada Padrão, ou a primeira ativa
+  const baseV = variants.find((v) => v.name === "Padrão") ?? variants.find((v) => v.active !== false) ?? variants[0];
+  const base = baseV
+    ? {
+        priceCents: baseV.price_cents,
+        promoCents: baseV.promo_price_cents,
+        minStock: baseV.min_stock,
+        skuPrefix: baseV.sku?.includes("-") ? baseV.sku.split("-").slice(0, -1).join("-") : baseV.sku ?? undefined,
+      }
+    : undefined;
 
   return (
     <>
@@ -100,22 +126,29 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
 
         {/* Fotos */}
         <Card className="p-6 xl:sticky xl:top-6">
-          <Section first title={`Fotos (${images.length}/${MAX_IMAGES})`} desc="A primeira é a capa na loja.">
+          <Section first title={`Fotos (${images.length}/${MAX_IMAGES})`} desc={variants.length > 1 ? "Capa do produto: 1ª foto de “Todas” (catálogo e home). Capa da cor: 1ª foto daquela variação." : "A primeira é a capa na loja."}>
             {images.length > 0 && (
               <div className="mt-4 grid grid-cols-3 gap-2.5">
-                {images.map((img, i) => (
-                  <div key={img.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-bg">
+                {images.map((img) => (
+                  <div key={img.id}>
+                  <div className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-bg">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={publicImageUrl(img.storage_path)} alt={img.alt ?? ""} className="h-full w-full object-cover" />
-                    {i === 0 && (
-                      <span className="absolute left-1.5 top-1.5 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Capa</span>
+                    {coverLabel(img) && (
+                      <span
+                        className={`absolute left-1.5 top-1.5 max-w-[calc(100%-12px)] truncate rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
+                          img.variant_id ? "bg-brand" : "bg-ink"
+                        }`}
+                      >
+                        {coverLabel(img)}
+                      </span>
                     )}
                     {canWrite && (
                       <div className="absolute inset-x-1.5 bottom-1.5 flex justify-center gap-1 transition xl:opacity-0 xl:group-focus-within:opacity-100 xl:group-hover:opacity-100">
-                        {i > 0 && (
+                        {!coverLabel(img) && (
                           <form action={makeCover.bind(null, product.id, img.id)}>
                             <SubmitButton pendingText="…" className="rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow">
-                              Capa
+                              {img.variant_id ? "Capa da cor" : "Capa"}
                             </SubmitButton>
                           </form>
                         )}
@@ -131,11 +164,37 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
                       </div>
                     )}
                   </div>
+                  {variants.length > 1 &&
+                    (canWrite ? (
+                      <AutoSubmitForm action={setImageVariant.bind(null, product.id, img.id)} className="mt-1">
+                        <select
+                          name="variant_id"
+                          defaultValue={img.variant_id ?? ""}
+                          aria-label="Variação da foto"
+                          className="w-full rounded-lg border border-line bg-white px-1.5 py-1 text-[11px] outline-none focus:border-brand"
+                        >
+                          <option value="">Todas</option>
+                          {variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                        </select>
+                      </AutoSubmitForm>
+                    ) : (
+                      <span className="mt-1 block text-center text-[11px] text-muted">{img.variant_id ? variantName.get(img.variant_id) : "Todas"}</span>
+                    ))}
+                  </div>
                 ))}
               </div>
             )}
-            {canWrite && <PhotoUploader productId={product.id} remaining={MAX_IMAGES - images.length} />}
-            <Hint>Quadradas (1200×1200), fundo branco, até 5 MB cada.</Hint>
+            {canWrite && (
+              <PhotoUploader
+                productId={product.id}
+                remaining={MAX_IMAGES - images.length}
+                variants={variants.map((v) => ({ id: v.id, name: v.name }))}
+              />
+            )}
+            <Hint>
+              Quadradas (1200×1200), fundo branco, até 5 MB cada.
+              {variants.length > 1 && " Fotos ligadas a uma variação só aparecem quando o cliente escolhe ela; “Todas” aparecem sempre."}
+            </Hint>
           </Section>
         </Card>
       </div>
@@ -157,7 +216,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
             <details className="group mt-4 rounded-2xl border border-line-2 bg-bg/60 p-4 open:bg-white">
               <summary className={`${btn("soft", "sm")} list-none [&::-webkit-details-marker]:hidden`}>+ Nova variação</summary>
               <form action={addVariant.bind(null, product.id)} className="mt-2">
-                <VariantFields defaultName="" />
+                <VariantFields defaultName="" base={base} />
                 <SubmitButton className={`${btn("primary", "sm")} mt-5`} pendingText="Adicionando…">Adicionar variação</SubmitButton>
               </form>
             </details>
@@ -184,10 +243,10 @@ function VariantRowForm({ productId, v, canWrite }: { productId: string; v: Vari
           <input name="sku" defaultValue={v.sku ?? ""} className={`${inputCls} uppercase`} />
         </Field>
         <Field compact label="Preço de tabela">
-          <input name="price" required inputMode="decimal" defaultValue={centsToInput(v.price_cents)} className={inputCls} />
+          <MoneyInput name="price" required defaultCents={v.price_cents} />
         </Field>
         <Field compact label="Promocional">
-          <input name="promo_price" inputMode="decimal" defaultValue={centsToInput(v.promo_price_cents)} placeholder="—" className={inputCls} />
+          <MoneyInput name="promo_price" defaultCents={v.promo_price_cents} placeholder="—" />
         </Field>
         <Field compact label="Mín.">
           <input name="min_stock" inputMode="numeric" defaultValue={v.min_stock ?? 1} className={inputCls} />

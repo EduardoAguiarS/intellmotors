@@ -4,7 +4,8 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { brl, centsToInput } from "@/lib/format";
 import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { CouponScopeFields } from "@/components/admin/coupon-scope";
+import { CouponScopeFields, CouponValueFields } from "@/components/admin/coupon-scope";
+import { MoneyInput } from "@/components/admin/money-input";
 import { saveCoupon, toggleCoupon } from "./actions";
 
 export const metadata = { title: "Cupons" };
@@ -18,6 +19,7 @@ type Coupon = {
   scope: "all" | "category" | "product";
   category_id: string | null;
   product_id: string | null;
+  variant_id: string | null;
   min_subtotal_cents: number | null;
   max_uses: number | null;
   max_uses_per_user: number | null;
@@ -26,6 +28,7 @@ type Coupon = {
   active: boolean | null;
   category: { name: string } | null;
   product: { name: string } | null;
+  variant: { name: string } | null;
 };
 
 const PAID = ["paid", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
@@ -42,10 +45,10 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   const [{ data }, { data: categories }, { data: products }, { data: redemptions }] = await Promise.all([
     supabase
       .from("coupons")
-      .select("id, code, description, kind, value, scope, category_id, product_id, min_subtotal_cents, max_uses, max_uses_per_user, starts_at, ends_at, active, category:categories(name), product:products(name)")
+      .select("id, code, description, kind, value, scope, category_id, product_id, variant_id, min_subtotal_cents, max_uses, max_uses_per_user, starts_at, ends_at, active, category:categories(name), product:products(name), variant:product_variants(name)")
       .order("created_at", { ascending: false }),
     supabase.from("categories").select("id, name").order("sort_order"),
-    supabase.from("products").select("id, name").order("name"),
+    supabase.from("products").select("id, name, variants:product_variants(id, name)").order("name"),
     createServiceClient().from("coupon_redemptions").select("coupon_id, order:orders(status)"),
   ]);
   const coupons = (data ?? []) as unknown as Coupon[];
@@ -69,7 +72,11 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   }
 
   const scopeLabel = (c: Coupon) =>
-    c.scope === "category" ? `Categoria: ${c.category?.name ?? "?"}` : c.scope === "product" ? `Produto: ${c.product?.name ?? "?"}` : "Todos os produtos";
+    c.scope === "category"
+      ? `Categoria: ${c.category?.name ?? "?"}`
+      : c.scope === "product"
+        ? `Produto: ${c.product?.name ?? "?"}${c.variant ? ` (só ${c.variant.name})` : ""}`
+        : "Todos os produtos";
 
   return (
     <>
@@ -160,36 +167,23 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                 <Field label="Descrição interna" hint="Só a equipe vê. Ex.: campanha Dia das Crianças.">
                   <input name="description" defaultValue={editing?.description ?? ""} className={inputCls} />
                 </Field>
-                <div className="grid gap-x-4 sm:grid-cols-2">
-                  <Field label="Tipo" required>
-                    <select name="kind" defaultValue={editing?.kind ?? "percent"} className={inputCls}>
-                      <option value="percent">Porcentagem (%)</option>
-                      <option value="fixed">Valor fixo (R$)</option>
-                    </select>
-                  </Field>
-                  <Field label="Valor" required hint="15 = 15% · ou R$ no valor fixo (200,00).">
-                    <input
-                      name="value"
-                      required
-                      inputMode="decimal"
-                      defaultValue={editing ? (editing.kind === "percent" ? String(editing.value) : centsToInput(editing.value)) : ""}
-                      placeholder="15"
-                      className={inputCls}
-                    />
-                  </Field>
-                </div>
+                <CouponValueFields defaultKind={editing?.kind ?? "percent"} defaultValue={editing?.value} />
 
                 <CouponScopeFields
                   defaultScope={editing?.scope ?? "all"}
                   defaultCategory={editing?.category_id ?? ""}
                   defaultProduct={editing?.product_id ?? ""}
+                  defaultVariant={editing?.variant_id ?? ""}
                   categories={categories ?? []}
-                  products={products ?? []}
+                  products={((products ?? []) as unknown as { id: string; name: string; variants: { id: string; name: string }[] }[]).map((p) => ({
+                    ...p,
+                    variants: [...p.variants].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+                  }))}
                 />
 
                 <div className="grid gap-x-4 sm:grid-cols-2">
                   <Field label="Pedido mínimo (R$)">
-                    <input name="min_subtotal" inputMode="decimal" defaultValue={editing?.min_subtotal_cents ? centsToInput(editing.min_subtotal_cents) : ""} placeholder="0,00" className={inputCls} />
+                    <MoneyInput name="min_subtotal" defaultCents={editing?.min_subtotal_cents || null} placeholder="0,00" />
                   </Field>
                   <Field label="Limite total de usos" hint="Vazio = ilimitado.">
                     <input name="max_uses" inputMode="numeric" defaultValue={editing?.max_uses ?? ""} placeholder="ilimitado" className={inputCls} />

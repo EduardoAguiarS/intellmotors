@@ -2,100 +2,92 @@ import Link from "next/link";
 import { getStaff, getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
-import { STORE } from "@/lib/store";
-import { createClient } from "@/lib/supabase/server";
+import { BagIcon, BoltIcon, SearchIcon, UserIcon } from "./icons";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`font-display flex items-center gap-2.5 text-[21px] font-extrabold tracking-tight ${className}`}>
-      <span className="flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#ffb45c] text-[19px] text-white shadow-[0_6px_16px_-6px_rgba(247,147,30,.8)]">
-        ⚡
+    <Link href="/" aria-label="IntellMotors, página inicial" className={`font-display flex items-center gap-2 text-[18px] font-bold ${className}`}>
+      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-[16px] text-[#14161A]">
+        <BoltIcon />
       </span>
-      <span>Intell<span className="text-brand">Motors</span></span>
+      <span>
+        Intell<span className="text-brand">Motors</span>
+      </span>
     </Link>
   );
 }
 
+/** Nome curto para o menu: "Patinetes elétricos" → "Patinetes", "Peças e manutenção" → "Peças". */
+const shortName = (name: string) => name.split(/\s+/)[0];
+
 export async function StoreHeader() {
   const [user, staff, cart, categories] = await Promise.all([getUser(), getStaff(), getCart(), getCategories()]);
 
-  let firstName: string | null = null;
-  if (user) {
-    const supabase = await createClient();
-    const { data } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
-    firstName = data?.full_name?.split(" ")[0] ?? user.email?.split("@")[0] ?? null;
-  }
-
   return (
     <>
-      <div className="hidden bg-ink text-[12.5px] text-[#c9cdd6] md:block">
-        <div className="mx-auto flex max-w-[1240px] justify-between gap-3 px-6 py-[7px]">
-          <span>📍 {STORE.address} · entrega com equipe própria na região</span>
-          <span>{STORE.hours} · <b className="text-white">{STORE.whatsappDisplay}</b></span>
-        </div>
-      </div>
+      <header className="sticky top-0 z-40 border-b border-black/[.07] bg-white">
+        <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-5 px-5 text-[13px]">
+          <Logo />
 
-      <div className="sticky top-0 z-40">
-        <header className="border-b border-ink/5 bg-white/85 backdrop-blur-xl backdrop-saturate-150">
-          <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_1fr] items-center gap-3 px-6 py-3 md:h-[76px] md:grid-cols-[auto_1fr_auto] md:gap-7 md:py-0">
-            <Logo />
-            <form
-              action="/catalogo"
-              className="col-span-2 row-start-2 flex h-[46px] items-center rounded-full border border-line bg-bg pl-4 pr-1.5 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/15 md:col-span-1 md:row-start-auto"
-            >
-              <input name="q" placeholder="Buscar patinete, moto elétrica, triciclo…" className="w-full bg-transparent text-sm outline-none" />
-              <button aria-label="Buscar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white">🔍</button>
-            </form>
-            <nav className="flex items-center justify-end gap-1 text-sm">
-              {staff && (
-                <Link href="/admin" className="hidden rounded-full px-3 py-2 font-medium text-ink-2 hover:bg-line-2 sm:inline-flex">
-                  ⚙️ Painel
-                </Link>
-              )}
-              {user ? (
-                <form action="/auth/sair" method="post" className="flex items-center">
-                  <span className="hidden items-center gap-2 px-2 font-medium text-ink-2 sm:flex">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-brand to-[#ffb45c] text-[11px] font-bold uppercase text-white">
-                      {firstName?.slice(0, 2) ?? "?"}
-                    </span>
-                    {firstName}
-                  </span>
-                  <button className="rounded-full px-3 py-2 font-medium text-muted hover:bg-line-2">Sair</button>
-                </form>
-              ) : (
-                <Link href="/entrar" className="rounded-full px-3 py-2 font-medium text-ink-2 hover:bg-line-2">
-                  👤 <span className="hidden sm:inline">Entrar</span>
-                </Link>
-              )}
-              <Link href="/carrinho" className="ml-1 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 font-semibold text-white hover:bg-[#262a33]">
-                🛒 <span className="hidden sm:inline">Carrinho</span>
-                {cart.count > 0 && (
-                  <span className="rounded-full bg-brand px-2 py-px text-xs font-bold">{cart.count}</span>
-                )}
-              </Link>
-            </nav>
-          </div>
-        </header>
-
-        <div className="border-b border-ink/5 bg-white/85 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-[1240px] gap-0.5 overflow-x-auto px-6">
-            {categories.map((c) => (
-              <Link
-                key={c.id}
-                href={`/catalogo?categoria=${c.slug}`}
-                className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-3 text-sm font-medium text-ink-2 transition hover:border-brand hover:text-ink"
-              >
-                {c.name}
+          <nav aria-label="Categorias" className="hidden flex-1 items-center justify-center gap-7 whitespace-nowrap lg:flex">
+            {categories.slice(0, 6).map((c) => (
+              <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} title={c.name} className="text-[13.5px] text-ink/75 transition hover:text-ink">
+                {shortName(c.name)}
               </Link>
             ))}
+            <Link href="/catalogo?ofertas=1" className="text-[13.5px] font-medium text-brand-700 transition hover:text-ink">Ofertas</Link>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-1 lg:ml-0">
+            <form action="/catalogo" className="group relative hidden md:block">
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[15px] text-muted" />
+              <input
+                name="q"
+                placeholder="Buscar"
+                aria-label="Buscar produtos"
+                className="h-8 w-28 rounded-full bg-black/[.05] pl-8 pr-3 text-[13px] outline-none transition-all placeholder:text-muted focus:w-56 focus:bg-white focus:ring-2 focus:ring-brand/40"
+              />
+            </form>
+            <Link href="/catalogo" aria-label="Buscar" className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05] md:hidden">
+              <SearchIcon />
+            </Link>
+            {staff && (
+              <Link href="/admin" className="hidden rounded-full px-3 py-1.5 text-ink/80 hover:bg-black/[.05] sm:block">Painel</Link>
+            )}
             <Link
-              href="/catalogo?ofertas=1"
-              className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-3 text-sm font-semibold text-brand-700 transition hover:border-brand"
+              href={user ? "/conta" : "/entrar"}
+              aria-label={user ? "Minha conta e pedidos" : "Entrar"}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05]"
             >
-              Ofertas
+              <UserIcon />
+            </Link>
+            <Link
+              href="/carrinho"
+              aria-label={`Sacola${cart.count ? `, ${cart.count} ite${cart.count === 1 ? "m" : "ns"}` : ""}`}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[19px] text-ink/80 hover:bg-black/[.05]"
+            >
+              <BagIcon />
+              {cart.count > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  {cart.count}
+                </span>
+              )}
             </Link>
           </div>
         </div>
+
+        {/* celular: categorias em uma linha que rola */}
+        <nav aria-label="Categorias" className="flex gap-5 overflow-x-auto px-5 pb-2.5 text-[13px] lg:hidden">
+          {categories.map((c) => (
+            <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className="whitespace-nowrap text-ink/80">{shortName(c.name)}</Link>
+          ))}
+          <Link href="/catalogo?ofertas=1" className="whitespace-nowrap text-ink/80">Ofertas</Link>
+        </nav>
+      </header>
+
+      <div className="bg-white py-2.5 text-center text-[12.5px] text-ink-2">
+        Entrega com equipe própria em Presidente Venceslau e região.{" "}
+        <Link href="/catalogo" className="text-brand-700 hover:underline">Consulte seu CEP na página do produto</Link>
       </div>
     </>
   );

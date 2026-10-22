@@ -12,7 +12,7 @@ import { interestFreeOffer, maxInstallmentsFor, type PaymentRules } from "@/lib/
 import { digits, isValidCpf, isValidPhone, maskCpf, maskDate, maskPhone, parseBirth } from "@/lib/validators";
 
 export type CheckoutProfile = {
-  full_name: string; whatsapp: string; cpf: string; birth: string;
+  full_name: string; whatsapp: string; phone_is_whatsapp: boolean; cpf: string; birth: string;
   cep: string; street: string; number: string; complement: string; district: string; city: string; state: string;
 };
 export type ReleaseInfo = { token: string; cep: string; city: string | null; feeCents: number; expiresAt: string; valid: boolean };
@@ -56,7 +56,7 @@ export function CheckoutForm({
   const lastCep = useRef(digits(profile.cep));
 
   const token = release?.valid ? release.token : null;
-  const set = (k: keyof CheckoutProfile, v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof CheckoutProfile, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
   const cepDigits = digits(f.cep);
 
   // CEP só entra no cálculo quando está completo; incompleto, o banco calcula o resto
@@ -164,14 +164,20 @@ export function CheckoutForm({
               <Notice tone="info">ℹ️ CPF e data de nascimento são exigidos pelo Mercado Pago e para emitir a garantia.</Notice>
               <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
                 <Input label="Nome completo" value={f.full_name} onChange={(v) => set("full_name", v)} autoComplete="name" />
-                <Input label="WhatsApp" value={f.whatsapp} onChange={(v) => set("whatsapp", maskPhone(v))} inputMode="tel" placeholder="(18) 99999-0000" autoComplete="tel" />
+                <div>
+                  <Input label="Telefone" value={f.whatsapp} onChange={(v) => set("whatsapp", maskPhone(v))} inputMode="tel" placeholder="(18) 99999-0000" autoComplete="tel" />
+                  <label className="mt-2 flex items-center gap-2 text-sm text-ink-2">
+                    <input type="checkbox" checked={f.phone_is_whatsapp} onChange={(e) => set("phone_is_whatsapp", e.target.checked)} className="h-4 w-4 accent-brand" />
+                    Este número é WhatsApp
+                  </label>
+                </div>
                 <Input label="CPF" value={f.cpf} onChange={(v) => set("cpf", maskCpf(v))} inputMode="numeric" placeholder="000.000.000-00" invalid={digits(f.cpf).length === 11 && !isValidCpf(f.cpf)} />
                 <Input label="Data de nascimento" value={f.birth} onChange={(v) => set("birth", maskDate(v))} inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" />
               </div>
             </>
           ) : (
             <p className="text-sm text-ink-2">
-              <b className="text-ink">{f.full_name}</b> · {f.whatsapp} · CPF {f.cpf}
+              <b className="text-ink">{f.full_name}</b> · {f.whatsapp}{f.phone_is_whatsapp ? " (WhatsApp)" : ""} · CPF {f.cpf}
               {email && <span className="block text-muted">{email}</span>}
             </p>
           )}

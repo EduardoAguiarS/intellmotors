@@ -11,8 +11,11 @@ import { siteUrl } from "@/lib/store";
 import { getSettings } from "@/lib/settings";
 import { PRODUCT_PAYMENT_COLUMNS, rulesFor, type ProductPaymentOverrides } from "@/lib/payment";
 import { Gallery } from "@/components/store/gallery";
+import { VariantProvider } from "@/components/store/variant-context";
 import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { CepCheck } from "@/components/store/cep-check";
+import { SpecMeter } from "@/components/store/spec-meter";
+import { metersOf, specScaleOf } from "@/lib/catalog";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -25,7 +28,7 @@ type Product = ProductPaymentOverrides & {
   specs: unknown;
   category: { name: string; slug: string } | null;
   variants: VariantRow[];
-  images: ImageRow[];
+  images: (ImageRow & { variant_id: string | null })[];
 };
 
 const getProduct = cache(async (slug: string) => {
@@ -33,7 +36,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt)`
+      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -56,8 +59,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProdutoPage({ params }: Params) {
   const { slug } = await params;
-  const [p, user, settings] = await Promise.all([getProduct(slug), getUser(), getSettings()]);
+  const supabase = await createClient();
+  const [p, user, settings, { data: allSpecs }] = await Promise.all([
+    getProduct(slug),
+    getUser(),
+    getSettings(),
+    supabase.from("products").select("specs").eq("active", true),
+  ]);
   if (!p) notFound();
+  // medidores em escala com o catálogo (o maior valor da loja = barra cheia)
+  const meters = metersOf((p.specs ?? {}) as Record<string, string | number>, specScaleOf((allSpecs ?? []) as { specs: Record<string, string | number> | null }[]));
   const rules = rulesFor(settings, p);
 
   const variants = p.variants.filter((v) => v.active !== false).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -72,7 +83,7 @@ export default async function ProdutoPage({ params }: Params) {
     available: Math.max(0, v.stock - v.reserved),
   }));
   const def = buyVariants.find((v) => v.available > 0) ?? buyVariants[0];
-  const images = sortImages(p.images).map((i) => publicImageUrl(i.storage_path));
+  const images = sortImages(p.images).map((i) => ({ src: publicImageUrl(i.storage_path), variantId: i.variant_id }));
 
   const specs = (p.specs ?? {}) as Specs;
   const specRows = SPECS.filter((s) => specs[s.key] !== undefined && specs[s.key] !== "").map((s) => ({
@@ -80,7 +91,6 @@ export default async function ProdutoPage({ params }: Params) {
     label: s.name,
     value: formatSpec(specs[s.key], s.unit),
   }));
-  const highlights = specRows.filter((s) => ["potencia_w", "autonomia_km", "velocidade_kmh"].includes(s.key));
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
@@ -95,23 +105,24 @@ export default async function ProdutoPage({ params }: Params) {
         {p.brand && <> › {p.brand}</>}
       </div>
 
+      <VariantProvider defaultId={def.id}>
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
         <div className="space-y-6">
-          <div className="rounded-2xl border border-line bg-white p-5">
+          <div className="rounded-[28px] bg-white p-6 sm:p-8">
             <Gallery images={images} name={p.name} />
           </div>
 
           {(p.description || specRows.length > 0) && (
-            <div className="rounded-2xl border border-line bg-white p-6">
+            <div id="detalhes" className="scroll-mt-24 rounded-[28px] bg-white p-7 sm:p-9">
               {p.description && (
                 <>
-                  <h2 className="font-display text-lg font-bold">Sobre o produto</h2>
+                  <h2 className="font-display text-[24px] font-semibold">Sobre o produto</h2>
                   <p className="mt-3 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-2">{p.description}</p>
                 </>
               )}
               {specRows.length > 0 && (
                 <>
-                  <h2 className={`font-display text-lg font-bold ${p.description ? "mt-7" : ""}`}>Especificações</h2>
+                  <h2 className={`font-display text-[24px] font-semibold ${p.description ? "mt-9" : ""}`}>Especificações</h2>
                   <table className="mt-3 w-full text-sm">
                     <tbody>
                       {specRows.map((s) => (
@@ -132,24 +143,19 @@ export default async function ProdutoPage({ params }: Params) {
           )}
         </div>
 
-        <div className="rounded-2xl border border-line bg-white p-6 lg:sticky lg:top-[140px]">
-          <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-            {p.brand && <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{p.brand}</span>}
-            {p.category && <span>{p.category.name}</span>}
+        <div className="rounded-[28px] bg-white p-7 sm:p-8 lg:sticky lg:top-20">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+            {p.brand && <span className="font-semibold text-brand-700">{p.brand}</span>}
+            {p.category && <span className="text-muted">{p.category.name}</span>}
             {p.free_shipping && (
               <span className="rounded-full bg-green/10 px-2.5 py-0.5 text-xs font-semibold text-green">🚚 Frete grátis</span>
             )}
           </div>
-          <h1 className="font-display mt-3 text-[26px] font-extrabold leading-tight tracking-tight">{p.name}</h1>
+          <h1 className="font-display mt-2 text-[30px] font-semibold leading-[1.1] sm:text-[36px]">{p.name}</h1>
 
-          {highlights.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-6">
-              {highlights.map((h) => (
-                <div key={h.key} className="text-[12.5px] text-muted">
-                  <b className="font-display block text-xl tracking-tight text-ink">{h.value}</b>
-                  {h.label.toLowerCase()}
-                </div>
-              ))}
+          {meters.length > 0 && (
+            <div className="mt-6 space-y-4 rounded-[20px] bg-[#14161A] p-5">
+              {meters.map((m) => <SpecMeter key={m.key} m={m} size="md" tone="dark" />)}
             </div>
           )}
 
@@ -174,6 +180,7 @@ export default async function ProdutoPage({ params }: Params) {
           </div>
         </div>
       </div>
+      </VariantProvider>
     </div>
   );
 }

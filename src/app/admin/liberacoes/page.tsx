@@ -8,6 +8,7 @@ import { STORE, siteUrl, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, Hint, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CopyButton } from "@/components/admin/copy-button";
+import { MoneyInput } from "@/components/admin/money-input";
 import { refuseSale, releaseSale } from "./actions";
 
 export const metadata = { title: "Liberação de vendas" };
@@ -156,7 +157,7 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
                 {canWrite && (r.status === "pending" || r.status === "expired") && (
                   <form action={releaseSale.bind(null, r.id)} className="mt-3 grid gap-x-4 sm:grid-cols-2">
                     <Field label="Frete combinado (R$)" hint="Combine no WhatsApp antes. 0 = grátis.">
-                      <input name="fee" required inputMode="decimal" placeholder="120,00" className={inputCls} />
+                      <MoneyInput name="fee" required placeholder="120,00" />
                     </Field>
                     <Field label="Observação interna">
                       <input name="note" placeholder="Ex.: entrega sábado de manhã" className={inputCls} />
@@ -209,7 +210,7 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
                         <details className="text-[13px]">
                           <summary className="cursor-pointer py-1.5 font-semibold text-muted">Mudar frete / gerar novo link</summary>
                           <form action={releaseSale.bind(null, r.id)} className="mt-2 flex gap-2">
-                            <input name="fee" required inputMode="decimal" placeholder="novo frete" className={`${inputCls} w-36`} />
+                            <MoneyInput name="fee" required placeholder="novo frete" className="w-40" />
                             <SubmitButton className={btn("default", "sm")}>Gerar</SubmitButton>
                           </form>
                         </details>

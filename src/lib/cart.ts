@@ -102,7 +102,7 @@ type ItemRow = {
       name: string;
       slug: string;
       active: boolean | null;
-      images: { storage_path: string; sort_order: number | null }[];
+      images: { storage_path: string; sort_order: number | null; variant_id: string | null }[];
     }) | null;
   } | null;
 };
@@ -116,18 +116,22 @@ export const getCart = cache(async () => {
   const { data } = await createServiceClient()
     .from("cart_items")
     .select(
-      `quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, ${PRODUCT_PAYMENT_COLUMNS}, images:product_images(storage_path, sort_order)))`
+      `quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, ${PRODUCT_PAYMENT_COLUMNS}, images:product_images(storage_path, sort_order, variant_id)))`
     )
     .eq("cart_id", cartId);
 
   const lines: CartLine[] = ((data ?? []) as unknown as ItemRow[])
     .filter((r) => r.variant?.product)
-    .map((r) => {
+    .map((r): CartLine => {
       const v = r.variant!;
       const p = v.product!;
       const available = Math.max(0, v.stock - v.reserved);
-      const cover = sortImages(p.images)[0];
-      const problem =
+      // foto da própria variação → foto geral → qualquer uma
+      const cover =
+        sortImages(p.images.filter((i) => i.variant_id === v.id))[0] ??
+        sortImages(p.images.filter((i) => !i.variant_id))[0] ??
+        sortImages(p.images)[0];
+      const problem: CartLine["problem"] =
         v.active === false || p.active === false || available === 0 ? "unavailable" : r.quantity > available ? "insufficient" : null;
       return {
         variantId: v.id,
@@ -194,6 +198,24 @@ export async function restoreCartFromRelease(userId: string, token: string) {
     { onConflict: "cart_id,variant_id" }
   );
   return true;
+}
+
+/** Devolve itens ao carrinho da conta (fica a maior quantidade se o item já estiver lá). */
+export async function restoreCartItems(userId: string, items: { variant_id: string; quantity: number }[]) {
+  if (!items.length) return;
+  const db = createServiceClient();
+  let cartId = await findCart(db, userId, null);
+  if (!cartId) {
+    const { data } = await db.from("carts").insert({ user_id: userId }).select("id").single();
+    cartId = data?.id ?? null;
+  }
+  if (!cartId) return;
+  const { data: existing } = await db.from("cart_items").select("variant_id, quantity").eq("cart_id", cartId);
+  const current = new Map((existing ?? []).map((i) => [i.variant_id, i.quantity]));
+  await db.from("cart_items").upsert(
+    items.map((i) => ({ cart_id: cartId!, variant_id: i.variant_id, quantity: Math.max(i.quantity, current.get(i.variant_id) ?? 0) })),
+    { onConflict: "cart_id,variant_id" }
+  );
 }
 
 /**

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { getCart, restoreCartFromRelease } from "@/lib/cart";
@@ -26,7 +27,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("profiles")
-    .select("full_name, whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state")
+    .select("full_name, whatsapp, phone_is_whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -57,6 +58,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const profile: CheckoutProfile = {
     full_name: p?.full_name ?? "",
     whatsapp: p?.whatsapp ?? "",
+    phone_is_whatsapp: (p as { phone_is_whatsapp?: boolean } | null)?.phone_is_whatsapp !== false,
     cpf: p?.cpf ?? "",
     birth: isoToBr(p?.birth_date),
     cep: release?.cep ?? (p?.cep ? formatCep(p.cep) : ""),
@@ -78,7 +80,10 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
-      <CheckoutSteps step={2} />
+      <CheckoutSteps step={2} links={{ 1: "/carrinho" }} />
+      <Link href="/carrinho" className="-mt-2 mb-4 inline-block text-[13px] font-semibold text-muted hover:text-ink">
+        ← Voltar ao carrinho
+      </Link>
       <CheckoutForm
         profile={profile}
         email={user.email}

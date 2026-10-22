@@ -31,6 +31,7 @@ export default async function CarrinhoPage() {
   }
 
   const blocking = cart.lines.some((l) => l.problem);
+  const steps = <CheckoutSteps step={1} links={blocking ? {} : { 2: "/checkout" }} />;
   const offer = interestFreeOffer(cart.subtotal, cart.rules);
   const maxInst = maxInstallmentsFor(cart.subtotal, cart.rules);
   const waText =
@@ -40,7 +41,7 @@ export default async function CarrinhoPage() {
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
-      <CheckoutSteps step={1} />
+      {steps}
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
         <div className="rounded-2xl border border-line bg-white p-6">

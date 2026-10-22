@@ -7,8 +7,9 @@ export function AutoSubmitForm(props: FormHTMLAttributes<HTMLFormElement>) {
     <form
       {...props}
       onChange={(e) => {
-        const t = e.target as HTMLInputElement;
-        if (t.type === "checkbox" || t.type === "radio" || t.tagName === "SELECT") e.currentTarget.requestSubmit();
+        const t = e.target;
+        const toggle = t instanceof HTMLInputElement && (t.type === "checkbox" || t.type === "radio");
+        if (toggle || t instanceof HTMLSelectElement) e.currentTarget.requestSubmit();
       }}
     />
   );

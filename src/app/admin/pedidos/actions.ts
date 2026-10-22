@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { ALLOWED_TRANSITIONS, ORDER_STATUS } from "@/lib/orders";
 import { createServiceClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
+
+type OrderStatus = Database["public"]["Enums"]["order_status"];
 
 const pathOf = (id: string) => `/admin/pedidos/${id}`;
 
@@ -63,7 +66,8 @@ export async function advanceStatus(orderId: string, to: string) {
   if (!(ALLOWED_TRANSITIONS[order.status] ?? []).includes(to))
     back(orderId, "erro", "Esse passo não é permitido agora. Atualize a página.");
 
-  const { error } = await db.from("orders").update({ status: to }).eq("id", orderId).eq("status", order.status);
+  // `to` já foi conferido contra ALLOWED_TRANSITIONS acima, então é um status válido
+  const { error } = await db.from("orders").update({ status: to as OrderStatus }).eq("id", orderId).eq("status", order.status);
   if (error) back(orderId, "erro", error.message);
 
   await db.from("audit_log").insert({

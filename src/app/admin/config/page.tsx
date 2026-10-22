@@ -5,6 +5,7 @@ import { interestFreeOffer, pixPrice, rulesFor } from "@/lib/payment";
 import { STORE } from "@/lib/store";
 import { Card, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { MoneyInput } from "@/components/admin/money-input";
 import { updateSettings } from "./actions";
 
 export const metadata = { title: "Configurações" };
@@ -34,7 +35,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     <input name="pix_discount_pct" inputMode="decimal" defaultValue={s.pix_discount_pct.toLocaleString("pt-BR")} className={inputCls} />
                   </Field>
                   <Field label="Parcela mínima (R$)" hint="Limita parcelas em produtos baratos. Ex.: R$ 189 com mínima de R$ 50 vira 3x.">
-                    <input name="min_installment" inputMode="decimal" defaultValue={centsToInput(s.min_installment_cents)} className={inputCls} />
+                    <MoneyInput name="min_installment" defaultCents={s.min_installment_cents} />
                   </Field>
                   <Field label="Parcelas máximas no cartão">
                     <input name="max_installments" inputMode="numeric" defaultValue={s.max_installments} className={inputCls} />

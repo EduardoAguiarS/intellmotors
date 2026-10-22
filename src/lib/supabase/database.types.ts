@@ -174,6 +174,8 @@ export type Database = {
       categories: {
         Row: {
           active: boolean | null
+          description: string | null
+          icon: string | null
           id: string
           name: string
           slug: string
@@ -181,6 +183,8 @@ export type Database = {
         }
         Insert: {
           active?: boolean | null
+          description?: string | null
+          icon?: string | null
           id?: string
           name: string
           slug: string
@@ -188,6 +192,8 @@ export type Database = {
         }
         Update: {
           active?: boolean | null
+          description?: string | null
+          icon?: string | null
           id?: string
           name?: string
           slug?: string
@@ -248,6 +254,7 @@ export type Database = {
           scope: Database["public"]["Enums"]["coupon_scope"]
           starts_at: string | null
           value: number
+          variant_id: string | null
         }
         Insert: {
           active?: boolean | null
@@ -265,6 +272,7 @@ export type Database = {
           scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
           value: number
+          variant_id?: string | null
         }
         Update: {
           active?: boolean | null
@@ -282,6 +290,7 @@ export type Database = {
           scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
           value?: number
+          variant_id?: string | null
         }
         Relationships: [
           {
@@ -296,6 +305,20 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupons_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_availability"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "coupons_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -806,6 +829,7 @@ export type Database = {
           full_name: string | null
           id: string
           number: string | null
+          phone_is_whatsapp: boolean
           state: string | null
           street: string | null
           updated_at: string | null
@@ -822,6 +846,7 @@ export type Database = {
           full_name?: string | null
           id: string
           number?: string | null
+          phone_is_whatsapp?: boolean
           state?: string | null
           street?: string | null
           updated_at?: string | null
@@ -838,6 +863,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           number?: string | null
+          phone_is_whatsapp?: boolean
           state?: string | null
           street?: string | null
           updated_at?: string | null
@@ -1338,6 +1364,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      gen_order_number: { Args: never; Returns: number }
       has_permission: {
         Args: { p_action: string; p_module: string }
         Returns: boolean

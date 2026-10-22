@@ -7,6 +7,7 @@ import { digits } from "@/lib/validators";
 import { STORE } from "@/lib/store";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { MoneyInput } from "@/components/admin/money-input";
 import { saveArea } from "./actions";
 
 export const metadata = { title: "Áreas atendidas" };
@@ -113,16 +114,10 @@ export default async function AreasPage({ searchParams }: Props) {
                       <input name="cep_end" defaultValue={editing ? formatCep(editing.cep_end) : prefillCep} placeholder="19169-999" className={inputCls} />
                     </Field>
                     <Field label="Taxa de entrega (R$)" hint="0 = grátis.">
-                      <input name="fee" inputMode="decimal" defaultValue={editing ? centsToInput(editing.delivery_fee_cents) : ""} placeholder="0,00" className={inputCls} />
+                      <MoneyInput name="fee" defaultCents={editing ? editing.delivery_fee_cents : null} placeholder="0,00" />
                     </Field>
                     <Field label="Grátis acima de (R$)" hint="Valor dos produtos, já com cupom. Vazio = não usa.">
-                      <input
-                        name="free_above"
-                        inputMode="decimal"
-                        defaultValue={editing?.free_above_cents != null ? centsToInput(editing.free_above_cents) : ""}
-                        placeholder="ex.: 1.000,00"
-                        className={inputCls}
-                      />
+                      <MoneyInput name="free_above" defaultCents={editing?.free_above_cents ?? null} placeholder="ex.: 1.000,00" />
                     </Field>
                   </div>
                   <div className="mt-5">

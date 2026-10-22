@@ -6,6 +6,8 @@ import { addToCart, subscribeStockAlert } from "@/app/(loja)/actions";
 import { brl } from "@/lib/format";
 import { waLink } from "@/lib/store";
 import { interestFreeOffer, maxInstallmentsFor, pixPrice, type PaymentRules } from "@/lib/payment";
+import { useSelectedVariant } from "./variant-context";
+import { colorOf, isLight } from "@/lib/colors";
 
 export type BuyVariant = { id: string; name: string; price: number; oldPrice: number | null; off: number; available: number };
 
@@ -20,13 +22,19 @@ export function ProductBuy({
   userEmail: string | null;
 }) {
   const router = useRouter();
-  const [selId, setSelId] = useState(defaultId);
+  // escolha compartilhada com a galeria (fotos por SKU); sem provider, funciona sozinho
+  const ctx = useSelectedVariant();
+  const [localSel, setLocalSel] = useState(defaultId);
+  const selId = ctx?.selected ?? localSel;
+  const setSelId = ctx?.setSelected ?? setLocalSel;
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
   const v = variants.find((x) => x.id === selId) ?? variants[0];
   const showPicker = !(variants.length === 1 && variants[0].name === "Padrão");
+  // todas as variações têm nome de cor → amostras circulares; senão, botões de texto (ex.: 48V / 60V)
+  const swatches = variants.every((x) => colorOf(x.name));
   const out = v.available <= 0;
   const maxQty = Math.max(1, Math.min(v.available, 99));
   const offer = interestFreeOffer(v.price, rules);
@@ -74,24 +82,56 @@ export function ProductBuy({
 
       {/* variações */}
       {showPicker && (
-        <div className="mt-5">
-          <div className="mb-2 text-[13px] font-semibold text-ink-2">
-            Opção: <b className="text-ink">{v.name}</b>
+        <div className="mt-6">
+          <div className="mb-3 text-[15px] font-semibold">
+            {swatches ? "Cor" : "Opção"}: <span className="font-normal text-ink-2">{v.name}</span>
+            {v.available <= 0 && <span className="font-normal text-muted"> (esgotado)</span>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {variants.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => pick(x.id)}
-                className={`rounded-xl border-[1.5px] px-4 py-2.5 text-sm font-medium transition ${
-                  x.id === v.id ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white hover:border-[#d3d7df]"
-                } ${x.available <= 0 ? "text-muted line-through" : ""}`}
-              >
-                {x.name}
-              </button>
-            ))}
-          </div>
+          {swatches ? (
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Cor">
+              {variants.map((x) => {
+                const hex = colorOf(x.name)!;
+                const on = x.id === v.id;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={`${x.name}${x.available <= 0 ? ", esgotado" : ""}`}
+                    title={x.name}
+                    onClick={() => pick(x.id)}
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-full transition ${
+                      on ? "ring-2 ring-brand ring-offset-2" : "hover:ring-2 hover:ring-line hover:ring-offset-2"
+                    }`}
+                  >
+                    <span
+                      className={`h-9 w-9 rounded-full ${isLight(hex) ? "ring-1 ring-black/15" : ""}`}
+                      style={{ background: hex }}
+                    />
+                    {x.available <= 0 && (
+                      <span className="absolute h-[2px] w-10 rotate-45 rounded bg-white/90 shadow-[0_0_0_1px_rgba(0,0,0,.15)]" aria-hidden />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {variants.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => pick(x.id)}
+                  className={`rounded-xl border-[1.5px] px-4 py-2.5 text-sm font-medium transition ${
+                    x.id === v.id ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white hover:border-[#c7c7cc]"
+                  } ${x.available <= 0 ? "text-muted line-through" : ""}`}
+                >
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -121,7 +161,7 @@ export function ProductBuy({
             type="button"
             disabled={pending}
             onClick={() => add(true)}
-            className="w-full rounded-full border border-brand bg-brand py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] transition hover:bg-brand-600 disabled:opacity-60"
+            className="w-full rounded-full bg-brand py-3.5 text-[15px] font-medium text-white transition hover:bg-brand-600 disabled:opacity-60"
           >
             {pending ? "Aguarde…" : "Comprar agora"}
           </button>
@@ -129,21 +169,21 @@ export function ProductBuy({
             type="button"
             disabled={pending}
             onClick={() => add(false)}
-            className="w-full rounded-full border border-line bg-white py-3.5 text-[15px] font-semibold transition hover:shadow-md disabled:opacity-60"
+            className="w-full rounded-full border border-brand py-3.5 text-[15px] font-medium text-brand-700 transition hover:bg-brand-50 disabled:opacity-60"
           >
-            Adicionar ao carrinho
+            Adicionar à sacola
           </button>
           <a
             href={waLink(waText)}
             target="_blank"
             rel="noopener"
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3.5 text-[15px] font-semibold text-white"
+            className="flex w-full items-center justify-center gap-2 py-2 text-[14px] font-medium text-[#128C7E] hover:underline"
           >
-            💬 Pedir pelo WhatsApp
+            Prefere comprar falando com a gente? Peça pelo WhatsApp
           </a>
           {msg && (
             <p className={`text-[13px] font-medium ${msg.ok ? "text-green" : "text-red"}`}>
-              {msg.text} {msg.ok && <Link href="/carrinho" className="underline">Ver carrinho</Link>}
+              {msg.text} {msg.ok && <Link href="/carrinho" className="underline">Ver sacola</Link>}
             </p>
           )}
         </div>

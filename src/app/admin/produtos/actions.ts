@@ -230,7 +230,8 @@ export async function updateVariant(productId: string, variantId: string, fd: Fo
  */
 export async function registerImages(
   productId: string,
-  paths: string[]
+  paths: string[],
+  variantId: string | null = null
 ): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const staff = await getStaff();
   if (!staff || !can(staff, "products", "write")) return { ok: false, error: "Seu cargo não tem permissão para editar produtos." };
@@ -247,7 +248,7 @@ export async function registerImages(
   let order = Math.max(-1, ...(existing ?? []).map((i) => i.sort_order ?? 0));
   const { error } = await supabase
     .from("product_images")
-    .insert(accepted.map((storage_path) => ({ product_id: productId, storage_path, sort_order: ++order })));
+    .insert(accepted.map((storage_path) => ({ product_id: productId, variant_id: variantId || null, storage_path, sort_order: ++order })));
   if (error) {
     await supabase.storage.from("products").remove(accepted);
     return { ok: false, error: `Erro ao registrar fotos: ${error.message}` };
@@ -275,6 +276,21 @@ export async function deleteImage(productId: string, imageId: string) {
   if (error) fail(path, error.message);
   await supabase.storage.from("products").remove([img.storage_path]);
   done(path, "Foto removida.");
+}
+
+/** Liga a foto a uma variação (ex.: só aparece quando o cliente escolhe "Vermelho"). Vazio = todas. */
+export async function setImageVariant(productId: string, imageId: string, fd: FormData) {
+  const path = `/admin/produtos/${productId}`;
+  await guard(path);
+  const variantId = text(fd, "variant_id") || null;
+  const supabase = await createClient();
+  if (variantId) {
+    const { data: v } = await supabase.from("product_variants").select("id").eq("id", variantId).eq("product_id", productId).maybeSingle();
+    if (!v) fail(path, "Variação inválida para este produto.");
+  }
+  const { error } = await supabase.from("product_images").update({ variant_id: variantId }).eq("id", imageId).eq("product_id", productId);
+  if (error) fail(path, error.message);
+  done(path, "Foto atualizada.");
 }
 
 export async function makeCover(productId: string, imageId: string) {

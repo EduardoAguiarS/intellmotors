@@ -1,145 +1,190 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { CARD_SELECT, getCategories, toCards } from "@/lib/catalog";
+import { CARD_SELECT, getCategories, metersOf, specScaleOf, toCards, type ProductCardData } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { CATEGORY_EMOJI, waLink } from "@/lib/store";
-import { ProductGrid } from "@/components/store/product-card";
+import { brl } from "@/lib/format";
+import { STORE, waLink } from "@/lib/store";
+import { ProductShelf } from "@/components/store/product-card";
+import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
+import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
+
+/** Para que serve cada categoria, na língua de quem vai usar. */
+const USE: Record<string, { title: string; text: string }> = {
+  "patinetes-eletricos": { title: "Para o dia a dia na cidade", text: "Leve, dobrável e fácil de guardar. Do trabalho para casa sem trânsito." },
+  "motos-eletricas": { title: "Para rodar a cidade toda", text: "Mais potência e conforto, com espaço para garupa e baú." },
+  "triciclos-drift": { title: "Para diversão", text: "Drift seguro para crianças e adultos, no quintal ou na pista." },
+  "bikes-eletricas": { title: "Para pedalar sem cansar", text: "Assistência elétrica nas subidas e nos trajetos longos." },
+  acessorios: { title: "Para rodar com segurança", text: "Capacetes, luvas, cadeados e o que mais precisar." },
+  "pecas-manutencao": { title: "Para manter rodando", text: "Peças originais e manutenção feita na loja." },
+};
+
+const installment = (p: ProductCardData) => (p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : null);
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: latestRows }, categories, settings] = await Promise.all([
+  const [{ data: featuredRows }, { data: allRows }, categories, settings] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
       .eq("product.active", true)
       .order("sort_order")
-      .limit(8),
-    supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(8),
+      .limit(12),
+    supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(200),
     getCategories(),
     getSettings(),
   ]);
 
   const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
-  const latest = toCards(latestRows, settings);
+  const all = toCards(allRows, settings);
+  const scale = specScaleOf(all);
+  const latest = all.slice(0, 10);
+
+  // hero: uma aba por categoria, mostrando o destaque dela (ou o mais novo com foto)
+  const heroItems: HeroItem[] = categories
+    .map((c) => {
+      const p =
+        featured.find((x) => x.categorySlug === c.slug && x.cover) ?? all.find((x) => x.categorySlug === c.slug && x.cover);
+      if (!p) return null;
+      return {
+        tab: c.name,
+        slug: p.slug,
+        name: p.name,
+        brand: p.brand,
+        cover: p.cover,
+        priceText: brl(p.price),
+        oldPriceText: p.oldPrice ? brl(p.oldPrice) : null,
+        installmentText: installment(p),
+        off: p.off,
+        meters: metersOf(p.specs, scale),
+      } satisfies HeroItem;
+    })
+    .filter((x): x is HeroItem => !!x)
+    .slice(0, 5);
+
+  // "qual é o seu trajeto": categorias que têm produto com foto
+  const catCover = new Map<string, string>();
+  all.forEach((p) => p.categorySlug && p.cover && !catCover.has(p.categorySlug) && catCover.set(p.categorySlug, p.cover));
+  const uses = categories.filter((c) => catCover.has(c.slug)).slice(0, 6);
+
   const pix = settings.pix_discount_pct;
   const parcelas = settings.interest_free_installments;
-  const payLine = [
-    parcelas >= 2 ? `Até ${parcelas}x sem juros` : null,
-    pix > 0 ? `${pix.toLocaleString("pt-BR")}% off no Pix` : null,
-  ].filter(Boolean);
-  const hero = featured.find((p) => p.cover) ?? latest.find((p) => p.cover);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6">
-      {/* hero (banners do CMS entram na fase 3) */}
-      <section className="relative isolate mt-6 grid min-h-[400px] items-center gap-6 overflow-hidden rounded-[28px] bg-ink p-8 text-white md:grid-cols-[1.05fr_1fr] md:p-16">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(800px_500px_at_85%_40%,rgba(247,147,30,.55),transparent_60%),radial-gradient(500px_400px_at_10%_100%,rgba(124,92,255,.25),transparent_60%)]" />
-        <div>
-          <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[12.5px] font-semibold backdrop-blur">
-            <b className="h-[7px] w-[7px] rounded-full bg-brand" /> Mobilidade elétrica em Presidente Venceslau
-          </span>
-          <h1 className="font-display max-w-[560px] text-[clamp(30px,4.6vw,52px)] font-extrabold leading-[1.1] tracking-tight">
-            Sua cidade, sem trânsito e sem gasolina.
-          </h1>
-          <p className="mt-4 max-w-[460px] text-base text-[#b9bec9]">
-            Patinetes, motos e triciclos elétricos com entrega por equipe própria.{payLine.length > 0 && ` ${payLine.join(" ou ")}.`}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/catalogo" className="rounded-full bg-brand px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] hover:bg-brand-600">
-              Ver produtos
-            </Link>
+    <>
+      {heroItems.length > 0 ? (
+        <HeroShowcase items={heroItems} />
+      ) : (
+        <section className="bg-[#14161A] px-5 py-24 text-white">
+          <div className="mx-auto max-w-[1200px]">
+            <h1 className="font-display max-w-2xl text-[clamp(36px,6vw,64px)] font-semibold leading-[1.03]">
+              Mobilidade elétrica para Presidente Venceslau e região.
+            </h1>
+          </div>
+        </section>
+      )}
+
+      <div className="mx-auto max-w-[1200px] px-5">
+        {/* QUAL É O SEU TRAJETO */}
+        {uses.length > 0 && (
+          <section className="pt-16">
+            <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-semibold leading-tight">Qual é o seu trajeto?</h2>
+            {/* todos do mesmo tamanho: 2, 3 ou 4 por linha conforme a quantidade */}
+            <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${uses.length % 4 === 0 ? "lg:grid-cols-4" : uses.length > 2 ? "lg:grid-cols-3" : ""}`}>
+              {uses.map((c) => {
+                const u = USE[c.slug] ?? { title: c.name, text: "Veja os modelos disponíveis." };
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/catalogo?categoria=${c.slug}`}
+                    className="group flex h-full flex-col rounded-[24px] bg-white p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-26px_rgba(20,22,26,.45)]"
+                  >
+                    <div className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-[18px] bg-[#EEF0F3]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={catCover.get(c.slug)}
+                        alt=""
+                        loading="lazy"
+                        className="blend-photo max-h-[80%] max-w-[78%] object-contain transition duration-500 group-hover:scale-[1.05]"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
+                      <span className="text-[13px] font-medium text-brand-700">{c.name}</span>
+                      <h3 className="font-display mt-1 text-[21px] font-semibold leading-tight">{u.title}</h3>
+                      <p className="mt-1.5 flex-1 text-[13.5px] leading-relaxed text-muted">{u.text}</p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink group-hover:text-brand-700">
+                        Ver modelos <ArrowIcon className="transition group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* NOVIDADES */}
+        {latest.length > 0 && (
+          <section className="pt-16">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-semibold leading-tight">Novidades</h2>
+              <Link href="/catalogo?ordem=novos" className="inline-flex items-center gap-1.5 pb-1 text-[14px] font-medium hover:text-brand-700">
+                Ver todos <ArrowIcon />
+              </Link>
+            </div>
+            <ProductShelf products={latest} scale={scale} />
+          </section>
+        )}
+
+        {/* TEST DRIVE: o laranja como fundo, só aqui */}
+        <section className="mt-12 grid items-center gap-8 overflow-hidden rounded-[28px] bg-brand p-8 text-[#14161A] sm:p-12 md:grid-cols-[1fr_auto]">
+          <div>
+            <h2 className="font-display max-w-xl text-[clamp(30px,4.4vw,50px)] font-semibold leading-[1.02]">Teste antes de comprar.</h2>
+            <p className="mt-3 max-w-md text-[17px] text-[#14161A]/75">
+              Venha à loja, suba e dê uma volta. Agende o horário pelo WhatsApp, sem compromisso.
+            </p>
             <a
-              href={waLink("Olá! Quero tirar uma dúvida sobre os produtos.")}
+              href={waLink("Olá! Quero agendar um test drive.")}
               target="_blank"
               rel="noopener"
-              className="rounded-full border border-white/20 bg-white/10 px-6 py-3.5 text-[15px] font-semibold text-white hover:bg-white/15"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#14161A] px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-black"
             >
-              Falar no WhatsApp
+              Agendar test drive
             </a>
           </div>
-        </div>
-        <div className="hidden h-full min-h-[260px] items-center justify-center md:flex">
-          {hero?.cover ? (
-            <Link href={`/produto/${hero.slug}`} className="block w-full max-w-[380px] overflow-hidden rounded-3xl bg-white/95 p-4 shadow-2xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hero.cover} alt={hero.name} className="aspect-square w-full object-contain" />
-            </Link>
-          ) : (
-            <span className="text-[150px] drop-shadow-[0_30px_40px_rgba(0,0,0,.5)]">🛴</span>
-          )}
-        </div>
-      </section>
-
-      {/* vantagens */}
-      <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["🚚", "Entrega com equipe própria", "Consulte seu CEP"],
-          ["💳", parcelas >= 2 ? `Até ${parcelas}x sem juros` : "Cartão de crédito", pix > 0 ? `Pix com ${pix.toLocaleString("pt-BR")}% de desconto` : "Pix com aprovação na hora"],
-          ["🛠️", "Assistência na loja", "Garantia de 12 meses"],
-          ["💬", "Atendimento humano", "Tire dúvidas no WhatsApp"],
-        ].map(([icon, title, sub]) => (
-          <div key={title} className="flex items-center gap-3.5 rounded-[18px] border border-line bg-white px-[18px] py-4">
-            <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xl">{icon}</span>
-            <span>
-              <b className="block text-sm">{title}</b>
-              <span className="text-[12.5px] text-muted">{sub}</span>
-            </span>
+          <div className="hidden text-right md:block">
+            <KeyIcon className="ml-auto text-[120px] text-[#14161A]/85" />
+            <p className="mt-2 text-[14px] font-medium text-[#14161A]/70">{STORE.address.split(" — ")[0]}</p>
+            <p className="text-[13px] text-[#14161A]/60">{STORE.hours}</p>
           </div>
-        ))}
+        </section>
+
+        {/* DIFERENCIAIS: em linha, separados por fios */}
+        <section className="mt-16 grid rounded-[28px] bg-white sm:grid-cols-2 lg:grid-cols-4">
+          {(
+            [
+              [<TruckIcon key="i" />, "Entrega com equipe própria", "Na sua porta em Presidente Venceslau e região. Fora da área, combinamos pelo WhatsApp."],
+              [
+                <CardIcon key="i" />,
+                parcelas >= 2 ? `Até ${parcelas}x sem juros` : "Pague como preferir",
+                pix > 0 ? `Ou ${pix.toLocaleString("pt-BR")}% de desconto no Pix, aprovado na hora.` : "Pix aprovado na hora ou cartão de crédito.",
+              ],
+              [<WrenchIcon key="i" />, "Assistência na loja", "Revisão, peças originais e 12 meses de garantia, aqui na cidade."],
+              [<ChatIcon key="i" />, "Atendimento de gente", "Tire dúvidas antes e depois da compra com quem entende do produto."],
+            ] as [ReactNode, string, string][]
+          ).map(([icon, title, text], k) => (
+            <div key={title} className={`p-7 ${k > 0 ? "border-t border-line sm:border-t-0 lg:border-l" : ""} ${k === 2 ? "sm:border-t lg:border-t-0" : ""} ${k === 3 ? "sm:border-l sm:border-t lg:border-t-0" : ""} ${k === 1 ? "sm:border-l" : ""}`}>
+              <span className="text-[26px] text-brand">{icon}</span>
+              <h3 className="font-display mt-4 text-[18px] font-semibold leading-snug">{title}</h3>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{text}</p>
+            </div>
+          ))}
+        </section>
+
+        {all.length === 0 && (
+          <p className="mt-16 rounded-[24px] bg-white px-6 py-16 text-center text-muted">Nenhum produto à venda ainda.</p>
+        )}
       </div>
-
-      {featured.length > 0 && (
-        <>
-          <SectionTitle title="Ofertas da semana" sub="Selecionadas pela equipe." href="/catalogo?ofertas=1" />
-          <ProductGrid products={featured} />
-        </>
-      )}
-
-      <SectionTitle title="Explore por categoria" />
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-        {categories.map((c) => (
-          <Link
-            key={c.id}
-            href={`/catalogo?categoria=${c.slug}`}
-            className="group flex items-center gap-3.5 rounded-[20px] border border-line bg-white px-[18px] py-[22px] text-[14.5px] font-semibold transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_30px_60px_-20px_rgba(15,17,21,.18)]"
-          >
-            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-bg text-[28px] transition group-hover:bg-brand-50">
-              {CATEGORY_EMOJI[c.slug] ?? "⚡"}
-            </span>
-            {c.name}
-          </Link>
-        ))}
-      </div>
-
-      {latest.length > 0 && (
-        <>
-          <SectionTitle title="Novidades" href="/catalogo?ordem=novos" />
-          <ProductGrid products={latest} />
-        </>
-      )}
-
-      {featured.length === 0 && latest.length === 0 && (
-        <div className="mt-14 rounded-3xl border border-line bg-white px-6 py-16 text-center">
-          <div className="text-4xl">🛴</div>
-          <p className="mt-3 font-semibold">Nenhum produto à venda ainda.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SectionTitle({ title, sub, href }: { title: string; sub?: string; href?: string }) {
-  return (
-    <div className="mb-5 mt-14 flex items-end justify-between gap-3">
-      <div>
-        <h2 className="font-display text-[clamp(22px,2.6vw,30px)] font-bold tracking-tight">{title}</h2>
-        {sub && <p className="mt-1 text-muted">{sub}</p>}
-      </div>
-      {href && (
-        <Link href={href} className="text-sm font-semibold hover:text-brand-700">
-          Ver todos →
-        </Link>
-      )}
-    </div>
+    </>
   );
 }

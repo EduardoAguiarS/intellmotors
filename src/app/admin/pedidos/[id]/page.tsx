@@ -13,6 +13,7 @@ import { advanceStatus, cancelOrder, confirmManualPayment } from "../actions";
 
 type Order = {
   id: string;
+  user_id: string | null;
   number: number;
   status: string;
   delivery: "delivery" | "pickup";
@@ -57,7 +58,7 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -66,12 +67,18 @@ export default async function PedidoAdminPage({
   const o = data as unknown as Order;
 
   // histórico (audit_log só é legível pelo superadmin via RLS; o servidor lê para quem tem acesso a pedidos)
-  const { data: history } = await createServiceClient()
-    .from("audit_log")
-    .select("id, action, data, created_at, actor")
-    .eq("entity", "orders")
-    .eq("entity_id", o.id)
-    .order("created_at", { ascending: true });
+  const [{ data: history }, { data: prof }] = await Promise.all([
+    createServiceClient()
+      .from("audit_log")
+      .select("id, action, data, created_at, actor")
+      .eq("entity", "orders")
+      .eq("entity_id", o.id)
+      .order("created_at", { ascending: true }),
+    o.user_id
+      ? createServiceClient().from("profiles").select("phone_is_whatsapp").eq("id", o.user_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const isWhatsapp = (prof as { phone_is_whatsapp?: boolean } | null)?.phone_is_whatsapp !== false;
 
   const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
   const step = nextStep(o.status, o.delivery);
@@ -230,7 +237,7 @@ export default async function PedidoAdminPage({
                 {o.customer?.email && <dd className="text-muted">{o.customer.email}</dd>}
                 {o.customer?.cpf && <dd className="text-muted">CPF {maskCpf(o.customer.cpf)}</dd>}
               </dl>
-              {o.customer?.whatsapp && (
+              {o.customer?.whatsapp && isWhatsapp && (
                 <a
                   href={waTo(o.customer.whatsapp, waMsg[o.status])}
                   target="_blank"
@@ -239,6 +246,17 @@ export default async function PedidoAdminPage({
                 >
                   💬 Mensagem: {st.label.toLowerCase()}
                 </a>
+              )}
+              {o.customer?.whatsapp && !isWhatsapp && (
+                <>
+                  <a
+                    href={`tel:+55${o.customer.whatsapp.replace(/\D/g, "")}`}
+                    className="mt-4 flex items-center justify-center gap-2 rounded-full bg-ink py-2.5 text-sm font-semibold text-white"
+                  >
+                    📞 Ligar para o cliente
+                  </a>
+                  <p className="mt-1.5 text-center text-xs text-muted">O cliente informou que este número não é WhatsApp.</p>
+                </>
               )}
             </Section>
           </Card>

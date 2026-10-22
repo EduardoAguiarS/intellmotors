@@ -47,6 +47,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "release.approve": "Venda liberada",
   "release.refuse": "Solicitação recusada",
   "order.manual_create": "Pedido manual registrado no painel",
+  "order.customer_change_payment": "Cliente desfez o pedido para trocar a forma de pagamento",
 };
 
 export type ErrorField = "profile" | "address" | "coupon" | "cart" | "release" | null;

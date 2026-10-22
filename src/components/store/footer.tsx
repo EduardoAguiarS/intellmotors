@@ -1,56 +1,59 @@
 import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
-import { Logo } from "./header";
+import { getCategories } from "@/lib/catalog";
 
-export function StoreFooter() {
+export async function StoreFooter() {
+  const categories = await getCategories();
   return (
-    <footer className="mt-20 border-t border-line bg-white pb-7 pt-12 text-[13.5px] text-ink-2">
-      <div className="mx-auto grid max-w-[1240px] gap-7 px-6 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
-        <div>
-          <Logo className="text-lg" />
-          <p className="mt-3 max-w-[320px] text-muted">
-            Mobilidade urbana elétrica em Presidente Venceslau e região. Parte do grupo Intell Solar.
-          </p>
-        </div>
-        <div>
-          <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-muted">Loja</h4>
-          <Link href="/catalogo" className="block py-1 hover:text-brand-700">Todos os produtos</Link>
-          <Link href="/catalogo?ofertas=1" className="block py-1 hover:text-brand-700">Ofertas</Link>
-          <Link href="/carrinho" className="block py-1 hover:text-brand-700">Carrinho</Link>
-        </div>
-        <div>
-          <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-muted">Atendimento</h4>
-          <a href={waLink("Olá! Vim pelo site da Intell Motors.")} target="_blank" rel="noopener" className="block py-1 hover:text-brand-700">
-            WhatsApp {STORE.whatsappDisplay}
-          </a>
-          <span className="block py-1">{STORE.hours}</span>
-          <span className="block py-1">{STORE.address}</span>
-        </div>
-        <div>
-          <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-muted">Pagamento</h4>
-          <div className="flex flex-wrap gap-1.5">
-            {["Pix", "Visa", "Master", "Elo", "Mercado Pago"].map((p) => (
-              <span key={p} className="rounded-full bg-line-2 px-2.5 py-1 text-xs font-semibold">{p}</span>
+    <footer className="mt-24 bg-bg text-[12px] text-muted">
+      <div className="mx-auto max-w-[1200px] px-5">
+        <p className="border-b border-line py-4 leading-relaxed">
+          Preços e condições válidos para compras no site. Parcelamento sem juros conforme o valor e o produto. Entrega pela equipe da
+          loja nas áreas atendidas; fora delas, consulte pelo WhatsApp.
+        </p>
+
+        <div className="grid gap-8 py-8 sm:grid-cols-2 md:grid-cols-4">
+          <div>
+            <h4 className="mb-2.5 font-semibold text-ink">Comprar</h4>
+            {categories.map((c) => (
+              <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className="block py-1 hover:text-ink hover:underline">{c.name}</Link>
             ))}
+            <Link href="/catalogo?ofertas=1" className="block py-1 hover:text-ink hover:underline">Ofertas</Link>
+          </div>
+          <div>
+            <h4 className="mb-2.5 font-semibold text-ink">Sua conta</h4>
+            <Link href="/conta" className="block py-1 hover:text-ink hover:underline">Meus pedidos</Link>
+            <Link href="/conta#dados" className="block py-1 hover:text-ink hover:underline">Meus dados</Link>
+            <Link href="/carrinho" className="block py-1 hover:text-ink hover:underline">Sacola</Link>
+          </div>
+          <div>
+            <h4 className="mb-2.5 font-semibold text-ink">Atendimento</h4>
+            <a href={waLink("Olá! Vim pelo site da Intell Motors.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+              WhatsApp {STORE.whatsappDisplay}
+            </a>
+            <a href={waLink("Olá! Quero agendar um test drive.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+              Agendar test drive
+            </a>
+            <a href={waLink("Olá! Preciso de assistência técnica.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+              Assistência técnica
+            </a>
+          </div>
+          <div>
+            <h4 className="mb-2.5 font-semibold text-ink">Visite a loja</h4>
+            <p className="py-1">{STORE.address}</p>
+            <p className="py-1">{STORE.hours}</p>
+            <p className="py-1">Pix, cartão em até 12x e Mercado Pago</p>
           </div>
         </div>
-      </div>
-      <div className="mx-auto mt-8 max-w-[1240px] border-t border-line px-6 pt-5 text-xs text-muted">
-        © {new Date().getFullYear()} {STORE.name} · {STORE.address}
+
+        <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">
+          <span>Copyright © {new Date().getFullYear()} {STORE.name}. Parte do grupo Intell Solar.</span>
+          <span>Presidente Venceslau, SP</span>
+        </div>
       </div>
     </footer>
   );
 }
 
-export function WhatsAppFloat() {
-  return (
-    <a
-      href={waLink("Olá! Vim pelo site da Intell Motors.")}
-      target="_blank"
-      rel="noopener"
-      className="fixed bottom-5 right-5 z-50 flex h-[54px] items-center gap-2 rounded-full bg-[#25D366] pl-4 pr-5 text-sm font-bold text-white shadow-[0_14px_34px_-8px_rgba(37,211,102,.7)] transition hover:-translate-y-0.5"
-    >
-      💬 <span className="hidden sm:inline">Fale conosco</span>
-    </a>
-  );
-}
+// O flutuante virou componente de cliente (precisa saber a página atual para se esconder no checkout).
+export { WhatsAppFloat } from "./whatsapp-float";

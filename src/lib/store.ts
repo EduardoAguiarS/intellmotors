@@ -3,7 +3,7 @@
  * Regras de pagamento (Pix, parcelas) NÃO ficam aqui: vêm de store_settings (lib/settings.ts + lib/payment.ts).
  */
 export const STORE = {
-  name: "Intell Motors",
+  name: "IntellMotors",
   whatsapp: "5518997664152", // DDI + DDD + número, só dígitos
   whatsappDisplay: "(18) 99766-4152",
   address: "Av. Tiradentes, 646 — Presidente Venceslau/SP",

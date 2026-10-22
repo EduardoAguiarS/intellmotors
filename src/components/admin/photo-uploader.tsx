@@ -6,8 +6,11 @@ import { registerImages } from "@/app/admin/produtos/actions";
 import { MAX_IMAGE_BYTES } from "@/lib/products";
 
 /** Envia fotos direto do navegador para o bucket `products` e registra no produto. */
-export function PhotoUploader({ productId, remaining }: { productId: string; remaining: number }) {
+export function PhotoUploader({
+  productId, remaining, variants = [],
+}: { productId: string; remaining: number; variants?: { id: string; name: string }[] }) {
   const router = useRouter();
+  const [variantId, setVariantId] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const full = remaining <= 0;
@@ -41,7 +44,7 @@ export function PhotoUploader({ productId, remaining }: { productId: string; rem
 
     if (uploaded.length) {
       setBusy("Salvando…");
-      const res = await registerImages(productId, uploaded);
+      const res = await registerImages(productId, uploaded, variantId || null);
       if (res.ok) setMsg({ ok: true, text: res.count === 1 ? "Foto enviada." : `${res.count} fotos enviadas.` });
       else setMsg({ ok: false, text: res.error });
       router.refresh();
@@ -51,6 +54,19 @@ export function PhotoUploader({ productId, remaining }: { productId: string; rem
 
   return (
     <div className="mt-3">
+      {variants.length > 1 && (
+        <label className="mb-2 flex items-center gap-2 text-[13px] text-ink-2">
+          <span className="shrink-0 font-semibold">Estas fotos são de:</span>
+          <select
+            value={variantId}
+            onChange={(e) => setVariantId(e.target.value)}
+            className="w-full rounded-lg border border-line bg-white px-2 py-1.5 text-[13px] outline-none focus:border-brand"
+          >
+            <option value="">Todas as variações</option>
+            {variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+        </label>
+      )}
       <label
         className={`relative flex min-h-[96px] flex-col items-center justify-center rounded-2xl border-[1.5px] border-dashed border-[#d3d7df] bg-bg px-4 py-5 text-center text-[13px] text-muted transition ${
           full || busy ? "opacity-60" : "cursor-pointer hover:border-brand hover:bg-brand-50"

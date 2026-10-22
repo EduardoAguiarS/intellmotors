@@ -1,6 +1,7 @@
 import { SPECS, type Specs } from "@/lib/products";
 import type { ProductPaymentOverrides, StoreSettings } from "@/lib/payment";
 import { Field, Section, Toggle, inputCls } from "./ui";
+import { MoneyInput } from "./money-input";
 
 type Category = { id: string; name: string };
 type ProductLike = {
@@ -132,14 +133,8 @@ export function ShippingFields({ freeShipping = false, extraCents = 0 }: { freeS
         />
       </div>
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label="Acréscimo de entrega por unidade (R$)" hint="Para itens volumosos. Ex.: moto + R$ 50. Somado à taxa da área; ignorado se o frete sair grátis.">
-          <input
-            name="shipping_extra"
-            inputMode="decimal"
-            defaultValue={extraCents ? (extraCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""}
-            placeholder="0,00"
-            className={inputCls}
-          />
+        <Field label="Acréscimo de entrega por unidade" hint="Para itens volumosos. Ex.: moto + R$ 50. Somado à taxa da área; ignorado se o frete sair grátis.">
+          <MoneyInput name="shipping_extra" defaultCents={extraCents || null} placeholder="0,00" />
         </Field>
       </div>
     </Section>
@@ -155,27 +150,32 @@ export function VisibilityFields({ active = true, featured = false }: { active?:
   );
 }
 
-/** Campos de uma variação nova (no cadastro do produto ou em "+ Nova variação"). */
-export function VariantFields({ defaultName = "Padrão" }: { defaultName?: string }) {
+/**
+ * Campos de uma variação nova (no cadastro do produto ou em "+ Nova variação").
+ * `base`: valores da variação padrão, para já vir preenchido (geralmente as cores têm o mesmo preço).
+ */
+export function VariantFields({
+  defaultName = "Padrão", base,
+}: { defaultName?: string; base?: { priceCents: number; promoCents: number | null; minStock: number | null; skuPrefix?: string } }) {
   return (
     <div className="grid gap-x-4 sm:grid-cols-2">
       <Field label="Variação" hint='Cor, voltagem… Use "Padrão" se o produto não tiver.'>
         <input name="variant_name" defaultValue={defaultName} placeholder="Preto" className={inputCls} />
       </Field>
-      <Field label="SKU" hint="Código interno, opcional.">
-        <input name="sku" placeholder="KG-G2P-PR" className={`${inputCls} uppercase`} />
+      <Field label="SKU" hint={base?.skuPrefix ? `Sugestão: ${base.skuPrefix}-COR` : "Código interno, opcional."}>
+        <input name="sku" defaultValue={base?.skuPrefix ? `${base.skuPrefix}-` : ""} placeholder="KG-G2P-PR" className={`${inputCls} uppercase`} />
       </Field>
-      <Field label="Preço de tabela" required>
-        <input name="price" required inputMode="decimal" placeholder="4.990,00" className={inputCls} />
+      <Field label="Preço de tabela" required hint={base ? "Veio da variação padrão. Mude se esta for diferente." : undefined}>
+        <MoneyInput name="price" required defaultCents={base?.priceCents} placeholder="4.990,00" />
       </Field>
       <Field label="Preço promocional" hint='Se preencher, aparece "% OFF" e o de tabela riscado.'>
-        <input name="promo_price" inputMode="decimal" placeholder="4.490,00" className={inputCls} />
+        <MoneyInput name="promo_price" defaultCents={base?.promoCents} placeholder="4.490,00" />
       </Field>
       <Field label="Estoque inicial" hint="Quantas unidades você tem agora.">
         <input name="initial_stock" inputMode="numeric" defaultValue="0" className={inputCls} />
       </Field>
       <Field label="Estoque mínimo" hint="Abaixo disso o painel avisa para repor.">
-        <input name="min_stock" inputMode="numeric" defaultValue="1" className={inputCls} />
+        <input name="min_stock" inputMode="numeric" defaultValue={base?.minStock ?? 1} className={inputCls} />
       </Field>
     </div>
   );

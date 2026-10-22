@@ -1,24 +1,37 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { cheapestVariant, discountPct, effectivePrice, publicImageUrl, sortImages } from "@/lib/products";
+import { colorOf } from "@/lib/colors";
 import {
   PRODUCT_PAYMENT_COLUMNS, interestFreeOffer, pixPrice, rulesFor, type ProductPaymentOverrides, type StoreSettings,
 } from "@/lib/payment";
 
 /** Colunas necessárias para montar um card de produto. */
-export const CARD_SELECT = `id, name, slug, brand, created_at, category_id, free_shipping, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order)`;
+export const CARD_SELECT = `id, name, slug, brand, created_at, category_id, free_shipping, specs, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order, variant_id)`;
 
 type CardRow = ProductPaymentOverrides & {
   free_shipping: boolean | null;
+  specs: Record<string, string | number> | null;
   id: string;
   name: string;
   slug: string;
   brand: string | null;
   created_at: string | null;
   category: { name: string; slug: string } | null;
-  variants: { id: string; price_cents: number; promo_price_cents: number | null; stock: number; reserved: number; active: boolean | null }[];
-  images: { storage_path: string; sort_order: number | null }[];
+  variants: { id: string; name: string; price_cents: number; promo_price_cents: number | null; stock: number; reserved: number; active: boolean | null }[];
+  images: { storage_path: string; sort_order: number | null; variant_id: string | null }[];
 };
+
+/** "800 W, 50 km de autonomia" a partir das especificações (só o que estiver preenchido). */
+function taglineOf(specs: CardRow["specs"]) {
+  const s = specs ?? {};
+  const parts = [
+    s.potencia_w ? `${Number(s.potencia_w).toLocaleString("pt-BR")} W` : null,
+    s.autonomia_km ? `${s.autonomia_km} km de autonomia` : null,
+    !s.autonomia_km && s.velocidade_kmh ? `até ${s.velocidade_kmh} km/h` : null,
+  ].filter(Boolean);
+  return parts.join(", ") || null;
+}
 
 export type ProductCardData = {
   id: string;
@@ -26,6 +39,11 @@ export type ProductCardData = {
   slug: string;
   brand: string | null;
   categoryName: string | null;
+  categorySlug: string | null;
+  tagline: string | null;
+  /** cores das variações ativas (só as que têm nome de cor) */
+  colors: { name: string; hex: string }[];
+  specs: Record<string, string | number>;
   cover: string | null;
   price: number;
   oldPrice: number | null;
@@ -42,7 +60,8 @@ function toCard(p: CardRow, settings: StoreSettings): ProductCardData | null {
   const v = cheapestVariant(p.variants);
   if (!v) return null;
   const active = p.variants.filter((x) => x.active !== false);
-  const cover = sortImages(p.images)[0];
+  // capa do produto = primeira foto geral ("Todas"); só usa foto de variação se não houver geral
+  const cover = sortImages(p.images.filter((i) => !i.variant_id))[0] ?? sortImages(p.images)[0];
   const price = effectivePrice(v);
   const rules = rulesFor(settings, p);
   return {
@@ -51,6 +70,13 @@ function toCard(p: CardRow, settings: StoreSettings): ProductCardData | null {
     slug: p.slug,
     brand: p.brand,
     categoryName: p.category?.name ?? null,
+    categorySlug: p.category?.slug ?? null,
+    tagline: taglineOf(p.specs),
+    colors: active
+      .map((x) => ({ name: x.name, hex: colorOf(x.name) }))
+      .filter((c): c is { name: string; hex: string } => !!c.hex)
+      .filter((c, i, arr) => arr.findIndex((o) => o.hex === c.hex) === i),
+    specs: (p.specs ?? {}) as Record<string, string | number>,
     cover: cover ? publicImageUrl(cover.storage_path) : null,
     price,
     oldPrice: v.promo_price_cents ? v.price_cents : null,
@@ -64,12 +90,37 @@ function toCard(p: CardRow, settings: StoreSettings): ProductCardData | null {
   };
 }
 
+/* ---------- medidores (potência, autonomia, velocidade) ---------- */
+
+export type Meter = { key: string; label: string; value: string; unit: string; ratio: number };
+export type SpecScale = Record<"potencia_w" | "autonomia_km" | "velocidade_kmh", number>;
+
+const METERS = [
+  { key: "potencia_w", label: "Potência", unit: "W" },
+  { key: "autonomia_km", label: "Autonomia", unit: "km" },
+  { key: "velocidade_kmh", label: "Velocidade", unit: "km/h" },
+] as const;
+
+/** Maior valor de cada especificação no conjunto: é o "100%" das barras. */
+export function specScaleOf(cards: { specs: Record<string, string | number> | null }[]): SpecScale {
+  const max = (k: keyof SpecScale) => Math.max(1, ...cards.map((c) => Number(c.specs?.[k]) || 0));
+  return { potencia_w: max("potencia_w"), autonomia_km: max("autonomia_km"), velocidade_kmh: max("velocidade_kmh") };
+}
+
+export function metersOf(specs: Record<string, string | number>, scale: SpecScale, only?: (keyof SpecScale)[]): Meter[] {
+  return METERS.filter((m) => (!only || only.includes(m.key)) && Number(specs[m.key]) > 0).map((m) => {
+    const n = Number(specs[m.key]);
+    // mínimo de 18% para um valor pequeno ainda aparecer como "tem"
+    return { key: m.key, label: m.label, unit: m.unit, value: n.toLocaleString("pt-BR"), ratio: Math.max(0.18, Math.min(1, n / scale[m.key])) };
+  });
+}
+
 export function toCards(rows: unknown, settings: StoreSettings): ProductCardData[] {
   return ((rows ?? []) as CardRow[]).map((r) => toCard(r, settings)).filter((c): c is ProductCardData => !!c);
 }
 
 export const getCategories = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.from("categories").select("id, name, slug").eq("active", true).order("sort_order");
+  const { data } = await supabase.from("categories").select("id, name, slug, icon").eq("active", true).order("sort_order").order("name");
   return data ?? [];
 });

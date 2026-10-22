@@ -16,7 +16,7 @@ type Row = {
   active: boolean | null;
   category: { name: string } | null;
   variants: VariantRow[];
-  images: { storage_path: string; sort_order: number | null }[];
+  images: { storage_path: string; sort_order: number | null; variant_id: string | null }[];
   featured: unknown;
 };
 
@@ -31,7 +31,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
   let query = supabase
     .from("products")
     .select(
-      "id, name, brand, active, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order), featured:featured_products(product_id)"
+      "id, name, brand, active, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
     )
     .order("created_at", { ascending: false });
   if (q) query = query.ilike("name", `%${q}%`);
@@ -94,7 +94,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
               </thead>
               <tbody>
                 {products.map((p) => {
-                  const cover = sortImages(p.images)[0];
+                  const cover = sortImages(p.images.filter((im) => !im.variant_id))[0] ?? sortImages(p.images)[0];
                   const cheap = cheapestVariant(p.variants);
                   const multiPrice = new Set(p.variants.filter((v) => v.active !== false).map(effectivePrice)).size > 1;
                   return (

@@ -1,59 +1,114 @@
 import Link from "next/link";
-import type { ProductCardData } from "@/lib/catalog";
+import { metersOf, specScaleOf, type ProductCardData, type SpecScale } from "@/lib/catalog";
 import { brl } from "@/lib/format";
+import { isLight } from "@/lib/colors";
+import { SpecMeter } from "./spec-meter";
+import { ArrowIcon } from "./icons";
 
-export function ProductCard({ p }: { p: ProductCardData }) {
+export function ColorDots({ colors, size = 10 }: { colors: { name: string; hex: string }[]; size?: number }) {
+  if (colors.length < 2) return null;
+  return (
+    <div className="flex items-center gap-1.5" aria-label={`Cores: ${colors.map((c) => c.name).join(", ")}`}>
+      {colors.slice(0, 6).map((c) => (
+        <span
+          key={c.hex}
+          title={c.name}
+          style={{ width: size, height: size, background: c.hex }}
+          className={`rounded-full ring-2 ring-white ${isLight(c.hex) ? "outline outline-1 outline-black/15" : ""}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Card de produto: foto num "palco" cinza, marca, nome, dois medidores (potência e autonomia)
+ * em escala com o catálogo, preço e botão. Altura total (h-full) para a fileira ficar alinhada.
+ */
+export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale }) {
+  const meters = metersOf(p.specs, scale, ["potencia_w", "autonomia_km"]);
+  const badge = p.soldOut ? "Esgotado" : p.off > 0 ? `−${p.off}%` : p.freeShipping ? "Frete grátis" : null;
   return (
     <Link
       href={`/produto/${p.slug}`}
-      className="group relative flex flex-col gap-2 rounded-[22px] border border-line bg-white p-3.5 transition duration-300 hover:-translate-y-1 hover:border-transparent hover:shadow-[0_30px_60px_-20px_rgba(15,17,21,.18)]"
+      className="group flex h-full w-full flex-col rounded-[24px] bg-white p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-26px_rgba(20,22,26,.45)]"
     >
-      {p.soldOut ? (
-        <span className="absolute left-[22px] top-[22px] z-10 rounded-full bg-red/10 px-2.5 py-0.5 text-xs font-semibold text-red">Esgotado</span>
-      ) : p.off > 0 ? (
-        <span className="absolute left-[22px] top-[22px] z-10 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{p.off}% OFF</span>
-      ) : null}
-
-      <div
-        className={`flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#f6f7f9] to-[#eceef2] text-6xl ${p.soldOut ? "opacity-50" : ""}`}
-      >
+      <div className={`relative flex aspect-[5/4] items-center justify-center overflow-hidden rounded-[18px] bg-[#EEF0F3] ${p.soldOut ? "opacity-60" : ""}`}>
+        {badge && (
+          <span
+            className={`absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+              p.soldOut ? "bg-white text-muted" : "bg-ink text-white"
+            }`}
+          >
+            {badge}
+          </span>
+        )}
         {p.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.cover} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+          <img
+            src={p.cover}
+            alt={p.name}
+            loading="lazy"
+            className="blend-photo max-h-[84%] max-w-[86%] object-contain transition duration-500 group-hover:scale-[1.05]"
+          />
         ) : (
-          "🛴"
+          <span className="text-5xl text-[#D5D8DE]">⚡</span>
         )}
+        <div className="absolute bottom-3 right-3">
+          <ColorDots colors={p.colors} />
+        </div>
       </div>
 
-      <div className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-muted">
-        <span className="truncate">{[p.brand, p.categoryName].filter(Boolean).join(" · ")}</span>
-        {p.freeShipping && <span className="shrink-0 font-semibold text-green">🚚 Frete grátis</span>}
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
+        <p className="text-[12.5px] text-muted">{p.brand ?? p.categoryName ?? "\u00a0"}</p>
+        <h3 className="font-display mt-0.5 line-clamp-2 min-h-[2.4em] text-[18px] font-semibold leading-[1.2]">{p.name}</h3>
+
+        {meters.length > 0 && (
+          <div className="mt-4 space-y-2.5">
+            {meters.map((m) => <SpecMeter key={m.key} m={m} size="sm" />)}
+          </div>
+        )}
+
+        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+          <div className="min-w-0">
+            {p.oldPrice && <span className="block text-[12.5px] text-muted line-through">{brl(p.oldPrice)}</span>}
+            <span className="font-display block text-[20px] font-semibold leading-tight">
+              {p.multiPrice && <span className="mr-1 font-sans text-[12px] font-normal text-muted">a partir de</span>}
+              {brl(p.price)}
+            </span>
+            <span className="block text-[12.5px] text-muted">
+              {p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `${brl(p.pixPrice)} no Pix`}
+            </span>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-[18px] text-white transition group-hover:bg-brand">
+            <ArrowIcon />
+          </span>
+        </div>
       </div>
-      <div className="min-h-[40px] text-[14.5px] font-semibold leading-snug">{p.name}</div>
-      <span className="text-[13px] text-muted line-through">{p.oldPrice ? brl(p.oldPrice) : "\u00a0"}</span>
-      <div className="font-display text-[21px] font-extrabold tracking-tight">
-        {p.multiPrice && <span className="mr-1 font-sans text-xs font-medium text-muted">a partir de</span>}
-        {brl(p.price)}
-      </div>
-      <div className="text-[13px] font-semibold text-green">
-        {p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `ou ${brl(p.pixPrice)} no Pix`}
-      </div>
-      <span
-        className={`mt-1 inline-flex items-center justify-center rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${
-          p.soldOut ? "border-line bg-white text-ink" : "border-brand bg-brand text-white group-hover:bg-brand-600"
-        }`}
-      >
-        {p.soldOut ? "🔔 Avise-me" : "Comprar"}
-      </span>
     </Link>
   );
 }
 
-export function ProductGrid({ products }: { products: ProductCardData[] }) {
+export function ProductGrid({ products, scale }: { products: ProductCardData[]; scale?: SpecScale }) {
+  const s = scale ?? specScaleOf(products);
   return (
-    <div className="grid gap-[18px] [grid-template-columns:repeat(auto-fill,minmax(215px,1fr))]">
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
       {products.map((p) => (
-        <ProductCard key={p.id} p={p} />
+        <ProductCard key={p.id} p={p} scale={s} />
+      ))}
+    </div>
+  );
+}
+
+/** Fileira que rola para o lado. Os cards esticam até a altura do maior (alinhados). */
+export function ProductShelf({ products, scale }: { products: ProductCardData[]; scale?: SpecScale }) {
+  const s = scale ?? specScaleOf(products);
+  return (
+    <div className="-mx-5 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto scroll-px-5 px-5 pb-6 [scrollbar-width:none]">
+      {products.map((p) => (
+        <div key={p.id} className="flex w-[280px] shrink-0 snap-start sm:w-[300px]">
+          <ProductCard p={p} scale={s} />
+        </div>
       ))}
     </div>
   );

@@ -1,42 +1,136 @@
 "use server";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { mergeAnonCart } from "@/lib/cart";
+import { siteUrl } from "@/lib/store";
+import { digits, isValidCpf, isValidPhone, parseBirth } from "@/lib/validators";
 
-const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const safeNext = (n: unknown) => {
+  const s = String(n ?? "/");
+  return s.startsWith("/") && !s.startsWith("//") ? s : "/";
+};
+
+/* ---------- entrar ---------- */
 
 export async function signInWithEmail(formData: FormData) {
   const supabase = await createClient();
-  const email = String(formData.get("email") ?? "");
+  const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "/");
+  const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) redirect(`/entrar?erro=${encodeURIComponent("E-mail ou senha inválidos")}&next=${encodeURIComponent(next)}`);
+  if (error || !data.user) {
+    const msg = error?.message.includes("Email not confirmed")
+      ? "Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam)."
+      : "E-mail ou senha inválidos.";
+    redirect(`/entrar?erro=${encodeURIComponent(msg)}&next=${encodeURIComponent(next)}`);
+  }
   await mergeAnonCart(data.user.id);
-  redirect(next.startsWith("/") ? next : "/");
-}
-
-export async function signUpWithEmail(formData: FormData) {
-  const supabase = await createClient();
-  const email = String(formData.get("email") ?? "");
-  const password = String(formData.get("password") ?? "");
-  const full_name = String(formData.get("full_name") ?? "");
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { full_name }, emailRedirectTo: `${siteUrl()}/auth/callback` },
-  });
-  if (error) redirect(`/entrar?erro=${encodeURIComponent(error.message)}`);
-  redirect("/entrar?ok=confirme");
+  redirect(next);
 }
 
 export async function signInWithGoogle(formData: FormData) {
   const supabase = await createClient();
-  const next = String(formData.get("next") ?? "/");
+  const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
   if (error || !data.url) redirect(`/entrar?erro=${encodeURIComponent("Não foi possível iniciar o login com Google")}`);
   redirect(data.url);
+}
+
+/* ---------- criar conta (com dados completos) ---------- */
+
+export type SignUpInput = {
+  full_name: string;
+  cpf: string;
+  birth: string;
+  phone: string;
+  phone_is_whatsapp: boolean;
+  email: string;
+  password: string;
+  password2: string;
+  next: string;
+};
+
+export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: boolean; next: string } | { ok: false; error: string; field?: string }> {
+  const name = input.full_name.trim().replace(/\s+/g, " ");
+  const email = input.email.trim().toLowerCase();
+  if (name.split(" ").length < 2) return { ok: false, field: "full_name", error: "Digite seu nome completo (nome e sobrenome)." };
+  if (!isValidCpf(input.cpf)) return { ok: false, field: "cpf", error: "CPF inválido. Confira os números." };
+  const birth = parseBirth(input.birth);
+  if (!birth) return { ok: false, field: "birth", error: "Data de nascimento inválida. Use dd/mm/aaaa." };
+  if (!isValidPhone(input.phone)) return { ok: false, field: "phone", error: "Telefone inválido. Use DDD + número." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, field: "email", error: "E-mail inválido." };
+  if (input.password.length < 8) return { ok: false, field: "password", error: "A senha precisa ter pelo menos 8 caracteres." };
+  if (input.password !== input.password2) return { ok: false, field: "password2", error: "As senhas não são iguais." };
+
+  // CPF é único: avisa antes, em vez de deixar o cadastro falhar com erro genérico
+  const { count } = await createServiceClient().from("profiles").select("*", { count: "exact", head: true }).eq("cpf", digits(input.cpf));
+  if (count) return { ok: false, field: "cpf", error: "Este CPF já tem cadastro. Entre com seu e-mail ou use “Esqueci a senha”." };
+
+  const next = safeNext(input.next);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: input.password,
+    options: {
+      // o trigger handle_new_user copia esses dados para o perfil
+      data: {
+        full_name: name,
+        cpf: digits(input.cpf),
+        birth_date: birth,
+        phone: digits(input.phone),
+        phone_is_whatsapp: input.phone_is_whatsapp,
+      },
+      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+    },
+  });
+  if (error) {
+    const already = /already|registered|exists/i.test(error.message);
+    return {
+      ok: false,
+      field: already ? "email" : undefined,
+      error: already ? "Este e-mail já tem cadastro. Entre ou use “Esqueci a senha”." : "Não foi possível criar a conta. Tente de novo.",
+    };
+  }
+  // sem confirmação de e-mail ligada, já volta logado
+  if (data.session && data.user) {
+    await mergeAnonCart(data.user.id);
+    return { ok: true, loggedIn: true, next };
+  }
+  return { ok: true, loggedIn: false, next };
+}
+
+/* ---------- esqueci a senha ---------- */
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect(`/entrar/recuperar?erro=${encodeURIComponent("Digite um e-mail válido.")}`);
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/entrar/nova-senha")}`,
+  });
+  // mesma resposta exista ou não a conta: não revela quem é cliente
+  redirect("/entrar/recuperar?enviado=1");
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const password2 = String(formData.get("password2") ?? "");
+  const back = (msg: string): never => redirect(`/entrar/nova-senha?erro=${encodeURIComponent(msg)}`);
+  if (password.length < 8) back("A senha precisa ter pelo menos 8 caracteres.");
+  if (password !== password2) back("As senhas não são iguais.");
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect(`/entrar/recuperar?erro=${encodeURIComponent("O link expirou. Peça um novo.")}`);
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) back(error.message.includes("different") ? "Use uma senha diferente da anterior." : "Não foi possível alterar a senha.");
+  redirect(`/conta?ok=${encodeURIComponent("Senha alterada.")}`);
+}
+
+/* compatibilidade: o formulário antigo de cadastro */
+export async function signUpWithEmail() {
+  redirect("/entrar?modo=cadastro");
 }

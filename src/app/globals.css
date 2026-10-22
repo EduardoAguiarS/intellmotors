@@ -1,24 +1,43 @@
 @import "tailwindcss";
 
-/* Paleta do protótipo v3 */
+/*
+ * Paleta: "vitrine" no estilo Apple/Samsung. Fundo cinza-claro, cards brancos, texto quase preto,
+ * e o laranja da Intell só como acento (botões de compra, ofertas).
+ */
 @theme {
   --color-brand: #f7931e;
   --color-brand-600: #e07f0f;
-  --color-brand-700: #c46e08;
+  --color-brand-700: #a85a05; /* links em texto: contraste AA sobre branco */
   --color-brand-50: #fff6ea;
   --color-brand-100: #ffe8cc;
-  --color-ink: #0f1115;
-  --color-ink-2: #3a3f4b;
-  --color-muted: #737a89;
-  --color-line: #e9ebef;
-  --color-line-2: #f1f2f5;
-  --color-bg: #f7f7f9;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #424245;
+  --color-muted: #6e6e73;
+  --color-line: #e5e5ea;
+  --color-line-2: #f0f0f2;
+  --color-bg: #f5f5f7;
   --color-green: #14a05a;
   --color-red: #e5484d;
   --color-amber: #d98a00;
   --color-blue: #2f6bff;
   --font-sans: Inter, system-ui, sans-serif;
-  --font-display: Sora, Inter, sans-serif;
+  --font-display: "Inter Tight", Inter, system-ui, sans-serif;
+}
+
+/* títulos grandes: semibold com espaçamento apertado (sem o peso 800 de antes) */
+.font-display {
+  letter-spacing: -0.022em;
+}
+
+/* troca de aba no hero: único movimento automático da home (respeita "reduzir movimento" via motion-safe) */
+@keyframes heroIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* foto de fundo branco sobre superfície cinza: o branco some e fica só o produto */
+.blend-photo {
+  mix-blend-mode: multiply;
 }
 
 body {

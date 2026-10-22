@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { parseBRL } from "@/lib/format";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
+
+type CouponInsert = Database["public"]["Tables"]["coupons"]["Insert"];
 
 const PATH = "/admin/cupons";
 
@@ -55,8 +58,14 @@ export async function saveCoupon(id: string | null, fd: FormData) {
   const scope = (["all", "category", "product"] as const).find((s) => s === text(fd, "scope")) ?? "all";
   const category_id = scope === "category" ? text(fd, "category_id") || null : null;
   const product_id = scope === "product" ? text(fd, "product_id") || null : null;
+  const variant_id = scope === "product" ? text(fd, "variant_id") || null : null;
   if (scope === "category" && !category_id) fail("Escolha a categoria do cupom.", id);
   if (scope === "product" && !product_id) fail("Escolha o produto do cupom.", id);
+  if (variant_id) {
+    const sb = await createClient();
+    const { data: v } = await sb.from("product_variants").select("id").eq("id", variant_id).eq("product_id", product_id!).maybeSingle();
+    if (!v) fail("A variação escolhida não pertence a esse produto.", id);
+  }
 
   const min = parseBRL(fd.get("min_subtotal"));
   if (min !== null && (Number.isNaN(min) || min < 0)) fail("Pedido mínimo inválido.", id);
@@ -66,7 +75,7 @@ export async function saveCoupon(id: string | null, fd: FormData) {
   if (starts === undefined || ends === undefined) fail("Datas inválidas.", id);
   if (starts && ends && starts > ends) fail("A data de início precisa ser antes do fim.", id);
 
-  const values = {
+  const values: CouponInsert = {
     code,
     description: text(fd, "description") || null,
     kind,
@@ -74,6 +83,7 @@ export async function saveCoupon(id: string | null, fd: FormData) {
     scope,
     category_id,
     product_id,
+    variant_id,
     min_subtotal_cents: min ?? 0,
     max_uses: optionalInt(fd, "max_uses", "Limite total de usos", id),
     max_uses_per_user: optionalInt(fd, "max_uses_per_user", "Usos por cliente", id),

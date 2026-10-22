@@ -23,6 +23,16 @@ export function parseBRL(v: FormDataEntryValue | null): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }
 
+/**
+ * Máscara de dinheiro estilo maquininha: só dígitos, preenchendo da direita.
+ * "4" → "0,04" · "499000" → "4.990,00" · "" → "".
+ */
+export function maskMoney(v: string) {
+  const d = v.replace(/\D/g, "");
+  if (!d) return "";
+  return centsToInput(Number(d.slice(-11))); // "0" → "0,00" (frete grátis)
+}
+
 /** Inteiro >= 0. Vazio → valor padrão; inválido → NaN. */
 export function parseIntField(v: FormDataEntryValue | null, fallback: number) {
   const s = String(v ?? "").trim();

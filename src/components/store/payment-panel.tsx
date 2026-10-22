@@ -179,11 +179,20 @@ export function PixPayment({ orderId, totalCents, reservedUntil, initialPix }: {
 /* ---------------- Cartão ---------------- */
 
 export function CardPaymentForm({
-  orderId, totalCents, maxInstallments, email,
-}: { orderId: string; totalCents: number; maxInstallments: number; email: string | null }) {
+  orderId, totalCents, maxInstallments, email, holder,
+}: {
+  orderId: string;
+  totalCents: number;
+  maxInstallments: number;
+  email: string | null;
+  holder: { name: string | null; cpf: string | null };
+}) {
   const [msg, setMsg] = useState<{ tone: "bad" | "wait"; text: string } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [ready, setReady] = useState(false);
+  // titular do cartão: "sim" reaproveita o CPF do cadastro; "não" deixa em branco para os dados de quem é dono do cartão
+  const [isHolder, setIsHolder] = useState(true);
+  const cpf = holder.cpf?.replace(/\D/g, "") || null;
   const hasKey = initMp();
   useWatchPaid(orderId, processing);
 
@@ -194,10 +203,49 @@ export function CardPaymentForm({
   return (
     <div className="rounded-2xl border border-line p-5">
       <b>Pague {brl(totalCents)} no cartão de crédito</b>
+
+      <fieldset className="mt-4">
+        <legend className="text-sm font-semibold">Você é o titular do cartão?</legend>
+        <div className="mt-2 flex gap-2">
+          {[
+            { v: true, label: "Sim, o cartão é meu" },
+            { v: false, label: "Não, é de outra pessoa" },
+          ].map((o) => (
+            <button
+              key={String(o.v)}
+              type="button"
+              onClick={() => {
+                setIsHolder(o.v);
+                setReady(false);
+                setMsg(null);
+              }}
+              className={`rounded-xl border-[1.5px] px-3.5 py-2 text-[13px] font-medium transition ${
+                isHolder === o.v ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          {isHolder
+            ? `Usamos o CPF do seu cadastro. No nome, digite exatamente como está impresso no cartão${holder.name ? ` (ex.: ${holder.name.toUpperCase()})` : ""}.`
+            : "Preencha com o nome e o CPF do titular do cartão. O pedido continua no seu nome."}
+        </p>
+      </fieldset>
+
       {!ready && <p className="mt-3 text-sm text-muted">Carregando formulário seguro do Mercado Pago…</p>}
       <div className="mt-3">
         <CardPayment
-          initialization={{ amount: totalCents / 100, payer: email ? { email } : undefined }}
+          key={isHolder ? "titular" : "outro"} /* recria o formulário ao trocar a resposta */
+          initialization={{
+            amount: totalCents / 100,
+            payer: isHolder
+              ? { ...(email ? { email } : {}), ...(cpf ? { identification: { type: "CPF", number: cpf } } : {}) }
+              : email
+                ? { email }
+                : undefined,
+          }}
           customization={{
             paymentMethods: { maxInstallments, minInstallments: 1, types: { excluded: ["debit_card"] } },
             visual: { style: { theme: "default", customVariables: { baseColor: "#F7931E" } } },

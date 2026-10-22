@@ -9,6 +9,9 @@ import { checkoutError, type DeliveryMethod, type ErrorField, type PaymentMethod
 import { waLink } from "@/lib/store";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { digits, isValidCpf, isValidPhone, parseBirth } from "@/lib/validators";
+import type { Database } from "@/lib/supabase/database.types";
+
+type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
 
 export type Quote = {
   items: { variant_id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number; available: number }[];
@@ -108,6 +111,7 @@ export async function requestRelease(cepRaw: string): Promise<{ ok: true; waUrl:
 export type PlaceInput = QuoteInput & {
   full_name: string;
   whatsapp: string;
+  phone_is_whatsapp: boolean;
   cpf: string;
   birth: string;
   street: string;
@@ -127,14 +131,15 @@ export async function placeOrder(
   // dados pessoais
   const name = input.full_name.trim().replace(/\s+/g, " ");
   if (name.split(" ").length < 2) return { ok: false, field: "profile", error: "Digite seu nome completo (nome e sobrenome)." };
-  if (!isValidPhone(input.whatsapp)) return { ok: false, field: "profile", error: "WhatsApp inválido. Use DDD + número, ex.: (18) 99999-0000." };
+  if (!isValidPhone(input.whatsapp)) return { ok: false, field: "profile", error: "Telefone inválido. Use DDD + número, ex.: (18) 99999-0000." };
   if (!isValidCpf(input.cpf)) return { ok: false, field: "profile", error: "CPF inválido. Confira os números." };
   const birth = parseBirth(input.birth);
   if (!birth) return { ok: false, field: "profile", error: "Data de nascimento inválida. Use dd/mm/aaaa." };
 
-  const profile: Record<string, string | null> = {
+  const profile: ProfileUpdate = {
     full_name: name,
     whatsapp: digits(input.whatsapp),
+    phone_is_whatsapp: input.phone_is_whatsapp,
     cpf: digits(input.cpf),
     birth_date: birth,
   };
