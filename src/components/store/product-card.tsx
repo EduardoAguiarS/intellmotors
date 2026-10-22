@@ -4,6 +4,7 @@ import { brl } from "@/lib/format";
 import { isLight } from "@/lib/colors";
 import { SpecMeter } from "./spec-meter";
 import { ArrowIcon } from "./icons";
+import { ScrollRow } from "./scroll-row";
 
 export function ColorDots({ colors, size = 10 }: { colors: { name: string; hex: string }[]; size?: number }) {
   if (colors.length < 2) return null;
@@ -100,16 +101,19 @@ export function ProductGrid({ products, scale }: { products: ProductCardData[]; 
   );
 }
 
-/** Fileira que rola para o lado. Os cards esticam até a altura do maior (alinhados). */
-export function ProductShelf({ products, scale }: { products: ProductCardData[]; scale?: SpecScale }) {
+/**
+ * Fileira que rola para o lado (arrastar no celular, setas no computador).
+ * Os cards esticam até a altura do maior (alinhados). As setas ficam na altura do meio da foto.
+ */
+export function ProductShelf({ products, scale, label = "Produtos" }: { products: ProductCardData[]; scale?: SpecScale; label?: string }) {
   const s = scale ?? specScaleOf(products);
   return (
-    <div className="-mx-5 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto scroll-px-5 px-5 pb-6 [scrollbar-width:none]">
+    <ScrollRow className="items-stretch pb-6" arrowTop="top-[100px]" label={label}>
       {products.map((p) => (
         <div key={p.id} className="flex w-[280px] shrink-0 snap-start sm:w-[300px]">
           <ProductCard p={p} scale={s} />
         </div>
       ))}
-    </div>
+    </ScrollRow>
   );
 }

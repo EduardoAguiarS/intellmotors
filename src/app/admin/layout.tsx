@@ -20,7 +20,7 @@ const nav: Item[] = [
   { href: "/admin/produtos", label: "Produtos", icon: "🛴", module: "products" },
   { href: "/admin/categorias", label: "Categorias", icon: "🗂️", module: "products" },
   { href: "/admin/estoque", label: "Estoque", icon: "📋", module: "inventory" },
-  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content", soon: true },
+  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content" },
   { group: "Operação" },
   { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
   { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support", soon: true },

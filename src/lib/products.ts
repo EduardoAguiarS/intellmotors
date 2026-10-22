@@ -36,6 +36,10 @@ export function publicImageUrl(path: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/products/${path}`;
 }
 
+export function bannerImageUrl(path: string) {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/banners/${path}`;
+}
+
 export function sortImages<T extends { sort_order: number | null }>(imgs: T[] | null | undefined) {
   return [...(imgs ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 }

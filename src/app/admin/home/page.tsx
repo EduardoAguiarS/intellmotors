@@ -1,0 +1,226 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { BannerImageInput } from "@/components/admin/banner-image-input";
+import { bannerImageUrl, publicImageUrl, sortImages } from "@/lib/products";
+import { addFeatured, deleteBanner, moveBanner, moveFeatured, removeFeatured, saveBanner } from "./actions";
+
+export const metadata = { title: "Home e destaques" };
+
+type Banner = {
+  id: string;
+  title: string | null;
+  subtitle: string | null;
+  image_path: string;
+  link: string | null;
+  sort_order: number | null;
+  active: boolean | null;
+};
+
+type Featured = {
+  product_id: string;
+  product: {
+    name: string;
+    active: boolean | null;
+    category: { name: string } | null;
+    images: { storage_path: string; sort_order: number | null }[] | null;
+  } | null;
+};
+
+const arrowCls = "h-7 w-7 rounded-lg border border-line bg-white text-xs disabled:opacity-30";
+
+export default async function HomeAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ editar?: string; ok?: string; erro?: string }>;
+}) {
+  const staff = await requirePermission("content", "read");
+  const canWrite = can(staff, "content", "write");
+  const { editar, ok, erro } = await searchParams;
+  const supabase = await createClient();
+
+  const [{ data: bannerRows }, { data: featuredRows }, { data: productRows }] = await Promise.all([
+    supabase.from("banners").select("id, title, subtitle, image_path, link, sort_order, active").order("sort_order"),
+    supabase
+      .from("featured_products")
+      .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
+      .order("sort_order"),
+    supabase.from("products").select("id, name").eq("active", true).order("name"),
+  ]);
+
+  const banners = (bannerRows ?? []) as Banner[];
+  const featured = (featuredRows ?? []) as unknown as Featured[];
+  const editing = banners.find((b) => b.id === editar) ?? null;
+  const featuredIds = new Set(featured.map((f) => f.product_id));
+  const candidates = (productRows ?? []).filter((p) => !featuredIds.has(p.id));
+
+  return (
+    <>
+      <PageHeader
+        title="Home e destaques"
+        desc="O que aparece na página inicial da loja."
+        actions={
+          <Link href="/" target="_blank" className={btn("default", "sm")}>
+            Ver a home ↗
+          </Link>
+        }
+      />
+      <Flash ok={ok} erro={erro} />
+
+      {/* BANNERS */}
+      <h2 className="font-display mb-1 text-lg font-semibold">Banners</h2>
+      <p className="mb-4 text-sm text-muted">
+        Aparecem logo abaixo da vitrine do topo, na ordem desta lista. Com mais de um, viram um carrossel. Sem nenhum ativo, a faixa não aparece.
+      </p>
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+        <Card>
+          {banners.length === 0 ? (
+            <p className="px-6 py-12 text-center text-sm text-muted">Nenhum banner ainda. Crie o primeiro ao lado.</p>
+          ) : (
+            <ul>
+              {banners.map((b, i) => (
+                <li
+                  key={b.id}
+                  className={`flex flex-wrap items-center gap-4 px-4 py-3 ${i > 0 ? "border-t border-line-2" : ""} ${
+                    b.id === editar ? "bg-brand-50" : ""
+                  }`}
+                >
+                  {canWrite && (
+                    <div className="flex gap-1">
+                      <form action={moveBanner.bind(null, b.id, "up")}>
+                        <button disabled={i === 0} aria-label="Subir" className={arrowCls}>↑</button>
+                      </form>
+                      <form action={moveBanner.bind(null, b.id, "down")}>
+                        <button disabled={i === banners.length - 1} aria-label="Descer" className={arrowCls}>↓</button>
+                      </form>
+                    </div>
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={bannerImageUrl(b.image_path)}
+                    alt=""
+                    className={`aspect-[8/3] w-40 shrink-0 rounded-xl object-cover ${b.active ? "" : "opacity-50 grayscale"}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate">{b.title ?? <span className="font-normal text-muted">Sem título (só a imagem)</span>}</b>
+                    {b.subtitle && <span className="block truncate text-xs text-muted">{b.subtitle}</span>}
+                    <span className="mt-0.5 block truncate text-xs text-muted">{b.link ? `→ ${b.link}` : "Sem link"}</span>
+                  </div>
+                  <Chip tone={b.active ? "ok" : "neutral"}>{b.active ? "Ativo" : "Inativo"}</Chip>
+                  <Link href={`/admin/home?editar=${b.id}`} className={btn("default", "sm")}>
+                    {canWrite ? "Editar" : "Ver"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <div className="space-y-5 xl:sticky xl:top-6">
+          <Card className="p-6">
+            <form action={saveBanner.bind(null, editing?.id ?? null)} key={editing?.id ?? "novo"}>
+              <fieldset disabled={!canWrite}>
+                <Section first title={editing ? "Editar banner" : "Novo banner"}>
+                  <BannerImageInput current={editing?.image_path} />
+                  <p className="mt-2 text-xs text-muted">
+                    💡 No celular, as laterais são cortadas: deixe o principal no centro. O título aparece por cima, à esquerda.
+                  </p>
+                  <Field label="Título" hint="Opcional. Ex.: Semana do patinete.">
+                    <input name="title" maxLength={80} defaultValue={editing?.title ?? ""} className={inputCls} />
+                  </Field>
+                  <Field label="Subtítulo" hint="Opcional. Uma frase curta.">
+                    <input name="subtitle" maxLength={160} defaultValue={editing?.subtitle ?? ""} className={inputCls} />
+                  </Field>
+                  <Field label="Link" hint="Para onde o banner leva. Ex.: /catalogo?categoria=patinetes-eletricos ou /produto/nome-do-produto">
+                    <input name="link" defaultValue={editing?.link ?? ""} placeholder="/catalogo" className={inputCls} />
+                  </Field>
+                  <div className="mt-5">
+                    <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativo" hint="Inativo fica guardado aqui, mas some da loja." />
+                  </div>
+                </Section>
+                {canWrite && (
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <SubmitButton className={btn("primary")}>{editing ? "Salvar" : "Criar banner"}</SubmitButton>
+                    {editing && <Link href="/admin/home" className={btn("ghost")}>Cancelar</Link>}
+                  </div>
+                )}
+              </fieldset>
+            </form>
+            {canWrite && editing && (
+              <form action={deleteBanner.bind(null, editing.id)} className="mt-4 border-t border-line-2 pt-4">
+                <SubmitButton confirm="Excluir este banner?" className={btn("danger", "sm")}>Excluir banner</SubmitButton>
+              </form>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* DESTAQUES */}
+      <h2 id="destaques" className="font-display mb-1 mt-10 scroll-mt-6 text-lg font-semibold">Destaques</h2>
+      <p className="mb-4 text-sm text-muted">
+        Definem o produto de cada aba da vitrine do topo: em cada categoria, aparece o primeiro desta lista. Categoria sem destaque mostra o produto mais novo com foto.
+      </p>
+      <Card>
+        {featured.length === 0 ? (
+          <p className="px-6 py-10 text-center text-sm text-muted">Nenhum produto em destaque.</p>
+        ) : (
+          <ul>
+            {featured.map((f, i) => {
+              const p = f.product;
+              const cover = sortImages(p?.images)[0]?.storage_path;
+              return (
+                <li key={f.product_id} className={`flex flex-wrap items-center gap-4 px-4 py-3 ${i > 0 ? "border-t border-line-2" : ""}`}>
+                  {canWrite && (
+                    <div className="flex gap-1">
+                      <form action={moveFeatured.bind(null, f.product_id, "up")}>
+                        <button disabled={i === 0} aria-label="Subir" className={arrowCls}>↑</button>
+                      </form>
+                      <form action={moveFeatured.bind(null, f.product_id, "down")}>
+                        <button disabled={i === featured.length - 1} aria-label="Descer" className={arrowCls}>↓</button>
+                      </form>
+                    </div>
+                  )}
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#EEF0F3]">
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={publicImageUrl(cover)} alt="" className="max-h-[85%] max-w-[85%] object-contain mix-blend-multiply" />
+                    ) : (
+                      <span className="text-lg">🖼️</span>
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate">{p?.name ?? "Produto removido"}</b>
+                    <span className="text-xs text-muted">{p?.category?.name ?? "Sem categoria"}</span>
+                  </div>
+                  {p && !p.active && <Chip tone="neutral">Produto inativo</Chip>}
+                  {p && !cover && <Chip tone="warn">Sem foto: não aparece na vitrine</Chip>}
+                  <Link href={`/admin/produtos/${f.product_id}`} className={btn("ghost", "sm")}>Ver produto</Link>
+                  {canWrite && (
+                    <form action={removeFeatured.bind(null, f.product_id)}>
+                      <SubmitButton className={btn("default", "sm")}>Remover</SubmitButton>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {canWrite && (
+          <form action={addFeatured} className="flex flex-wrap items-center gap-2 border-t border-line-2 px-4 py-4">
+            <select name="product_id" required defaultValue="" className={`${inputCls} max-w-sm`}>
+              <option value="" disabled>
+                {candidates.length ? "Escolha um produto ativo…" : "Todos os produtos ativos já estão em destaque"}
+              </option>
+              {candidates.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            <SubmitButton className={btn("primary", "sm")}>+ Adicionar aos destaques</SubmitButton>
+          </form>
+        )}
+      </Card>
+    </>
+  );
+}

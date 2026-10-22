@@ -1,0 +1,144 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { can, getStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+const PATH = "/admin/home";
+
+function fail(msg: string, editId?: string | null): never {
+  redirect(`${PATH}?${editId ? `editar=${editId}&` : ""}erro=${encodeURIComponent(msg)}`);
+}
+
+async function guard(editId?: string | null) {
+  const staff = await getStaff();
+  if (!staff || !can(staff, "content", "write")) fail("Seu cargo não pode alterar a página inicial.", editId);
+  return staff;
+}
+
+function refresh() {
+  revalidatePath("/");
+  revalidatePath(PATH);
+  revalidatePath("/admin/produtos", "layout");
+}
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+/** Endereço da própria loja ("/catalogo?...") ou link completo http(s). */
+function readLink(fd: FormData, editId: string | null) {
+  const raw = text(fd, "link");
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  try {
+    const u = new URL(raw);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+  } catch {
+    /* cai no erro abaixo */
+  }
+  fail("Link: use um endereço da loja (ex.: /catalogo?categoria=motos-eletricas) ou um link completo começando com https://.", editId);
+}
+
+/* ---------- banners ---------- */
+
+export async function saveBanner(id: string | null, fd: FormData) {
+  await guard(id);
+  const image_path = text(fd, "image_path");
+  if (!image_path) fail("Envie a imagem do banner.", id);
+  if (!/^[a-z0-9-]+\.[a-z0-9]+$/i.test(image_path)) fail("Imagem inválida. Envie de novo.", id);
+
+  const values = {
+    image_path,
+    title: text(fd, "title").slice(0, 80) || null,
+    subtitle: text(fd, "subtitle").slice(0, 160) || null,
+    link: readLink(fd, id),
+    active: fd.get("active") === "on",
+  };
+
+  const supabase = await createClient();
+  if (id) {
+    const { data: old } = await supabase.from("banners").select("image_path").eq("id", id).maybeSingle();
+    if (!old) fail("Banner não encontrado.");
+    const { error } = await supabase.from("banners").update(values).eq("id", id);
+    if (error) fail(error.message, id);
+    // trocou a imagem: apaga a antiga do Storage
+    if (old.image_path !== image_path) await supabase.storage.from("banners").remove([old.image_path]);
+  } else {
+    const { data: last } = await supabase.from("banners").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+    const { error } = await supabase.from("banners").insert({ ...values, sort_order: (last?.sort_order ?? 0) + 10 });
+    if (error) fail(error.message);
+  }
+
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent(id ? "Banner salvo." : "Banner criado.")}`);
+}
+
+export async function moveBanner(id: string, dir: "up" | "down") {
+  await guard();
+  const supabase = await createClient();
+  const { data } = await supabase.from("banners").select("id, sort_order").order("sort_order");
+  const list = data ?? [];
+  const i = list.findIndex((b) => b.id === id);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await Promise.all(list.map((b, k) => supabase.from("banners").update({ sort_order: (k + 1) * 10 }).eq("id", b.id)));
+  refresh();
+}
+
+export async function deleteBanner(id: string) {
+  await guard(id);
+  const supabase = await createClient();
+  const { data: b } = await supabase.from("banners").select("image_path").eq("id", id).maybeSingle();
+  if (!b) fail("Banner não encontrado.");
+  const { error } = await supabase.from("banners").delete().eq("id", id);
+  if (error) fail(error.message, id);
+  await supabase.storage.from("banners").remove([b.image_path]);
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent("Banner excluído.")}`);
+}
+
+/* ---------- destaques ---------- */
+
+export async function addFeatured(fd: FormData) {
+  await guard();
+  const productId = text(fd, "product_id");
+  if (!productId) fail("Escolha um produto para destacar.");
+  const supabase = await createClient();
+  const { data: last } = await supabase
+    .from("featured_products")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase
+    .from("featured_products")
+    .upsert({ product_id: productId, sort_order: (last?.sort_order ?? 0) + 10 }, { onConflict: "product_id", ignoreDuplicates: true });
+  if (error) fail(error.message);
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent("Produto adicionado aos destaques.")}#destaques`);
+}
+
+export async function moveFeatured(productId: string, dir: "up" | "down") {
+  await guard();
+  const supabase = await createClient();
+  const { data } = await supabase.from("featured_products").select("product_id, sort_order").order("sort_order");
+  const list = data ?? [];
+  const i = list.findIndex((f) => f.product_id === productId);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await Promise.all(
+    list.map((f, k) => supabase.from("featured_products").update({ sort_order: (k + 1) * 10 }).eq("product_id", f.product_id))
+  );
+  refresh();
+}
+
+export async function removeFeatured(productId: string) {
+  await guard();
+  const supabase = await createClient();
+  const { error } = await supabase.from("featured_products").delete().eq("product_id", productId);
+  if (error) fail(error.message);
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent("Produto removido dos destaques.")}#destaques`);
+}

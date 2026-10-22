@@ -7,6 +7,7 @@ import { brl } from "@/lib/format";
 import { STORE, waLink } from "@/lib/store";
 import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
+import { BannerStrip } from "@/components/store/banner-strip";
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
@@ -23,7 +24,7 @@ const installment = (p: ProductCardData) => (p.offer ? `${p.offer.n}x de ${brl(p
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: allRows }, categories, settings] = await Promise.all([
+  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
@@ -33,6 +34,7 @@ export default async function Home() {
     supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(200),
     getCategories(),
     getSettings(),
+    supabase.from("banners").select("id, title, subtitle, image_path, link").eq("active", true).order("sort_order").limit(6),
   ]);
 
   const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
@@ -85,6 +87,9 @@ export default async function Home() {
       )}
 
       <div className="mx-auto max-w-[1200px] px-5">
+        {/* BANNERS (editados em Painel → Home e destaques) */}
+        <BannerStrip banners={banners ?? []} />
+
         {/* QUAL É O SEU TRAJETO */}
         {uses.length > 0 && (
           <section className="pt-16">

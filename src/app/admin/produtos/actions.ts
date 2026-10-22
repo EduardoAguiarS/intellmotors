@@ -126,9 +126,21 @@ async function addInitialStock(supabase: Supa, variantId: string, qty: number, a
   return error;
 }
 
+/** Novo destaque entra no fim da lista (a ordem é ajustada em Home e destaques). */
 async function setFeatured(supabase: Supa, productId: string, on: boolean) {
-  if (on) await supabase.from("featured_products").upsert({ product_id: productId }, { onConflict: "product_id", ignoreDuplicates: true });
-  else await supabase.from("featured_products").delete().eq("product_id", productId);
+  if (!on) {
+    await supabase.from("featured_products").delete().eq("product_id", productId);
+    return;
+  }
+  const { data: last } = await supabase
+    .from("featured_products")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  await supabase
+    .from("featured_products")
+    .upsert({ product_id: productId, sort_order: (last?.sort_order ?? 0) + 10 }, { onConflict: "product_id", ignoreDuplicates: true });
 }
 
 const skuOrMsg = (code: string | undefined, msg: string | undefined) =>
