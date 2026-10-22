@@ -88,6 +88,8 @@ export default async function PedidoAdminPage({
     out_for_delivery: `Olá ${first}! Seu pedido #${o.number} saiu para entrega. 🚚`,
     ready_for_pickup: `Olá ${first}! Seu pedido #${o.number} está pronto para retirada em ${STORE.address}. Horário: ${STORE.hours}.`,
     delivered: `Olá ${first}! Obrigado pela compra na ${STORE.name}. Qualquer coisa, é só chamar por aqui. ⚡`,
+    cancelled: `Olá ${first}! Aqui é da ${STORE.name}. Seu pedido #${o.number} foi cancelado. Se quiser, podemos montar o pedido de novo por aqui.`,
+    expired: `Olá ${first}! Aqui é da ${STORE.name}. O pedido #${o.number} expirou porque o pagamento não foi concluído a tempo. Ainda tem interesse? Posso ajudar a finalizar.`,
   };
 
   return (
