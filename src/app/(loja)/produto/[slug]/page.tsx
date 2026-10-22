@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   SPECS, discountPct, effectivePrice, formatSpec, publicImageUrl, sortImages, type ImageRow, type Specs, type VariantRow,
 } from "@/lib/products";
-import { siteUrl } from "@/lib/store";
+import { currentOrigin } from "@/lib/origin";
 import { getSettings } from "@/lib/settings";
 import { PRODUCT_PAYMENT_COLUMNS, rulesFor, type ProductPaymentOverrides } from "@/lib/payment";
 import { Gallery } from "@/components/store/gallery";
@@ -61,11 +61,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProdutoPage({ params }: Params) {
   const { slug } = await params;
   const supabase = await createClient();
-  const [p, user, settings, { data: allSpecs }] = await Promise.all([
+  const [p, user, settings, { data: allSpecs }, origin] = await Promise.all([
     getProduct(slug),
     getUser(),
     getSettings(),
     supabase.from("products").select("specs").eq("active", true),
+    currentOrigin(),
   ]);
   if (!p) notFound();
   // medidores em escala com o catálogo (o maior valor da loja = barra cheia)
@@ -134,7 +135,7 @@ export default async function ProdutoPage({ params }: Params) {
               defaultId={def.id}
               rules={rules}
               productName={p.name}
-              productUrl={`${siteUrl()}/produto/${p.slug}`}
+              productUrl={`${origin}/produto/${p.slug}`}
               userEmail={user?.email ?? null}
             />
           </div>

@@ -7,6 +7,19 @@ import { NextResponse, type NextRequest } from "next/server";
  * aqui só exigimos usuário logado.
  */
 export async function updateSession(request: NextRequest) {
+  // Login que voltou para a página errada (ex.: o Supabase devolveu para a home com ?code=):
+  // encaminha para /auth/callback, que troca o código pela sessão.
+  const stray = request.nextUrl.searchParams.get("code");
+  if (stray && request.nextUrl.pathname !== "/auth/callback") {
+    const url = request.nextUrl.clone();
+    const next = request.nextUrl.pathname;
+    url.pathname = "/auth/callback";
+    url.search = "";
+    url.searchParams.set("code", stray);
+    url.searchParams.set("next", next);
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

@@ -4,7 +4,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { maskPhone } from "@/lib/validators";
-import { STORE, siteUrl, waTo } from "@/lib/store";
+import { STORE, waTo } from "@/lib/store";
+import { currentOrigin } from "@/lib/origin";
 import { Card, Chip, Field, Flash, Hint, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CopyButton } from "@/components/admin/copy-button";
@@ -49,6 +50,7 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
   const { aba = "pendentes", ok, erro } = await searchParams;
   const tab = TABS.find((t) => t.id === aba) ?? TABS[0];
   const db = createServiceClient(); // precisa ler nome/WhatsApp do cliente e o token, que o cliente não enxerga
+  const origin = await currentOrigin();
 
   const [{ data }, { data: all }] = await Promise.all([
     db
@@ -109,7 +111,7 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
             const first = name.split(" ")[0];
             const subtotal = r.items.reduce((s, i) => s + i.unit_price_cents * i.quantity, 0);
             const where = r.city ? `${r.city}${r.state ? `/${r.state}` : ""}` : "cidade não identificada pelo CEP";
-            const link = r.token ? `${siteUrl()}/checkout?liberacao=${r.token.token}` : null;
+            const link = r.token ? `${origin}/checkout?liberacao=${r.token.token}` : null;
             const linkValid = r.token && !r.token.used_at && new Date(r.token.expires_at) > new Date();
             const releaseMsg =
               r.token && link

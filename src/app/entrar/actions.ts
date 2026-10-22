@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { mergeAnonCart } from "@/lib/cart";
-import { siteUrl } from "@/lib/store";
+import { currentOrigin } from "@/lib/origin";
 import { digits, isValidCpf, isValidPhone, parseBirth } from "@/lib/validators";
 
 const safeNext = (n: unknown) => {
@@ -33,7 +33,7 @@ export async function signInWithGoogle(formData: FormData) {
   const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: { redirectTo: `${await currentOrigin()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
   if (error || !data.url) redirect(`/entrar?erro=${encodeURIComponent("Não foi possível iniciar o login com Google")}`);
   redirect(data.url);
@@ -83,7 +83,7 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
         phone: digits(input.phone),
         phone_is_whatsapp: input.phone_is_whatsapp,
       },
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${await currentOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) {
@@ -109,7 +109,7 @@ export async function requestPasswordReset(formData: FormData) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect(`/entrar/recuperar?erro=${encodeURIComponent("Digite um e-mail válido.")}`);
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent("/entrar/nova-senha")}`,
+    redirectTo: `${await currentOrigin()}/auth/callback?next=${encodeURIComponent("/entrar/nova-senha")}`,
   });
   // mesma resposta exista ou não a conta: não revela quem é cliente
   redirect("/entrar/recuperar?enviado=1");
