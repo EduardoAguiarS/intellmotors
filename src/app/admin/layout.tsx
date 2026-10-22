@@ -4,24 +4,27 @@ import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NavLink } from "@/components/admin/nav-link";
 
-type Item = { href: string; label: string; icon: string; module: string | null } | { group: string };
+type Item =
+  | { href: string; label: string; icon: string; module: string | null; soon?: boolean }
+  | { group: string };
 
+// soon: true = tela ainda não construída; fica fora do menu até ficar pronta
 const nav: Item[] = [
   { href: "/admin", label: "Painel", icon: "📊", module: null },
   { group: "Vendas" },
   { href: "/admin/pedidos", label: "Pedidos", icon: "📦", module: "orders" },
   { href: "/admin/liberacoes", label: "Liberação de vendas", icon: "📍", module: "releases" },
   { href: "/admin/cupons", label: "Cupons", icon: "🏷️", module: "coupons" },
-  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers" },
+  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers", soon: true },
   { group: "Catálogo" },
   { href: "/admin/produtos", label: "Produtos", icon: "🛴", module: "products" },
   { href: "/admin/categorias", label: "Categorias", icon: "🗂️", module: "products" },
-  { href: "/admin/estoque", label: "Estoque", icon: "📊", module: "inventory" },
-  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content" },
+  { href: "/admin/estoque", label: "Estoque", icon: "📋", module: "inventory" },
+  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content", soon: true },
   { group: "Operação" },
   { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
-  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support" },
-  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff" },
+  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support", soon: true },
+  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff", soon: true },
   { href: "/admin/config", label: "Configurações", icon: "⚙️", module: "settings" },
 ];
 
@@ -45,7 +48,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/pedidos": awaitingSeller ?? 0,
   };
 
-  const visible = nav.filter((i) => "group" in i || !i.module || can(staff, i.module, "read"));
+  const visible = nav.filter(
+    (i) => "group" in i || (!i.soon && (!i.module || can(staff, i.module, "read")))
+  );
   const links = visible.filter((i): i is Extract<Item, { href: string }> => "href" in i);
 
   return (
