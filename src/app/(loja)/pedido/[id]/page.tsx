@@ -7,6 +7,7 @@ import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { STORE, waLink } from "@/lib/store";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
+import { CardPaymentForm, PixPayment } from "@/components/store/payment-panel";
 
 export const metadata = { title: "Pedido" };
 
@@ -24,7 +25,10 @@ type Order = {
   total_cents: number;
   reserved_until: string | null;
   created_at: string;
+  paid_at: string | null;
+  max_installments: number | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
+  payments: { status: string; provider_data: { pix?: { qr_code: string; qr_code_base64: string | null; ticket_url: string | null } | null } | null; created_at: string }[];
 };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -39,7 +43,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, items:order_items(id, product_name, variant_name, unit_price_cents, quantity)"
+      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, max_installments, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -47,6 +51,10 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
   const o = data as unknown as Order;
 
   const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" };
+  const lastPix =
+    [...(o.payments ?? [])]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .find((p) => p.status === "pending" && p.provider_data?.pix)?.provider_data?.pix ?? null;
   const awaiting = o.status === "awaiting_payment";
   const toneCls = {
     ok: "bg-green/10 text-green", warn: "bg-amber/10 text-amber", bad: "bg-red/10 text-red", info: "bg-blue/10 text-blue", neutral: "bg-line-2 text-ink-2",
@@ -87,13 +95,29 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
               </div>
             )}
 
-            {awaiting && o.payment_method !== "seller_direct" && (
-              <div className="mt-5 rounded-2xl border-[1.5px] border-dashed border-[#d3d7df] bg-bg p-5 text-sm text-muted">
-                <b className="text-ink">Pagamento via {o.payment_method ? PAYMENT_LABEL[o.payment_method] : "Mercado Pago"}</b>
+            {awaiting && o.payment_method === "mercadopago_pix" && (
+              <div className="mt-5">
+                <PixPayment orderId={o.id} totalCents={o.total_cents} reservedUntil={o.reserved_until} initialPix={lastPix} />
+              </div>
+            )}
+
+            {awaiting && o.payment_method === "mercadopago_card" && (
+              <div className="mt-5">
+                <CardPaymentForm orderId={o.id} totalCents={o.total_cents} maxInstallments={o.max_installments ?? 12} email={user.email} />
+                {o.reserved_until && (
+                  <p className="mt-2 text-xs text-muted">Itens reservados até {fmtDate(o.reserved_until)}.</p>
+                )}
+              </div>
+            )}
+
+            {o.status === "paid" && (
+              <div className="mt-5 rounded-2xl bg-green/10 p-5 text-sm text-[#0f5132]">
+                <b className="text-base">🎉 Pagamento confirmado!</b>
+                {o.paid_at && <> Recebido em {fmtDate(o.paid_at)}.</>}
                 <p className="mt-1">
-                  Aqui vai aparecer o {o.payment_method === "mercadopago_pix" ? "QR Code do Pix" : "formulário do cartão"} do Mercado Pago (próxima etapa
-                  do desenvolvimento). O estoque está reservado
-                  {o.reserved_until && <> até <b className="text-ink">{fmtDate(o.reserved_until)}</b></>}.
+                  {o.delivery === "pickup"
+                    ? "Vamos separar seus itens e avisar no WhatsApp quando estiverem prontos para retirada."
+                    : "Vamos separar seus itens e avisar no WhatsApp quando saírem para entrega."}
                 </p>
               </div>
             )}
