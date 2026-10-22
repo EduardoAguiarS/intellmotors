@@ -29,6 +29,7 @@ type Order = {
   created_at: string;
   note: string | null;
   release_token_id: string | null;
+  channel: string;
   area: { name: string } | null;
   coupon: { code: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
@@ -56,7 +57,7 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -196,7 +197,9 @@ export default async function PedidoAdminPage({
           <Card className="p-6">
             <Section first title="Histórico">
               <ol className="mt-3 space-y-2 border-l-2 border-line-2 pl-4 text-sm">
-                <li><span className="text-muted">{fmt(o.created_at)}</span> · Pedido criado pelo cliente</li>
+                {o.channel !== "manual" && (
+                  <li><span className="text-muted">{fmt(o.created_at)}</span> · Pedido criado pelo cliente no site</li>
+                )}
                 {(history ?? []).map((h) => {
                   const d = (h.data ?? {}) as { to?: string; note?: string; reason?: string; refund_needed?: boolean };
                   return (
@@ -209,7 +212,7 @@ export default async function PedidoAdminPage({
                     </li>
                   );
                 })}
-                {o.paid_at && !(history ?? []).some((h) => h.action === "order.manual_payment") && (
+                {o.paid_at && o.channel !== "manual" && !(history ?? []).some((h) => h.action === "order.manual_payment") && (
                   <li><span className="text-muted">{fmt(o.paid_at)}</span> · Pagamento aprovado pelo Mercado Pago</li>
                 )}
               </ol>

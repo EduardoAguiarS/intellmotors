@@ -46,6 +46,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "payment.amount_mismatch": "Valor pago diferente do total (verificar)",
   "release.approve": "Venda liberada",
   "release.refuse": "Solicitação recusada",
+  "order.manual_create": "Pedido manual registrado no painel",
 };
 
 export type ErrorField = "profile" | "address" | "coupon" | "cart" | "release" | null;
@@ -66,7 +67,8 @@ export function checkoutError(code: string): { field: ErrorField; text: string }
     coupon_invalid: { field: "coupon", text: "Cupom inválido ou expirado." },
     coupon_exhausted: { field: "coupon", text: "Este cupom já atingiu o limite de usos." },
     coupon_user_limit: { field: "coupon", text: "Você já usou este cupom." },
-    coupon_min_subtotal: { field: "coupon", text: "O pedido não atingiu o valor mínimo deste cupom." },
+    coupon_min_subtotal: { field: "coupon", text: "Os produtos válidos para este cupom não atingiram o valor mínimo." },
+    coupon_not_applicable: { field: "coupon", text: "Este cupom não vale para os produtos do seu carrinho." },
   };
   return map[code] ?? { field: null, text: "Não foi possível concluir. Tente de novo em instantes." };
 }

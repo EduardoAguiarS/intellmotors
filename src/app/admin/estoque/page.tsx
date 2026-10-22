@@ -1,0 +1,270 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
+import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { stockAdjust, stockEntry } from "./actions";
+
+export const metadata = { title: "Estoque" };
+
+type Variant = {
+  id: string;
+  name: string;
+  sku: string | null;
+  stock: number;
+  reserved: number;
+  min_stock: number | null;
+  active: boolean | null;
+  product: { id: string; name: string; active: boolean | null } | null;
+};
+
+type Movement = {
+  id: number;
+  quantity: number;
+  reason: string;
+  note: string | null;
+  actor: string | null;
+  created_at: string;
+  order: { id: string; number: number } | null;
+  variant: { name: string; product: { name: string } | null } | null;
+};
+
+const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const label = (v: Variant) => `${v.product?.name ?? "?"}${v.name !== "Padrão" ? ` · ${v.name}` : ""}`;
+
+type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; ok?: string; erro?: string };
+
+export default async function EstoquePage({ searchParams }: { searchParams: Promise<SP> }) {
+  const staff = await requirePermission("inventory", "read");
+  const canWrite = can(staff, "inventory", "write");
+  const { q = "", filtro = "todos", variante, ajustar, ok, erro } = await searchParams;
+  const supabase = await createClient();
+  const db = createServiceClient();
+
+  const [{ data: vData }, { data: alerts }] = await Promise.all([
+    supabase.from("product_variants").select("id, name, sku, stock, reserved, min_stock, active, product:products(id, name, active)"),
+    db.from("stock_alerts").select("variant_id").is("notified_at", null),
+  ]);
+  const waiting = new Map<string, number>();
+  (alerts ?? []).forEach((a) => waiting.set(a.variant_id, (waiting.get(a.variant_id) ?? 0) + 1));
+
+  let variants = ((vData ?? []) as unknown as Variant[]).sort((a, b) => label(a).localeCompare(label(b), "pt-BR"));
+  const term = q.trim().toLowerCase();
+  if (term) variants = variants.filter((v) => label(v).toLowerCase().includes(term) || v.sku?.toLowerCase().includes(term));
+  const avail = (v: Variant) => v.stock - v.reserved;
+  if (filtro === "baixo") variants = variants.filter((v) => avail(v) > 0 && avail(v) <= (v.min_stock ?? 0));
+  if (filtro === "esgotado") variants = variants.filter((v) => avail(v) <= 0);
+
+  const all = (vData ?? []) as unknown as Variant[];
+  const selected = all.find((v) => v.id === (ajustar ?? variante));
+  const adjusting = ajustar ? all.find((v) => v.id === ajustar) : undefined;
+
+  let mq = db
+    .from("inventory_movements")
+    .select("id, quantity, reason, note, actor, created_at, order:orders(id, number), variant:product_variants(name, product:products(name))")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (selected) mq = mq.eq("variant_id", selected.id);
+  const [{ data: mData }, { data: staffNames }] = await Promise.all([mq, db.from("staff_users").select("user_id, display_name")]);
+  const movements = (mData ?? []) as unknown as Movement[];
+  const nameOf = new Map((staffNames ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
+
+  const counts = {
+    baixo: all.filter((v) => avail(v) > 0 && avail(v) <= (v.min_stock ?? 0)).length,
+    esgotado: all.filter((v) => avail(v) <= 0).length,
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Estoque"
+        desc="O saldo só muda por movimentação: entrada, venda, reserva, devolução ou ajuste."
+        actions={canWrite && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+        <div className="space-y-5">
+          <Card>
+            <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
+              <input name="q" defaultValue={q} placeholder="Buscar produto ou SKU…" className={`${inputCls} max-w-[260px]`} />
+              <select name="filtro" defaultValue={filtro} className={`${inputCls} w-auto`}>
+                <option value="todos">Todos</option>
+                <option value="baixo">No mínimo ou abaixo ({counts.baixo})</option>
+                <option value="esgotado">Esgotados ({counts.esgotado})</option>
+              </select>
+              <button className={btn("dark", "sm")}>Filtrar</button>
+            </form>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+                    <th className="px-4 py-3 font-semibold">Item</th>
+                    <th className="px-4 py-3 text-right font-semibold">Físico</th>
+                    <th className="px-4 py-3 text-right font-semibold">Reservado</th>
+                    <th className="px-4 py-3 font-semibold">Disponível</th>
+                    <th className="px-4 py-3 text-right font-semibold">Mín.</th>
+                    <th className="px-4 py-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {variants.map((v) => {
+                    const a = avail(v);
+                    const tone = a <= 0 ? "bad" : a <= (v.min_stock ?? 0) ? "warn" : "ok";
+                    const w = waiting.get(v.id) ?? 0;
+                    const inactive = v.active === false || v.product?.active === false;
+                    return (
+                      <tr
+                        key={v.id}
+                        className={`border-t border-line-2 ${v.id === selected?.id ? "bg-brand-50" : a <= 0 ? "bg-red/5" : a <= (v.min_stock ?? 0) ? "bg-amber/5" : ""} ${inactive ? "text-muted" : ""}`}
+                      >
+                        <td className="px-4 py-3">
+                          <Link href={`/admin/produtos/${v.product?.id}`} className="font-medium hover:text-brand-700">{label(v)}</Link>
+                          <span className="block text-xs text-muted">
+                            {v.sku ?? "sem SKU"}
+                            {inactive && " · inativo"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">{v.stock}</td>
+                        <td className="px-4 py-3 text-right">{v.reserved || "—"}</td>
+                        <td className="px-4 py-3">
+                          <Chip tone={tone}>{a}</Chip>
+                          {w > 0 && <span className="ml-1.5 text-xs font-semibold text-red">🔔 {w} no avise-me</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right text-muted">{v.min_stock ?? "—"}</td>
+                        <td className="px-4 py-3 text-right">
+                          {canWrite && (
+                            <div className="flex justify-end gap-1.5">
+                              <Link href={`/admin/estoque?variante=${v.id}`} className={btn(a <= 0 ? "primary" : "default", "sm")}>
+                                {a <= 0 ? "Repor" : "Entrada"}
+                              </Link>
+                              <Link href={`/admin/estoque?ajustar=${v.id}`} className={btn("ghost", "sm")}>Ajustar</Link>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <Section first title={selected ? `Movimentações · ${label(selected)}` : "Movimentações recentes"}>
+              {selected && <Link href="/admin/estoque" className="text-[13px] font-semibold text-brand-700">ver todas</Link>}
+              {movements.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">Nenhuma movimentação ainda.</p>
+              ) : (
+                <table className="mt-3 w-full text-sm">
+                  <tbody>
+                    {movements.map((m) => {
+                      const ml = MOVEMENT_LABEL[m.reason] ?? { label: m.reason, tone: "neutral" as const };
+                      // reserva/devolução de reserva entram com 0 no físico; a quantidade real vem na nota
+                      const qty = m.quantity === 0 ? "—" : `${m.quantity > 0 ? "+" : ""}${m.quantity}`;
+                      return (
+                        <tr key={m.id} className="border-b border-line-2 align-top last:border-0">
+                          <td className="whitespace-nowrap py-2 pr-3 text-muted">{fmt(m.created_at)}</td>
+                          <td className="py-2 pr-3">
+                            {!selected && <span className="block font-medium">{m.variant?.product?.name}{m.variant?.name !== "Padrão" && ` · ${m.variant?.name}`}</span>}
+                            <span className="text-xs text-muted">
+                              {m.note}
+                              {m.order && (
+                                <> · <Link href={`/admin/pedidos/${m.order.id}`} className="font-semibold text-brand-700">#{m.order.number}</Link></>
+                              )}
+                              {m.actor && nameOf.has(m.actor) && <> · por {nameOf.get(m.actor)}</>}
+                            </span>
+                          </td>
+                          <td className="py-2 pr-3"><Chip tone={ml.tone}>{ml.label}</Chip></td>
+                          <td className={`py-2 text-right font-semibold ${m.quantity > 0 ? "text-green" : m.quantity < 0 ? "text-red" : "text-muted"}`}>{qty}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </Section>
+          </Card>
+        </div>
+
+        <div className="space-y-5 xl:sticky xl:top-6">
+          {canWrite && !adjusting && (
+            <Card className="p-6">
+              <form action={stockEntry} key={variante ?? "entrada"}>
+                <Section first title="Entrada de estoque" desc="Mercadoria que chegou. O saldo físico sobe na hora.">
+                  <Field label="Produto / variação" required>
+                    <select name="variant_id" required defaultValue={variante ?? ""} className={inputCls}>
+                      <option value="" disabled>Escolha…</option>
+                      {all
+                        .slice()
+                        .sort((a, b) => label(a).localeCompare(label(b), "pt-BR"))
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>{label(v)} (disp. {avail(v)})</option>
+                        ))}
+                    </select>
+                  </Field>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <Field label="Quantidade" required>
+                      <input name="quantity" required inputMode="numeric" placeholder="5" className={inputCls} />
+                    </Field>
+                    <Field label="NF / referência">
+                      <input name="reference" placeholder="NF 4412" className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label="Observação">
+                    <input name="note" placeholder="Ex.: 1 avariado no lote" className={inputCls} />
+                  </Field>
+                  {selected && (waiting.get(selected.id) ?? 0) > 0 && (
+                    <p className="mt-4 rounded-xl bg-blue/10 px-3.5 py-2.5 text-[13px] text-[#1a3d99]">
+                      🔔 <b>{waiting.get(selected.id)} cliente(s)</b> esperam esta variação no avise-me. O e-mail automático entra na próxima
+                      entrega (e-mails); por enquanto, a lista fica em Clientes.
+                    </p>
+                  )}
+                  <SubmitButton className={`${btn("primary")} mt-5 w-full`}>Registrar entrada</SubmitButton>
+                </Section>
+              </form>
+            </Card>
+          )}
+
+          {canWrite && adjusting && (
+            <Card className="p-6">
+              <form action={stockAdjust.bind(null, adjusting.id)}>
+                <Section first title={`Ajustar · ${label(adjusting)}`} desc="Informe quanto tem de verdade na loja. O sistema lança a diferença.">
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+                    <div className="rounded-xl bg-bg py-2"><b className="block text-lg">{adjusting.stock}</b>físico</div>
+                    <div className="rounded-xl bg-bg py-2"><b className="block text-lg">{adjusting.reserved}</b>reservado</div>
+                    <div className="rounded-xl bg-bg py-2"><b className="block text-lg">{avail(adjusting)}</b>disponível</div>
+                  </div>
+                  <Field label="Contagem real (físico)" required hint="Inclua as unidades separadas para pedidos aguardando pagamento.">
+                    <input name="count" required inputMode="numeric" defaultValue={adjusting.stock} className={inputCls} />
+                  </Field>
+                  <Field label="Motivo" required>
+                    <select name="reason" required defaultValue="" className={inputCls}>
+                      <option value="" disabled>Escolha…</option>
+                      {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Observação">
+                    <input name="note" placeholder="Ex.: 1 com risco na pintura" className={inputCls} />
+                  </Field>
+                  <div className="mt-5 flex gap-2">
+                    <SubmitButton className={btn("primary")}>Lançar ajuste</SubmitButton>
+                    <Link href="/admin/estoque" className={btn("ghost")}>Cancelar</Link>
+                  </div>
+                </Section>
+              </form>
+            </Card>
+          )}
+
+          <Card className="p-5">
+            <Hint>
+              Venda feita no WhatsApp ou no balcão? Use <b>+ Venda manual</b>: o pedido fica registrado como pago e o estoque baixa
+              certinho.
+            </Hint>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

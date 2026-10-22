@@ -1,0 +1,195 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createManualOrder } from "@/app/admin/pedidos/novo/actions";
+import { brl, centsToInput, parseBRL } from "@/lib/format";
+import { formatCep } from "@/lib/cep";
+import { maskCpf, maskPhone } from "@/lib/validators";
+import { btn, inputCls } from "./ui";
+
+export type VariantOption = { id: string; label: string; priceCents: number; available: number };
+type Line = { key: number; variantId: string; quantity: string; price: string };
+
+const lbl = "mb-1.5 mt-3.5 block text-[13px] font-semibold text-ink-2";
+
+export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [lines, setLines] = useState<Line[]>([{ key: 1, variantId: "", quantity: "1", price: "" }]);
+  const [customer, setCustomer] = useState({ name: "", whatsapp: "", cpf: "", email: "" });
+  const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
+  const [address, setAddress] = useState({ cep: "", street: "", number: "", complement: "", district: "", city: "", state: "SP" });
+  const [fee, setFee] = useState("");
+  const [paymentNote, setPaymentNote] = useState("");
+  const [note, setNote] = useState("");
+
+  const byId = new Map(variants.map((v) => [v.id, v]));
+  const priceOf = (l: Line) => parseBRL(l.price) ?? 0;
+  const qtyOf = (l: Line) => Number(l.quantity) || 0;
+  const subtotal = lines.reduce((s, l) => s + (Number.isNaN(priceOf(l)) ? 0 : priceOf(l)) * qtyOf(l), 0);
+  const feeCents = delivery === "delivery" ? parseBRL(fee) ?? 0 : 0;
+
+  const setLine = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+
+  function submit() {
+    setError(null);
+    start(async () => {
+      const r = await createManualOrder({
+        customer,
+        items: lines.map((l) => ({ variantId: l.variantId, quantity: qtyOf(l), unitPriceCents: priceOf(l) })),
+        delivery,
+        address,
+        feeCents: Number.isNaN(feeCents) ? -1 : feeCents,
+        paymentNote,
+        note,
+      });
+      if (r.ok) router.push(`/admin/pedidos/${r.id}?ok=${encodeURIComponent("Venda registrada como paga. O estoque foi baixado.")}`);
+      else setError(r.error);
+    });
+  }
+
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
+      <div className="space-y-5">
+        <section className="rounded-2xl border border-line bg-white p-6">
+          <h2 className="font-display text-[15px] font-semibold">Produtos</h2>
+          <p className="mt-0.5 text-[13px] text-muted">O preço vem do cadastro, mas pode ser ajustado (desconto negociado).</p>
+          {lines.map((l) => {
+            const v = byId.get(l.variantId);
+            const over = v && qtyOf(l) > v.available;
+            return (
+              <div key={l.key} className="mt-3 grid items-end gap-2 sm:grid-cols-[1fr_80px_130px_auto]">
+                <label className="block">
+                  <span className={lbl}>Produto</span>
+                  <select
+                    value={l.variantId}
+                    onChange={(e) => {
+                      const nv = byId.get(e.target.value);
+                      setLine(l.key, { variantId: e.target.value, price: nv ? centsToInput(nv.priceCents) : "" });
+                    }}
+                    className={inputCls}
+                  >
+                    <option value="">Escolha…</option>
+                    {variants.map((o) => (
+                      <option key={o.id} value={o.id} disabled={o.available <= 0}>
+                        {o.label} — disp. {o.available}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={lbl}>Qtd.</span>
+                  <input value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" className={`${inputCls} ${over ? "border-red" : ""}`} />
+                </label>
+                <label className="block">
+                  <span className={lbl}>Preço un. (R$)</span>
+                  <input value={l.price} onChange={(e) => setLine(l.key, { price: e.target.value })} inputMode="decimal" className={inputCls} />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== l.key) : ls))}
+                  className={btn("ghost", "sm")}
+                  aria-label="Remover item"
+                >
+                  ✕
+                </button>
+                {over && <p className="text-xs text-red sm:col-span-4">Só há {v.available} disponível.</p>}
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setLines((ls) => [...ls, { key: Date.now(), variantId: "", quantity: "1", price: "" }])}
+            className={`${btn("soft", "sm")} mt-4`}
+          >
+            + Item
+          </button>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-white p-6">
+          <h2 className="font-display text-[15px] font-semibold">Cliente</h2>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <label className="block"><span className={lbl}>Nome *</span>
+              <input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={inputCls} />
+            </label>
+            <label className="block"><span className={lbl}>WhatsApp</span>
+              <input value={customer.whatsapp} onChange={(e) => setCustomer({ ...customer, whatsapp: maskPhone(e.target.value) })} inputMode="tel" placeholder="(18) 99999-0000" className={inputCls} />
+            </label>
+            <label className="block"><span className={lbl}>CPF (para garantia)</span>
+              <input value={customer.cpf} onChange={(e) => setCustomer({ ...customer, cpf: maskCpf(e.target.value) })} inputMode="numeric" className={inputCls} />
+            </label>
+            <label className="block"><span className={lbl}>E-mail</span>
+              <input value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} type="email" className={inputCls} />
+            </label>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-white p-6">
+          <h2 className="font-display text-[15px] font-semibold">Entrega</h2>
+          <div className="mt-3 flex gap-2">
+            {(["pickup", "delivery"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDelivery(d)}
+                className={`rounded-xl border-[1.5px] px-4 py-2.5 text-sm font-medium ${delivery === d ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white"}`}
+              >
+                {d === "pickup" ? "Retirada na loja / já levou" : "Entregar"}
+              </button>
+            ))}
+          </div>
+          {delivery === "delivery" && (
+            <div className="grid gap-x-4 sm:grid-cols-[140px_1fr_100px]">
+              <label className="block"><span className={lbl}>CEP</span>
+                <input value={address.cep} onChange={(e) => setAddress({ ...address, cep: formatCep(e.target.value) })} inputMode="numeric" className={inputCls} />
+              </label>
+              <label className="block"><span className={lbl}>Rua *</span>
+                <input value={address.street} onChange={(e) => setAddress({ ...address, street: e.target.value })} className={inputCls} />
+              </label>
+              <label className="block"><span className={lbl}>Nº *</span>
+                <input value={address.number} onChange={(e) => setAddress({ ...address, number: e.target.value })} className={inputCls} />
+              </label>
+              <label className="block"><span className={lbl}>Bairro</span>
+                <input value={address.district} onChange={(e) => setAddress({ ...address, district: e.target.value })} className={inputCls} />
+              </label>
+              <label className="block"><span className={lbl}>Cidade *</span>
+                <input value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} className={inputCls} />
+              </label>
+              <label className="block"><span className={lbl}>Frete (R$)</span>
+                <input value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" placeholder="0,00" className={inputCls} />
+              </label>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <aside className="rounded-2xl border border-line bg-white p-6 xl:sticky xl:top-6">
+        <h2 className="font-display text-[15px] font-semibold">Pagamento</h2>
+        <label className="block"><span className={lbl}>Como pagou? *</span>
+          <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Ex.: Pix na conta, maquininha 10x" className={inputCls} />
+        </label>
+        <label className="block"><span className={lbl}>Observação</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: vendido pela Maria no WhatsApp" className={inputCls} />
+        </label>
+        <table className="mt-5 w-full text-sm">
+          <tbody>
+            <tr><td className="py-1 text-muted">Produtos</td><td className="py-1 text-right">{brl(subtotal)}</td></tr>
+            {delivery === "delivery" && (
+              <tr><td className="py-1 text-muted">Frete</td><td className="py-1 text-right">{Number.isNaN(feeCents) ? "—" : brl(feeCents)}</td></tr>
+            )}
+            <tr className="border-t border-line-2">
+              <td className="pt-2 font-bold">Total</td>
+              <td className="font-display pt-2 text-right text-xl font-extrabold">{brl(subtotal + (Number.isNaN(feeCents) ? 0 : feeCents))}</td>
+            </tr>
+          </tbody>
+        </table>
+        {error && <p className="mt-3 text-[13px] font-medium text-red">⚠️ {error}</p>}
+        <button type="button" onClick={submit} disabled={pending} className={`${btn("primary")} mt-5 w-full`}>
+          {pending ? "Registrando…" : "Registrar venda paga"}
+        </button>
+        <p className="mt-3 text-xs text-muted">O pedido entra como <b>Pago</b> e o estoque baixa na hora. Depois é só seguir separação e entrega normalmente.</p>
+      </aside>
+    </div>
+  );
+}

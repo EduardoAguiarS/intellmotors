@@ -234,44 +234,71 @@ export type Database = {
       coupons: {
         Row: {
           active: boolean | null
+          category_id: string | null
           code: string
           created_at: string | null
+          description: string | null
           ends_at: string | null
           id: string
           kind: Database["public"]["Enums"]["coupon_kind"]
           max_uses: number | null
           max_uses_per_user: number | null
           min_subtotal_cents: number | null
+          product_id: string | null
+          scope: Database["public"]["Enums"]["coupon_scope"]
           starts_at: string | null
           value: number
         }
         Insert: {
           active?: boolean | null
+          category_id?: string | null
           code: string
           created_at?: string | null
+          description?: string | null
           ends_at?: string | null
           id?: string
           kind: Database["public"]["Enums"]["coupon_kind"]
           max_uses?: number | null
           max_uses_per_user?: number | null
           min_subtotal_cents?: number | null
+          product_id?: string | null
+          scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
           value: number
         }
         Update: {
           active?: boolean | null
+          category_id?: string | null
           code?: string
           created_at?: string | null
+          description?: string | null
           ends_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["coupon_kind"]
           max_uses?: number | null
           max_uses_per_user?: number | null
           min_subtotal_cents?: number | null
+          product_id?: string | null
+          scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
           value?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "coupons_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupons_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       featured_products: {
         Row: {
@@ -430,6 +457,7 @@ export type Database = {
       orders: {
         Row: {
           address: Json
+          channel: string
           coupon_id: string | null
           created_at: string | null
           customer: Json
@@ -451,10 +479,11 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           address: Json
+          channel?: string
           coupon_id?: string | null
           created_at?: string | null
           customer: Json
@@ -476,10 +505,11 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at?: string | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           address?: Json
+          channel?: string
           coupon_id?: string | null
           created_at?: string | null
           customer?: Json
@@ -501,7 +531,7 @@ export type Database = {
           subtotal_cents?: number
           total_cents?: number
           updated_at?: string | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1205,15 +1235,20 @@ export type Database = {
         }
         Returns: Json
       }
-      create_order: {
+      create_manual_order: {
         Args: {
-          p_coupon_code?: string
+          p_actor: string
+          p_address: Json
+          p_customer: Json
           p_delivery: Database["public"]["Enums"]["delivery_method"]
-          p_payment: Database["public"]["Enums"]["payment_method"]
-          p_release_token?: string
+          p_fee_cents: number
+          p_items: Json
+          p_note: string
+          p_payment_note: string
         }
         Returns: {
           address: Json
+          channel: string
           coupon_id: string | null
           created_at: string | null
           customer: Json
@@ -1235,7 +1270,47 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
-          user_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_order: {
+        Args: {
+          p_coupon_code?: string
+          p_delivery: Database["public"]["Enums"]["delivery_method"]
+          p_payment: Database["public"]["Enums"]["payment_method"]
+          p_release_token?: string
+        }
+        Returns: {
+          address: Json
+          channel: string
+          coupon_id: string | null
+          created_at: string | null
+          customer: Json
+          delivery: Database["public"]["Enums"]["delivery_method"]
+          delivery_fee_cents: number
+          discount_cents: number
+          id: string
+          interest_free_installments: number | null
+          max_installments: number | null
+          note: string | null
+          number: number
+          paid_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          pix_discount_cents: number
+          release_token_id: string | null
+          reserved_until: string | null
+          service_area_id: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_cents: number
+          total_cents: number
+          updated_at: string | null
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1289,6 +1364,7 @@ export type Database = {
     }
     Enums: {
       coupon_kind: "percent" | "fixed"
+      coupon_scope: "all" | "category" | "product"
       delivery_method: "delivery" | "pickup"
       movement_reason:
         | "entry"
@@ -1447,6 +1523,7 @@ export const Constants = {
   public: {
     Enums: {
       coupon_kind: ["percent", "fixed"],
+      coupon_scope: ["all", "category", "product"],
       delivery_method: ["delivery", "pickup"],
       movement_reason: [
         "entry",

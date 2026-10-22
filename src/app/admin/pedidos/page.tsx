@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePermission } from "@/lib/auth";
+import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
@@ -29,6 +29,7 @@ type Row = {
   reserved_until: string | null;
   created_at: string;
   release_token_id: string | null;
+  channel: string;
   customer: { name?: string; whatsapp?: string };
   address: { city?: string; district?: string };
   area: { name: string } | null;
@@ -38,7 +39,7 @@ type Row = {
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("pt-BR", opts);
 
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string }> }) {
-  await requirePermission("orders", "read");
+  const staff = await requirePermission("orders", "read");
   const { aba = "todos", q = "" } = await searchParams;
   const tab = TABS.find((t) => t.id === aba) ?? TABS[0];
   const supabase = await createClient();
@@ -46,7 +47,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   let query = supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, total_cents, delivery_fee_cents, reserved_until, created_at, release_token_id, customer, address, area:service_areas(name), items:order_items(product_name, variant_name, quantity)"
+      "id, number, status, delivery, payment_method, total_cents, delivery_fee_cents, reserved_until, created_at, release_token_id, channel, customer, address, area:service_areas(name), items:order_items(product_name, variant_name, quantity)"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -64,7 +65,11 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Pedidos" desc="Acompanhe pagamentos, separe e marque entregas." />
+      <PageHeader
+        title="Pedidos"
+        desc="Acompanhe pagamentos, separe e marque entregas."
+        actions={can(staff, "orders", "write") && <Link href="/admin/pedidos/novo" className={btn("primary", "sm")}>+ Venda manual</Link>}
+      />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-white p-1">
@@ -133,7 +138,10 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                           {o.release_token_id && " · liberada"}
                         </span>
                       </td>
-                      <td className="px-4 py-3">{o.payment_method ? PAYMENT_LABEL[o.payment_method] : "—"}</td>
+                      <td className="px-4 py-3">
+                        {o.channel === "manual" ? "Fora do site" : o.payment_method ? PAYMENT_LABEL[o.payment_method] : "—"}
+                        {o.channel === "manual" && <span className="block text-xs text-muted">venda manual</span>}
+                      </td>
                       <td className="px-4 py-3 font-semibold">{brl(o.total_cents)}</td>
                       <td className="px-4 py-3">
                         <Chip tone={st.tone}>{st.label}</Chip>

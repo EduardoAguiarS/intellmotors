@@ -1,0 +1,224 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { brl, centsToInput } from "@/lib/format";
+import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls, type Tone } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { CouponScopeFields } from "@/components/admin/coupon-scope";
+import { saveCoupon, toggleCoupon } from "./actions";
+
+export const metadata = { title: "Cupons" };
+
+type Coupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  kind: "percent" | "fixed";
+  value: number;
+  scope: "all" | "category" | "product";
+  category_id: string | null;
+  product_id: string | null;
+  min_subtotal_cents: number | null;
+  max_uses: number | null;
+  max_uses_per_user: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  active: boolean | null;
+  category: { name: string } | null;
+  product: { name: string } | null;
+};
+
+const PAID = ["paid", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
+const isoDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : "");
+const brDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const discountLabel = (c: Pick<Coupon, "kind" | "value">) => (c.kind === "percent" ? `${c.value}%` : brl(c.value));
+
+export default async function CuponsPage({ searchParams }: { searchParams: Promise<{ editar?: string; ok?: string; erro?: string }> }) {
+  const staff = await requirePermission("coupons", "read");
+  const canWrite = can(staff, "coupons", "write");
+  const { editar, ok, erro } = await searchParams;
+  const supabase = await createClient();
+
+  const [{ data }, { data: categories }, { data: products }, { data: redemptions }] = await Promise.all([
+    supabase
+      .from("coupons")
+      .select("id, code, description, kind, value, scope, category_id, product_id, min_subtotal_cents, max_uses, max_uses_per_user, starts_at, ends_at, active, category:categories(name), product:products(name)")
+      .order("created_at", { ascending: false }),
+    supabase.from("categories").select("id, name").order("sort_order"),
+    supabase.from("products").select("id, name").order("name"),
+    createServiceClient().from("coupon_redemptions").select("coupon_id, order:orders(status)"),
+  ]);
+  const coupons = (data ?? []) as unknown as Coupon[];
+  const editing = coupons.find((c) => c.id === editar) ?? null;
+
+  const uses = new Map<string, { paid: number; pending: number }>();
+  ((redemptions ?? []) as unknown as { coupon_id: string; order: { status: string } | null }[]).forEach((r) => {
+    const u = uses.get(r.coupon_id) ?? { paid: 0, pending: 0 };
+    if (r.order && PAID.includes(r.order.status)) u.paid++;
+    else if (r.order?.status === "awaiting_payment") u.pending++;
+    uses.set(r.coupon_id, u);
+  });
+
+  function status(c: Coupon): { label: string; tone: Tone } {
+    const u = uses.get(c.id) ?? { paid: 0, pending: 0 };
+    if (!c.active) return { label: "Inativo", tone: "neutral" };
+    if (c.ends_at && new Date(c.ends_at) < new Date()) return { label: "Expirado", tone: "bad" };
+    if (c.starts_at && new Date(c.starts_at) > new Date()) return { label: "Agendado", tone: "info" };
+    if (c.max_uses && u.paid + u.pending >= c.max_uses) return { label: "Esgotado", tone: "bad" };
+    return { label: "Ativo", tone: "ok" };
+  }
+
+  const scopeLabel = (c: Coupon) =>
+    c.scope === "category" ? `Categoria: ${c.category?.name ?? "?"}` : c.scope === "product" ? `Produto: ${c.product?.name ?? "?"}` : "Todos os produtos";
+
+  return (
+    <>
+      <PageHeader
+        title="Cupons"
+        desc="Usos contados em pedidos pagos. Pedido expirado ou cancelado devolve o uso."
+        actions={canWrite && editing && <Link href="/admin/cupons" className={btn("primary", "sm")}>+ Novo cupom</Link>}
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_440px]">
+        <Card>
+          {coupons.length === 0 ? (
+            <div className="px-6 py-14 text-center text-muted">
+              <div className="text-4xl">🏷️</div>
+              <p className="mt-3 font-semibold text-ink">Nenhum cupom ainda. Crie o primeiro ao lado.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+                    <th className="px-4 py-3 font-semibold">Código</th>
+                    <th className="px-4 py-3 font-semibold">Desconto</th>
+                    <th className="px-4 py-3 font-semibold">Usos</th>
+                    <th className="px-4 py-3 font-semibold">Validade</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {coupons.map((c) => {
+                    const u = uses.get(c.id) ?? { paid: 0, pending: 0 };
+                    const st = status(c);
+                    const pct = c.max_uses ? Math.min(100, ((u.paid + u.pending) / c.max_uses) * 100) : 0;
+                    return (
+                      <tr key={c.id} className={`border-t border-line-2 align-middle ${c.id === editar ? "bg-brand-50" : ""}`}>
+                        <td className="px-4 py-3">
+                          <b className="font-mono">{c.code}</b>
+                          {c.description && <span className="block text-xs text-muted">{c.description}</span>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <b>{discountLabel(c)}</b>
+                          <span className="block text-xs text-muted">{scopeLabel(c)}</span>
+                          {!!c.min_subtotal_cents && <span className="block text-xs text-muted">mín. {brl(c.min_subtotal_cents)}</span>}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {u.paid}
+                          {c.max_uses ? ` / ${c.max_uses}` : " / ∞"}
+                          {u.pending > 0 && <span className="block text-xs text-amber">+{u.pending} aguardando</span>}
+                          {c.max_uses && (
+                            <span className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-line-2">
+                              <i className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted">
+                          {c.ends_at ? `até ${brDate(c.ends_at)}` : "sem fim"}
+                          {c.max_uses_per_user && <span className="block">{c.max_uses_per_user}x por cliente</span>}
+                        </td>
+                        <td className="px-4 py-3"><Chip tone={st.tone}>{st.label}</Chip></td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            {canWrite && (
+                              <form action={toggleCoupon.bind(null, c.id, !c.active)}>
+                                <SubmitButton pendingText="…" className={btn("ghost", "sm")}>{c.active ? "Desativar" : "Ativar"}</SubmitButton>
+                              </form>
+                            )}
+                            <Link href={`/admin/cupons?editar=${c.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6 xl:sticky xl:top-6">
+          <form action={saveCoupon.bind(null, editing?.id ?? null)} key={editing?.id ?? "novo"}>
+            <fieldset disabled={!canWrite}>
+              <Section first title={editing ? `Editar ${editing.code}` : "Novo cupom"}>
+                <Field label="Código" required hint="Só letras e números. O cliente digita exatamente isso.">
+                  <input name="code" required defaultValue={editing?.code} placeholder="NATAL15" className={`${inputCls} font-mono uppercase`} />
+                </Field>
+                <Field label="Descrição interna" hint="Só a equipe vê. Ex.: campanha Dia das Crianças.">
+                  <input name="description" defaultValue={editing?.description ?? ""} className={inputCls} />
+                </Field>
+                <div className="grid gap-x-4 sm:grid-cols-2">
+                  <Field label="Tipo" required>
+                    <select name="kind" defaultValue={editing?.kind ?? "percent"} className={inputCls}>
+                      <option value="percent">Porcentagem (%)</option>
+                      <option value="fixed">Valor fixo (R$)</option>
+                    </select>
+                  </Field>
+                  <Field label="Valor" required hint="15 = 15% · ou R$ no valor fixo (200,00).">
+                    <input
+                      name="value"
+                      required
+                      inputMode="decimal"
+                      defaultValue={editing ? (editing.kind === "percent" ? String(editing.value) : centsToInput(editing.value)) : ""}
+                      placeholder="15"
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+
+                <CouponScopeFields
+                  defaultScope={editing?.scope ?? "all"}
+                  defaultCategory={editing?.category_id ?? ""}
+                  defaultProduct={editing?.product_id ?? ""}
+                  categories={categories ?? []}
+                  products={products ?? []}
+                />
+
+                <div className="grid gap-x-4 sm:grid-cols-2">
+                  <Field label="Pedido mínimo (R$)">
+                    <input name="min_subtotal" inputMode="decimal" defaultValue={editing?.min_subtotal_cents ? centsToInput(editing.min_subtotal_cents) : ""} placeholder="0,00" className={inputCls} />
+                  </Field>
+                  <Field label="Limite total de usos" hint="Vazio = ilimitado.">
+                    <input name="max_uses" inputMode="numeric" defaultValue={editing?.max_uses ?? ""} placeholder="ilimitado" className={inputCls} />
+                  </Field>
+                  <Field label="Usos por cliente" hint="Vazio = ilimitado.">
+                    <input name="max_uses_per_user" inputMode="numeric" defaultValue={editing ? editing.max_uses_per_user ?? "" : "1"} className={inputCls} />
+                  </Field>
+                  <div />
+                  <Field label="Válido a partir de">
+                    <input type="date" name="starts_at" defaultValue={isoDate(editing?.starts_at ?? null)} className={inputCls} />
+                  </Field>
+                  <Field label="Válido até" hint="Inclui o dia todo. Vazio = sem fim.">
+                    <input type="date" name="ends_at" defaultValue={isoDate(editing?.ends_at ?? null)} className={inputCls} />
+                  </Field>
+                </div>
+                <div className="mt-5">
+                  <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativo" />
+                </div>
+              </Section>
+              {canWrite && (
+                <div className="mt-6 flex gap-2">
+                  <SubmitButton className={btn("primary")}>{editing ? "Salvar cupom" : "Criar cupom"}</SubmitButton>
+                  {editing && <Link href="/admin/cupons" className={btn("ghost")}>Cancelar</Link>}
+                </div>
+              )}
+            </fieldset>
+          </form>
+        </Card>
+      </div>
+    </>
+  );
+}
