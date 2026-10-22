@@ -21,12 +21,14 @@ type Area = {
   active: boolean | null;
 };
 
-type Props = { searchParams: Promise<{ editar?: string; testar?: string; ok?: string; erro?: string }> };
+type Props = { searchParams: Promise<{ editar?: string; testar?: string; ok?: string; erro?: string; novo_cep?: string; nome?: string }> };
 
 export default async function AreasPage({ searchParams }: Props) {
   const staff = await requirePermission("areas", "read");
   const canWrite = can(staff, "areas", "write");
-  const { editar, testar, ok, erro } = await searchParams;
+  const { editar, testar, ok, erro, novo_cep, nome } = await searchParams;
+  // vindo de "Liberação de vendas → + Incluir CEP nas áreas"
+  const prefillCep = novo_cep && digits(novo_cep).length === 8 ? formatCep(novo_cep) : "";
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -101,14 +103,14 @@ export default async function AreasPage({ searchParams }: Props) {
               <fieldset disabled={!canWrite}>
                 <Section first title={editing ? `Editar: ${editing.name}` : "Nova área"}>
                   <Field label="Nome da região" required hint="O cliente vê: “Entregamos em Álvares Machado”.">
-                    <input name="name" required defaultValue={editing?.name} placeholder="Ex.: Álvares Machado" className={inputCls} />
+                    <input name="name" required defaultValue={editing?.name ?? nome ?? ""} placeholder="Ex.: Álvares Machado" className={inputCls} />
                   </Field>
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <Field label="CEP inicial" required>
-                      <input name="cep_start" required defaultValue={editing ? formatCep(editing.cep_start) : ""} placeholder="19160-000" className={inputCls} />
+                      <input name="cep_start" required defaultValue={editing ? formatCep(editing.cep_start) : prefillCep} placeholder="19160-000" className={inputCls} />
                     </Field>
                     <Field label="CEP final" hint="CEP único: repita o inicial ou deixe em branco.">
-                      <input name="cep_end" defaultValue={editing ? formatCep(editing.cep_end) : ""} placeholder="19169-999" className={inputCls} />
+                      <input name="cep_end" defaultValue={editing ? formatCep(editing.cep_end) : prefillCep} placeholder="19169-999" className={inputCls} />
                     </Field>
                     <Field label="Taxa de entrega (R$)" hint="0 = grátis.">
                       <input name="fee" inputMode="decimal" defaultValue={editing ? centsToInput(editing.delivery_fee_cents) : ""} placeholder="0,00" className={inputCls} />

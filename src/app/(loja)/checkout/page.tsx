@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { getCart } from "@/lib/cart";
+import { getCart, restoreCartFromRelease } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { STORE } from "@/lib/store";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -16,6 +16,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const user = await getUser();
   if (!user) redirect("/entrar?next=/checkout");
   const { liberacao } = await searchParams;
+
+  // link de liberação com carrinho vazio: restaura os itens combinados e recarrega
+  if (liberacao && (await restoreCartFromRelease(user.id, liberacao))) redirect(`/checkout?liberacao=${encodeURIComponent(liberacao)}`);
 
   const [cart, settings] = await Promise.all([getCart(), getSettings()]);
   if (!cart.lines.length || cart.lines.some((l) => l.problem)) redirect("/carrinho");

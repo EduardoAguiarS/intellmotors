@@ -1,0 +1,162 @@
+import Link from "next/link";
+import { requirePermission } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { brl } from "@/lib/format";
+import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
+import { maskPhone } from "@/lib/validators";
+import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
+
+export const metadata = { title: "Pedidos" };
+
+const TABS = [
+  { id: "todos", label: "Todos", statuses: null },
+  { id: "aguardando", label: "Aguardando", statuses: ["awaiting_payment"] },
+  { id: "pagos", label: "Pagos", statuses: ["paid"] },
+  { id: "separacao", label: "Em separação", statuses: ["preparing"] },
+  { id: "entrega", label: "Entrega / retirada", statuses: ["out_for_delivery", "ready_for_pickup"] },
+  { id: "entregues", label: "Entregues", statuses: ["delivered"] },
+  { id: "cancelados", label: "Cancelados", statuses: ["cancelled", "expired"] },
+] as const;
+
+type Row = {
+  id: string;
+  number: number;
+  status: string;
+  delivery: "delivery" | "pickup";
+  payment_method: PaymentMethod | null;
+  total_cents: number;
+  delivery_fee_cents: number;
+  reserved_until: string | null;
+  created_at: string;
+  release_token_id: string | null;
+  customer: { name?: string; whatsapp?: string };
+  address: { city?: string; district?: string };
+  area: { name: string } | null;
+  items: { product_name: string; variant_name: string; quantity: number }[];
+};
+
+const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("pt-BR", opts);
+
+export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string }> }) {
+  await requirePermission("orders", "read");
+  const { aba = "todos", q = "" } = await searchParams;
+  const tab = TABS.find((t) => t.id === aba) ?? TABS[0];
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("orders")
+    .select(
+      "id, number, status, delivery, payment_method, total_cents, delivery_fee_cents, reserved_until, created_at, release_token_id, customer, address, area:service_areas(name), items:order_items(product_name, variant_name, quantity)"
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (tab.statuses) query = query.in("status", [...tab.statuses]);
+  const term = q.trim().replace(/^#/, "");
+  if (/^\d+$/.test(term)) query = query.eq("number", Number(term));
+  else if (term) query = query.ilike("customer->>name", `%${term.replace(/[%,()]/g, " ")}%`);
+
+  const [{ data }, { data: statuses }] = await Promise.all([
+    query,
+    supabase.from("orders").select("status").limit(2000),
+  ]);
+  const orders = (data ?? []) as unknown as Row[];
+  const count = (st: readonly string[] | null) => (statuses ?? []).filter((s) => !st || st.includes(s.status)).length;
+
+  return (
+    <>
+      <PageHeader title="Pedidos" desc="Acompanhe pagamentos, separe e marque entregas." />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-white p-1">
+          {TABS.map((t) => {
+            const n = count(t.statuses);
+            return (
+              <Link
+                key={t.id}
+                href={`/admin/pedidos?aba=${t.id}`}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-[13.5px] font-medium ${t.id === tab.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+              >
+                {t.label}
+                {t.statuses && n > 0 && <span className="ml-1 opacity-70">({n})</span>}
+              </Link>
+            );
+          })}
+        </div>
+        <form className="flex gap-2">
+          <input type="hidden" name="aba" value={tab.id} />
+          <input name="q" defaultValue={q} placeholder="Nº do pedido ou nome" className={`${inputCls} w-56`} />
+          <button className={btn("dark", "sm")}>Buscar</button>
+        </form>
+      </div>
+
+      <Card>
+        {orders.length === 0 ? (
+          <div className="px-6 py-16 text-center text-muted">
+            <div className="text-4xl">📦</div>
+            <p className="mt-3 font-semibold text-ink">Nenhum pedido aqui.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-3 font-semibold">#</th>
+                  <th className="px-4 py-3 font-semibold">Cliente</th>
+                  <th className="px-4 py-3 font-semibold">Itens</th>
+                  <th className="px-4 py-3 font-semibold">Entrega</th>
+                  <th className="px-4 py-3 font-semibold">Pagamento</th>
+                  <th className="px-4 py-3 font-semibold">Total</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => {
+                  const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
+                  const items = o.items.map((i) => `${i.quantity > 1 ? `${i.quantity}x ` : ""}${i.product_name}`).join(", ");
+                  const urgent = o.status === "awaiting_payment" && o.payment_method === "seller_direct";
+                  return (
+                    <tr key={o.id} className={`border-t border-line-2 align-middle ${urgent ? "bg-amber/5" : ""}`}>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/pedidos/${o.id}`} className="font-bold hover:text-brand-700">{o.number}</Link>
+                        <span className="block text-xs text-muted">{fmt(o.created_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {o.customer?.name ?? "—"}
+                        {o.customer?.whatsapp && <span className="block text-xs text-muted">{maskPhone(o.customer.whatsapp)}</span>}
+                      </td>
+                      <td className="max-w-[220px] px-4 py-3"><span className="line-clamp-2">{items}</span></td>
+                      <td className="px-4 py-3">
+                        {o.delivery === "pickup" ? "Retirada" : o.area?.name ?? o.address?.city ?? "—"}
+                        <span className="block text-xs text-muted">
+                          {o.delivery === "pickup" ? "na loja" : o.delivery_fee_cents ? brl(o.delivery_fee_cents) : "grátis"}
+                          {o.release_token_id && " · liberada"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">{o.payment_method ? PAYMENT_LABEL[o.payment_method] : "—"}</td>
+                      <td className="px-4 py-3 font-semibold">{brl(o.total_cents)}</td>
+                      <td className="px-4 py-3">
+                        <Chip tone={st.tone}>{st.label}</Chip>
+                        {o.status === "awaiting_payment" && o.reserved_until && (
+                          <span className="mt-0.5 block text-xs text-muted">expira {fmt(o.reserved_until, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link href={`/admin/pedidos/${o.id}`} className={btn(urgent ? "primary" : "default", "sm")}>
+                          {urgent ? "Confirmar" : "Abrir"}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <p className="mt-3 flex gap-1.5 text-xs text-muted">
+        <span>💡</span>Linhas em amarelo: “combinar com o vendedor” esperando você confirmar o pagamento.
+      </p>
+    </>
+  );
+}

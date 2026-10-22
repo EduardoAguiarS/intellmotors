@@ -14,6 +14,13 @@ export function waLink(text?: string) {
   return `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
+/** WhatsApp para o número do CLIENTE (usado pelo painel). Aceita com ou sem 55, com ou sem máscara. */
+export function waTo(phone: string | null | undefined, text?: string) {
+  let d = (phone ?? "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
 export function siteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }

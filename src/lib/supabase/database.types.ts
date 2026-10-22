@@ -1180,6 +1180,10 @@ export type Database = {
       }
     }
     Functions: {
+      cancel_order: {
+        Args: { p_actor: string; p_order: string; p_reason?: string }
+        Returns: string
+      }
       checkout_calc: {
         Args: {
           p_cep: string
@@ -1272,6 +1276,15 @@ export type Database = {
           p_status: Database["public"]["Enums"]["order_status"]
         }
         Returns: undefined
+      }
+      release_sale: {
+        Args: {
+          p_actor: string
+          p_fee_cents: number
+          p_note: string
+          p_request: string
+        }
+        Returns: string
       }
     }
     Enums: {

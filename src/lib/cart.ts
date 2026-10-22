@@ -161,6 +161,42 @@ export const getCart = cache(async () => {
 });
 
 /**
+ * Link de liberação aberto com o carrinho vazio (outro aparelho, carrinho limpo…):
+ * restaura os itens que estavam na solicitação. Só para o dono da solicitação e link válido.
+ * Retorna true se restaurou (a página deve recarregar).
+ */
+export async function restoreCartFromRelease(userId: string, token: string) {
+  const db = createServiceClient();
+  const { data } = await db
+    .from("sale_release_tokens")
+    .select("used_at, expires_at, request:sale_release_requests!inner(user_id, status, items)")
+    .eq("token", token)
+    .maybeSingle();
+  const t = data as unknown as {
+    used_at: string | null;
+    expires_at: string;
+    request: { user_id: string; status: string; items: { variant_id: string; quantity: number }[] };
+  } | null;
+  if (!t || t.used_at || new Date(t.expires_at) <= new Date() || t.request.user_id !== userId || t.request.status !== "released") return false;
+
+  let cartId = await findCart(db, userId, null);
+  if (cartId) {
+    const { count } = await db.from("cart_items").select("*", { count: "exact", head: true }).eq("cart_id", cartId);
+    if (count) return false; // já tem itens: respeita o carrinho atual
+  } else {
+    const { data: c } = await db.from("carts").insert({ user_id: userId }).select("id").single();
+    cartId = c?.id ?? null;
+  }
+  if (!cartId || !t.request.items?.length) return false;
+
+  await db.from("cart_items").upsert(
+    t.request.items.map((i) => ({ cart_id: cartId!, variant_id: i.variant_id, quantity: i.quantity })),
+    { onConflict: "cart_id,variant_id" }
+  );
+  return true;
+}
+
+/**
  * Ao logar: junta o carrinho anônimo (cookie) no carrinho da conta.
  * Para o mesmo item fica a maior quantidade (não soma, para não dobrar sem querer).
  */

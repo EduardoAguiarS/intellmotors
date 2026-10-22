@@ -88,7 +88,20 @@ export function CheckoutForm({
     if (cepDigits.length !== 8 || cepDigits === lastCep.current) return;
     lastCep.current = cepDigits;
     lookupCepAction(cepDigits).then((info) => {
-      if (info) setF((s) => ({ ...s, street: info.street || s.street, district: info.district || s.district, city: info.city, state: info.state }));
+      // CEP novo: o endereço antigo não vale mais. Se o ViaCEP não conhece o CEP, limpa para o cliente digitar
+      // (evita finalizar com rua de uma cidade e CEP de outra).
+      setF((s) => {
+        const sameStreet = !!info?.street && info.street === s.street; // só corrigiu um dígito do CEP
+        return {
+          ...s,
+          street: info?.street ?? "",
+          district: info?.district ?? "",
+          city: info?.city ?? "",
+          state: info?.state ?? "",
+          number: sameStreet ? s.number : "",
+          complement: sameStreet ? s.complement : "",
+        };
+      });
     });
   }, [cepDigits]);
 

@@ -1,0 +1,294 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { brl } from "@/lib/format";
+import { formatCep } from "@/lib/cep";
+import { maskCpf, maskPhone } from "@/lib/validators";
+import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod } from "@/lib/orders";
+import { STORE, waTo } from "@/lib/store";
+import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { advanceStatus, cancelOrder, confirmManualPayment } from "../actions";
+
+type Order = {
+  id: string;
+  number: number;
+  status: string;
+  delivery: "delivery" | "pickup";
+  payment_method: PaymentMethod | null;
+  address: { cep?: string; street?: string; number?: string; complement?: string | null; district?: string | null; city?: string; state?: string };
+  customer: { name?: string; cpf?: string; whatsapp?: string; email?: string };
+  subtotal_cents: number;
+  discount_cents: number;
+  pix_discount_cents: number;
+  delivery_fee_cents: number;
+  total_cents: number;
+  reserved_until: string | null;
+  paid_at: string | null;
+  created_at: string;
+  note: string | null;
+  release_token_id: string | null;
+  area: { name: string } | null;
+  coupon: { code: string } | null;
+  items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
+  payments: { id: string; method: PaymentMethod; status: string; amount_cents: number; installments: number | null; provider_payment_id: string | null; created_at: string }[];
+};
+
+const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const PAY_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "neutral" }> = {
+  pending: { label: "pendente", tone: "warn" },
+  approved: { label: "aprovado", tone: "ok" },
+  rejected: { label: "recusado", tone: "bad" },
+  cancelled: { label: "cancelado", tone: "neutral" },
+  refunded: { label: "estornado", tone: "neutral" },
+};
+
+export default async function PedidoAdminPage({
+  params, searchParams,
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erro?: string }> }) {
+  const staff = await requirePermission("orders", "read");
+  const canWrite = can(staff, "orders", "write");
+  const { id } = await params;
+  const { ok, erro } = await searchParams;
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      "id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.error("admin/pedido", error); // erro de consulta ≠ pedido inexistente
+  if (!data) notFound();
+  const o = data as unknown as Order;
+
+  // histórico (audit_log só é legível pelo superadmin via RLS; o servidor lê para quem tem acesso a pedidos)
+  const { data: history } = await createServiceClient()
+    .from("audit_log")
+    .select("id, action, data, created_at, actor")
+    .eq("entity", "orders")
+    .eq("entity_id", o.id)
+    .order("created_at", { ascending: true });
+
+  const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
+  const step = nextStep(o.status, o.delivery);
+  const awaiting = o.status === "awaiting_payment";
+  const cancellable = ["awaiting_payment", "paid", "preparing", "ready_for_pickup", "out_for_delivery"].includes(o.status);
+  const first = o.customer?.name?.split(" ")[0] ?? "";
+
+  const waMsg: Record<string, string> = {
+    awaiting_payment:
+      o.payment_method === "seller_direct"
+        ? `Olá ${first}! Aqui é da ${STORE.name}. Recebemos seu pedido #${o.number} (${brl(o.total_cents)}). Como prefere pagar: maquininha, transferência ou financiamento?`
+        : `Olá ${first}! Aqui é da ${STORE.name}. Vi que o pedido #${o.number} ainda está aguardando pagamento. Posso ajudar em algo?`,
+    paid: `Olá ${first}! Recebemos o pagamento do pedido #${o.number}. Já vamos separar seus itens. 🙌`,
+    preparing: `Olá ${first}! Seu pedido #${o.number} está sendo separado.`,
+    out_for_delivery: `Olá ${first}! Seu pedido #${o.number} saiu para entrega. 🚚`,
+    ready_for_pickup: `Olá ${first}! Seu pedido #${o.number} está pronto para retirada em ${STORE.address}. Horário: ${STORE.hours}.`,
+    delivered: `Olá ${first}! Obrigado pela compra na ${STORE.name}. Qualquer coisa, é só chamar por aqui. ⚡`,
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={<>Pedido #{o.number}</>}
+        desc={<>Criado em {fmt(o.created_at)}{o.paid_at && <> · pago em {fmt(o.paid_at)}</>}</>}
+        actions={
+          <>
+            <Chip tone={st.tone}>{st.label}</Chip>
+            <Link href="/admin/pedidos" className={btn("default", "sm")}>← Pedidos</Link>
+          </>
+        }
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-5">
+          {/* ação principal */}
+          {canWrite && (awaiting || step) && (
+            <Card className="border-brand-100 p-6">
+              {awaiting && o.payment_method === "seller_direct" && (
+                <form action={confirmManualPayment.bind(null, o.id)}>
+                  <Section first title="Confirmar pagamento" desc="O cliente escolheu “combinar com o vendedor”. Confirme quando receber; o estoque reservado vira baixa.">
+                    <Field label="Como pagou? (opcional)" hint="Fica registrado no pedido. Ex.: maquininha 10x, Pix na conta, financiamento.">
+                      <input name="note" placeholder="Ex.: maquininha 10x" className={inputCls} />
+                    </Field>
+                    <SubmitButton confirm={`Confirmar o pagamento de ${brl(o.total_cents)}?`} className={`${btn("primary")} mt-4`}>
+                      ✔ Confirmar pagamento
+                    </SubmitButton>
+                  </Section>
+                </form>
+              )}
+              {awaiting && o.payment_method !== "seller_direct" && (
+                <Section first title="Aguardando o Mercado Pago" desc="Pix e cartão são confirmados automaticamente quando o pagamento cai. Não precisa fazer nada.">
+                  {o.reserved_until && <p className="mt-2 text-sm text-muted">Reserva até {fmt(o.reserved_until)}; depois disso o estoque volta sozinho.</p>}
+                </Section>
+              )}
+              {step && (
+                <form action={advanceStatus.bind(null, o.id, step.to)}>
+                  <Section first title="Próximo passo" desc="Avise o cliente pelo WhatsApp depois de mudar o status.">
+                    <SubmitButton className={`${btn("primary")} mt-4`}>{step.label} →</SubmitButton>
+                  </Section>
+                </form>
+              )}
+            </Card>
+          )}
+
+          {/* itens */}
+          <Card className="p-6">
+            <Section first title="Itens">
+              <table className="mt-3 w-full text-sm">
+                <tbody>
+                  {o.items.map((i) => (
+                    <tr key={i.id} className="border-b border-line-2 last:border-0">
+                      <td className="py-2.5">
+                        <b>{i.quantity}x {i.product_name}</b>
+                        {i.variant_name !== "Padrão" && <span className="text-muted"> · {i.variant_name}</span>}
+                      </td>
+                      <td className="py-2.5 text-right text-muted">{brl(i.unit_price_cents)} un.</td>
+                      <td className="py-2.5 text-right font-medium">{brl(i.unit_price_cents * i.quantity)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <table className="mt-4 ml-auto w-full max-w-xs text-sm">
+                <tbody>
+                  <tr><td className="py-1 text-muted">Produtos</td><td className="py-1 text-right">{brl(o.subtotal_cents)}</td></tr>
+                  {o.discount_cents > 0 && <tr><td className="py-1 text-muted">Cupom {o.coupon?.code}</td><td className="py-1 text-right text-green">− {brl(o.discount_cents)}</td></tr>}
+                  {o.pix_discount_cents > 0 && <tr><td className="py-1 text-muted">Desconto Pix</td><td className="py-1 text-right text-green">− {brl(o.pix_discount_cents)}</td></tr>}
+                  <tr><td className="py-1 text-muted">Entrega</td><td className="py-1 text-right">{o.delivery_fee_cents ? brl(o.delivery_fee_cents) : "grátis"}</td></tr>
+                  <tr className="border-t border-line-2"><td className="pt-2 font-bold">Total</td><td className="pt-2 text-right font-bold">{brl(o.total_cents)}</td></tr>
+                </tbody>
+              </table>
+            </Section>
+          </Card>
+
+          {/* pagamentos */}
+          <Card className="p-6">
+            <Section first title="Pagamento" desc={o.payment_method ? PAYMENT_LABEL[o.payment_method] : undefined}>
+              <div className="mt-3 space-y-2">
+                {o.payments.map((p) => {
+                  const ps = PAY_STATUS[p.status] ?? { label: p.status, tone: "neutral" as const };
+                  return (
+                    <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg px-3.5 py-2.5 text-sm">
+                      <span>
+                        {PAYMENT_LABEL[p.method]} · {brl(p.amount_cents)}
+                        {p.installments && p.installments > 1 && ` em ${p.installments}x`}
+                        <span className="block text-xs text-muted">
+                          {fmt(p.created_at)}
+                          {p.provider_payment_id && ` · Mercado Pago ${p.provider_payment_id}`}
+                        </span>
+                      </span>
+                      <Chip tone={ps.tone}>{ps.label}</Chip>
+                    </div>
+                  );
+                })}
+              </div>
+              {o.note && <p className="mt-3 whitespace-pre-line rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink-2">📝 {o.note}</p>}
+            </Section>
+          </Card>
+
+          {/* histórico */}
+          <Card className="p-6">
+            <Section first title="Histórico">
+              <ol className="mt-3 space-y-2 border-l-2 border-line-2 pl-4 text-sm">
+                <li><span className="text-muted">{fmt(o.created_at)}</span> · Pedido criado pelo cliente</li>
+                {(history ?? []).map((h) => {
+                  const d = (h.data ?? {}) as { to?: string; note?: string; reason?: string; refund_needed?: boolean };
+                  return (
+                    <li key={h.id}>
+                      <span className="text-muted">{fmt(h.created_at as string)}</span> · {AUDIT_LABEL[h.action] ?? h.action}
+                      {d.to && <> → <b>{ORDER_STATUS[d.to]?.label ?? d.to}</b></>}
+                      {d.note && <> ({d.note})</>}
+                      {d.reason && <> · motivo: {d.reason}</>}
+                      {d.refund_needed && <span className="font-semibold text-red"> · estornar no Mercado Pago</span>}
+                    </li>
+                  );
+                })}
+                {o.paid_at && !(history ?? []).some((h) => h.action === "order.manual_payment") && (
+                  <li><span className="text-muted">{fmt(o.paid_at)}</span> · Pagamento aprovado pelo Mercado Pago</li>
+                )}
+              </ol>
+            </Section>
+          </Card>
+        </div>
+
+        {/* lateral: cliente, entrega, cancelar */}
+        <div className="space-y-5 xl:sticky xl:top-6">
+          <Card className="p-6">
+            <Section first title="Cliente">
+              <dl className="mt-3 space-y-1 text-sm">
+                <dt className="font-semibold">{o.customer?.name}</dt>
+                {o.customer?.whatsapp && <dd>{maskPhone(o.customer.whatsapp)}</dd>}
+                {o.customer?.email && <dd className="text-muted">{o.customer.email}</dd>}
+                {o.customer?.cpf && <dd className="text-muted">CPF {maskCpf(o.customer.cpf)}</dd>}
+              </dl>
+              {o.customer?.whatsapp && (
+                <a
+                  href={waTo(o.customer.whatsapp, waMsg[o.status])}
+                  target="_blank"
+                  rel="noopener"
+                  className="mt-4 flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-2.5 text-sm font-semibold text-white"
+                >
+                  💬 Mensagem: {st.label.toLowerCase()}
+                </a>
+              )}
+            </Section>
+          </Card>
+
+          <Card className="p-6">
+            <Section first title={o.delivery === "pickup" ? "Retirada na loja" : "Entrega"}>
+              {o.delivery === "pickup" ? (
+                <p className="mt-2 text-sm text-ink-2">O cliente vai buscar em {STORE.address}.</p>
+              ) : (
+                <p className="mt-2 text-sm text-ink-2">
+                  {o.address.street}, {o.address.number}
+                  {o.address.complement && ` — ${o.address.complement}`}
+                  <br />
+                  {o.address.district && `${o.address.district} · `}
+                  {o.address.city}/{o.address.state}
+                  <br />
+                  CEP {formatCep(o.address.cep ?? "")}
+                  <span className="mt-2 block text-xs text-muted">
+                    {o.release_token_id ? "Venda liberada fora da área" : `Área: ${o.area?.name ?? "—"}`}
+                  </span>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address.street}, ${o.address.number}, ${o.address.city} ${o.address.state}`)}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="mt-2 inline-block text-[13px] font-semibold text-brand-700"
+                  >
+                    Abrir no mapa ↗
+                  </a>
+                </p>
+              )}
+            </Section>
+          </Card>
+
+          {canWrite && cancellable && (
+            <Card className="p-6">
+              <details>
+                <summary className="text-sm font-semibold text-red">Cancelar pedido</summary>
+                <form action={cancelOrder.bind(null, o.id)} className="mt-3">
+                  <p className="text-[13px] text-muted">
+                    {awaiting
+                      ? "A reserva de estoque é liberada na hora."
+                      : `Os itens voltam ao estoque.${o.payment_method !== "seller_direct" ? " O estorno no Mercado Pago é feito por você no painel deles." : ""}`}
+                  </p>
+                  <Field label="Motivo (opcional)">
+                    <input name="reason" placeholder="Ex.: cliente desistiu" className={inputCls} />
+                  </Field>
+                  <SubmitButton confirm={`Cancelar o pedido #${o.number}?`} className={`${btn("danger", "sm")} mt-4`}>
+                    Cancelar pedido
+                  </SubmitButton>
+                </form>
+              </details>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

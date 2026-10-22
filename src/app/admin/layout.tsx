@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { NavLink } from "@/components/admin/nav-link";
 
 type Item = { href: string; label: string; icon: string; module: string | null } | { group: string };
@@ -28,6 +29,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Logado mas sem cargo: não é operador. Não revela que /admin existe.
   if (!staff) redirect("/");
 
+  // contadores do menu (RLS: cada cargo só conta o que pode ver)
+  const supabase = await createClient();
+  const [{ count: pendingReleases }, { count: awaitingSeller }] = await Promise.all([
+    supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
+    supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "awaiting_payment")
+      .eq("payment_method", "seller_direct"),
+  ]);
+  const badges: Record<string, number> = {
+    "/admin/liberacoes": pendingReleases ?? 0,
+    "/admin/pedidos": awaitingSeller ?? 0,
+  };
+
   const visible = nav.filter((i) => "group" in i || !i.module || can(staff, i.module, "read"));
   const links = visible.filter((i): i is Extract<Item, { href: string }> => "href" in i);
 
@@ -48,6 +64,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <NavLink key={item.href} href={item.href}>
               <span aria-hidden>{item.icon}</span>
               {item.label}
+              {badges[item.href] > 0 && (
+                <span className="ml-auto rounded-full bg-red px-[7px] py-px text-[11px] font-bold text-white">{badges[item.href]}</span>
+              )}
             </NavLink>
           )
         )}
