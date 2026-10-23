@@ -48,6 +48,12 @@
 
 body {
   @apply bg-bg text-ink antialiased;
+  /*
+   * Rede de segurança: nada pode alargar a página para o lado no celular. Se algo passar da tela,
+   * o celular "afasta o zoom" e a página fica balançando de lado, inclusive depois de voltar para a home.
+   * clip (e não hidden) para não quebrar o cabeçalho fixo (sticky).
+   */
+  overflow-x: clip;
 }
 
 /* Tailwind v4 tirou o cursor de mãozinha dos botões. Devolve para tudo que é clicável. */

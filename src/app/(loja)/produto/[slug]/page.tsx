@@ -112,12 +112,13 @@ export default async function ProdutoPage({ params }: Params) {
         Ordem no celular: galeria → compra → detalhes.
         No computador: galeria e detalhes na coluna da esquerda, compra fixa na direita.
       */}
-      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-6">
-        <div className="rounded-[28px] bg-white p-5 sm:p-8 lg:col-start-1 lg:row-start-1">
+      {/* grid-cols-1 (= minmax(0,1fr)) e min-w-0: uma palavra/link longo na descrição não alarga a página no celular */}
+      <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6">
+        <div className="min-w-0 rounded-[28px] bg-white p-5 sm:p-8 lg:col-start-1 lg:row-start-1">
           <Gallery images={images} name={p.name} />
         </div>
 
-        <div className="rounded-[28px] bg-white p-6 sm:p-8 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="min-w-0 rounded-[28px] bg-white p-6 sm:p-8 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
             {p.brand && <span className="font-semibold text-brand-700">{p.brand}</span>}
             {p.category && <span className="text-muted">{p.category.name}</span>}
@@ -127,7 +128,7 @@ export default async function ProdutoPage({ params }: Params) {
               </span>
             )}
           </div>
-          <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] sm:text-[36px]">{p.name}</h1>
+          <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] [overflow-wrap:anywhere] sm:text-[36px]">{p.name}</h1>
 
           <div className="mt-4">
             <ProductBuy
@@ -158,11 +159,11 @@ export default async function ProdutoPage({ params }: Params) {
         </div>
 
           {(p.description || specRows.length > 0) && (
-            <div id="detalhes" className="scroll-mt-24 rounded-[28px] bg-white p-6 sm:p-9 lg:col-start-1 lg:row-start-2">
+            <div id="detalhes" className="min-w-0 scroll-mt-24 rounded-[28px] bg-white p-6 sm:p-9 lg:col-start-1 lg:row-start-2">
               {p.description && (
                 <>
                   <h2 className="font-display text-[24px] font-semibold">Sobre o produto</h2>
-                  <p className="mt-3 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-2">{p.description}</p>
+                  <p className="mt-3 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{p.description}</p>
                 </>
               )}
               {specRows.length > 0 && (
@@ -173,7 +174,7 @@ export default async function ProdutoPage({ params }: Params) {
                       {specRows.map((s) => (
                         <tr key={s.key} className="border-b border-line-2 last:border-0">
                           <td className="w-2/5 py-2.5 text-muted">{s.label}</td>
-                          <td className="py-2.5 font-medium">{s.value}</td>
+                          <td className="py-2.5 font-medium [overflow-wrap:anywhere]">{s.value}</td>
                         </tr>
                       ))}
                       <tr>
