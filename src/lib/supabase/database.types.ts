@@ -75,6 +75,7 @@ export type Database = {
           id: string
           image_path: string
           link: string | null
+          mobile_image_path: string | null
           sort_order: number | null
           subtitle: string | null
           title: string | null
@@ -84,6 +85,7 @@ export type Database = {
           id?: string
           image_path: string
           link?: string | null
+          mobile_image_path?: string | null
           sort_order?: number | null
           subtitle?: string | null
           title?: string | null
@@ -93,6 +95,7 @@ export type Database = {
           id?: string
           image_path?: string
           link?: string | null
+          mobile_image_path?: string | null
           sort_order?: number | null
           subtitle?: string | null
           title?: string | null
@@ -1204,9 +1207,39 @@ export type Database = {
         }
         Relationships: []
       }
+      support_messages: {
+        Row: {
+          author: string
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        Insert: {
+          author: string
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          author?: string
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: []
+      }
       support_tickets: {
         Row: {
           admin_note: string | null
+          customer_unread: boolean
+          last_message_at: string | null
+          staff_unread: boolean
           assigned_to: string | null
           resolved_at: string | null
           attachments: string[] | null
@@ -1225,6 +1258,9 @@ export type Database = {
         }
         Insert: {
           admin_note?: string | null
+          customer_unread?: boolean
+          last_message_at?: string | null
+          staff_unread?: boolean
           assigned_to?: string | null
           resolved_at?: string | null
           attachments?: string[] | null
@@ -1243,6 +1279,9 @@ export type Database = {
         }
         Update: {
           admin_note?: string | null
+          customer_unread?: boolean
+          last_message_at?: string | null
+          staff_unread?: boolean
           assigned_to?: string | null
           resolved_at?: string | null
           attachments?: string[] | null

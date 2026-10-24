@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fmtPhone } from "@/lib/customers";
-import { waTo } from "@/lib/store";
+import { siteUrl, waTo } from "@/lib/store";
 import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { assignToMe, saveTicketNote, setTicketStatus } from "../actions";
+import { assignToMe, replyAsStaff, saveTicketNote, setTicketStatus } from "../actions";
 
 export const metadata = { title: "Chamado" };
 
@@ -27,8 +27,11 @@ type Ticket = {
   created_at: string | null;
   updated_at: string | null;
   resolved_at: string | null;
+  staff_unread: boolean;
   order: { id: string; number: number; status: string } | null;
 };
+
+type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; created_at: string };
 
 const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 
@@ -37,12 +40,12 @@ export default async function ChamadoPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; erro?: string }>;
+  searchParams: Promise<{ ok?: string; erro?: string; avisar?: string }>;
 }) {
   const staff = await requirePermission("support", "read");
   const canWrite = can(staff, "support", "write");
   const { id } = await params;
-  const { ok, erro } = await searchParams;
+  const { ok, erro, avisar } = await searchParams;
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -54,12 +57,25 @@ export default async function ChamadoPage({
   const t = data as unknown as Ticket;
 
   const service = createServiceClient();
-  const [{ data: signed }, { data: assignee }] = await Promise.all([
+  const [{ data: signed }, { data: assignee }, { data: msgRows }, { data: staffRows }] = await Promise.all([
     t.attachments?.length ? service.storage.from("support").createSignedUrls(t.attachments, 60 * 60) : Promise.resolve({ data: [] }),
     t.assigned_to
       ? service.from("staff_users").select("display_name").eq("user_id", t.assigned_to).maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase.from("support_messages").select("id, author, author_id, body, created_at").eq("ticket_id", t.id).order("created_at"),
+    service.from("staff_users").select("user_id, display_name"),
   ]);
+  const messages = (msgRows ?? []) as Message[];
+  const staffName = new Map((staffRows ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
+  // a equipe abriu o chamado: a novidade do cliente já foi vista
+  if (t.staff_unread) await service.from("support_tickets").update({ staff_unread: false }).eq("id", t.id);
+
+  // aviso no WhatsApp depois de responder (até existirem os e-mails da loja)
+  const lastStaff = [...messages].reverse().find((m) => m.author === "staff");
+  const ticketUrl = `${siteUrl()}/suporte/${t.id}`;
+  const notifyMsg = t.user_id
+    ? `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Respondemos o seu chamado #${t.number} na Intell Motors. Veja e responda por aqui: ${ticketUrl}`
+    : `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Sobre o seu chamado #${t.number} na Intell Motors: ${lastStaff?.body ?? ""}`;
   const photos = (signed ?? []).map((s) => s.signedUrl).filter(Boolean) as string[];
 
   const ty = TICKET_TYPE[t.type];
@@ -83,6 +99,26 @@ export default async function ChamadoPage({
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
         <div className="space-y-5">
+          {/* aviso no WhatsApp logo depois de responder */}
+          {avisar && t.whatsapp && lastStaff && (
+            <Card className="border-[1.5px] border-[#25D366]/40 p-5">
+              <b className="block">Resposta registrada. Avise o cliente no WhatsApp:</b>
+              <p className="mt-1 text-sm text-muted">
+                {t.user_id
+                  ? "A mensagem leva o link da conversa, onde o cliente lê e responde."
+                  : "Este cliente abriu o chamado sem conta, então não vê a conversa no site: a mensagem leva a resposta inteira."}
+              </p>
+              <a
+                href={waTo(t.whatsapp, notifyMsg)}
+                target="_blank"
+                rel="noopener"
+                className="mt-3 inline-flex rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1DA851]"
+              >
+                Avisar no WhatsApp
+              </a>
+            </Card>
+          )}
+
           <Card className="p-6">
             <Section first title="O que o cliente escreveu">
               <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink [overflow-wrap:anywhere]">{t.description}</p>
@@ -99,6 +135,56 @@ export default async function ChamadoPage({
                 </div>
               </Section>
             )}
+          </Card>
+
+          {/* CONVERSA */}
+          <Card className="p-6">
+            <div id="conversa" className="scroll-mt-6">
+              <Section
+                first
+                title="Conversa com o cliente"
+                desc={t.user_id ? "O cliente vê e responde em Minha conta → Suporte e garantia." : "Cliente sem conta: ele não vê a conversa no site. Use o aviso pelo WhatsApp."}
+              >
+                {messages.length === 0 ? (
+                  <p className="mt-3 text-sm text-muted">Nenhuma resposta ainda.</p>
+                ) : (
+                  <ul className="mt-4 space-y-3">
+                    {messages.map((m) => {
+                      const mine = m.author === "staff";
+                      return (
+                        <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                          <div
+                            className={`max-w-[85%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ${
+                              mine ? "rounded-br-md bg-ink text-white" : "rounded-bl-md bg-bg text-ink"
+                            }`}
+                          >
+                            <span className={`mb-1 block text-[11.5px] font-semibold ${mine ? "text-white/60" : "text-muted"}`}>
+                              {mine ? staffName.get(m.author_id ?? "") ?? "Equipe" : t.name ?? "Cliente"} · {dt(m.created_at)}
+                            </span>
+                            <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Section>
+              {canWrite && (
+                <form action={replyAsStaff.bind(null, t.id)} className="mt-5">
+                  <textarea
+                    name="body"
+                    rows={3}
+                    required
+                    maxLength={4000}
+                    placeholder={`Responder ao ${(t.name ?? "cliente").split(" ")[0]}…`}
+                    className={inputCls}
+                  />
+                  <SubmitButton pendingText="Enviando…" className={`${btn("primary", "sm")} mt-2`}>
+                    Enviar resposta
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
           </Card>
 
           <Card className="p-6">

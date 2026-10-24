@@ -15,6 +15,7 @@ type Banner = {
   title: string | null;
   subtitle: string | null;
   image_path: string;
+  mobile_image_path: string | null;
   link: string | null;
   sort_order: number | null;
   active: boolean | null;
@@ -43,7 +44,7 @@ export default async function HomeAdminPage({
   const supabase = await createClient();
 
   const [{ data: bannerRows }, { data: featuredRows }, { data: productRows }, { data: popup }] = await Promise.all([
-    supabase.from("banners").select("id, title, subtitle, image_path, link, sort_order, active").order("sort_order"),
+    supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link, sort_order, active").order("sort_order"),
     supabase
       .from("featured_products")
       .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
@@ -168,11 +169,25 @@ export default async function HomeAdminPage({
             <form action={saveBanner.bind(null, editing?.id ?? null)} key={editing?.id ?? "novo"}>
               <fieldset disabled={!canWrite}>
                 <Section first title={editing ? "Editar banner" : "Novo banner"}>
+                  <span className="mt-3 block text-[13px] font-semibold text-ink-2">Imagem (computador)</span>
                   <BannerImageInput current={editing?.image_path} />
+                  <span className="mt-4 block text-[13px] font-semibold text-ink-2">
+                    Imagem para celular <span className="font-normal text-muted">(opcional, recomendado)</span>
+                  </span>
+                  <div className="max-w-[220px]">
+                    <BannerImageInput
+                      current={editing?.mobile_image_path}
+                      name="mobile_image_path"
+                      aspect="aspect-[4/5]"
+                      hint="1080 × 1350 px (vertical) ou 1080 × 1080"
+                      removable
+                    />
+                  </div>
                   <p className="mt-2 text-xs text-muted">
-                    💡 No celular, as laterais são cortadas: deixe o principal no centro. O título aparece por cima, à esquerda.
+                    💡 O banner nunca é cortado: aparece inteiro, no formato enviado. Sem a versão de celular, o celular mostra a do
+                    computador (menor). Nada é escrito por cima da arte: o título, se houver, vira uma legenda embaixo dela.
                   </p>
-                  <Field label="Título" hint="Opcional. Ex.: Semana do patinete.">
+                  <Field label="Título" hint="Opcional. Legenda embaixo da arte. Se a arte já diz tudo, deixe vazio.">
                     <input name="title" maxLength={80} defaultValue={editing?.title ?? ""} className={inputCls} />
                   </Field>
                   <Field label="Subtítulo" hint="Opcional. Uma frase curta.">

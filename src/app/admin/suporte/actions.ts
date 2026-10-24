@@ -53,6 +53,39 @@ export async function assignToMe(id: string) {
   back(id, "ok", "Chamado assumido por você.");
 }
 
+/**
+ * Resposta da equipe na conversa do chamado. O cliente vê em /suporte/<chamado>.
+ * Abre o chamado em atendimento (se estava aberto) e volta com ?avisar=1 para mostrar o botão
+ * "Avisar no WhatsApp" (até os e-mails da loja existirem, é o jeito de o cliente saber).
+ */
+export async function replyAsStaff(id: string, fd: FormData) {
+  const staff = await guard(id);
+  const body = String(fd.get("body") ?? "").trim();
+  if (!body) back(id, "erro", "Escreva a resposta.");
+  if (body.length > 4000) back(id, "erro", "A resposta ficou longa demais (máximo 4.000 caracteres).");
+
+  const supabase = await createClient();
+  const { data: t } = await supabase.from("support_tickets").select("status, assigned_to").eq("id", id).maybeSingle();
+  if (!t) back(id, "erro", "Chamado não encontrado.");
+
+  const { error } = await supabase.from("support_messages").insert({ ticket_id: id, author: "staff", author_id: staff.user_id, body });
+  if (error) back(id, "erro", error.message);
+
+  await supabase
+    .from("support_tickets")
+    .update({
+      customer_unread: true,
+      staff_unread: false,
+      last_message_at: new Date().toISOString(),
+      ...(t.status === "open" ? { status: "in_progress" as const } : {}),
+      ...(!t.assigned_to ? { assigned_to: staff.user_id } : {}),
+    })
+    .eq("id", id);
+
+  refresh(id);
+  redirect(`/admin/suporte/${id}?ok=${encodeURIComponent("Resposta enviada.")}&avisar=1#conversa`);
+}
+
 /** Anotação interna (o cliente não vê): diagnóstico, peça encomendada, combinado com o cliente… */
 export async function saveTicketNote(id: string, fd: FormData) {
   await guard(id);

@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getUser } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
+import { waLink } from "@/lib/store";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { replyAsCustomer } from "../actions";
+
+export const metadata = { title: "Seu chamado" };
+
+type Ticket = {
+  id: string;
+  number: number;
+  type: TicketType;
+  status: TicketStatus;
+  description: string;
+  attachments: string[] | null;
+  created_at: string | null;
+  customer_unread: boolean;
+  order: { id: string; number: number } | null;
+};
+type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; created_at: string };
+
+const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
+const toneCls = { warn: "bg-amber/10 text-amber", info: "bg-[#0A84FF]/10 text-[#0A84FF]", ok: "bg-green/10 text-green" };
+
+export default async function ChamadoClientePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; erro?: string }>;
+}) {
+  const { id } = await params;
+  const { ok, erro } = await searchParams;
+  const user = await getUser();
+  if (!user) redirect(`/entrar?next=${encodeURIComponent(`/suporte/${id}`)}`);
+
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("support_tickets")
+    .select("id, number, type, status, description, attachments, created_at, customer_unread, order:orders(id, number)")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!data) notFound();
+  const t = data as unknown as Ticket;
+
+  const service = createServiceClient();
+  const [{ data: msgRows }, { data: staffRows }, { data: signed }] = await Promise.all([
+    supabase.from("support_messages").select("id, author, author_id, body, created_at").eq("ticket_id", t.id).order("created_at"),
+    service.from("staff_users").select("user_id, display_name"),
+    t.attachments?.length ? service.storage.from("support").createSignedUrls(t.attachments, 60 * 60) : Promise.resolve({ data: [] }),
+  ]);
+  const messages = (msgRows ?? []) as Message[];
+  const staffName = new Map((staffRows ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
+  const photos = (signed ?? []).map((s) => s.signedUrl).filter(Boolean) as string[];
+  // o cliente abriu: a resposta da equipe já foi vista
+  if (t.customer_unread) await service.from("support_tickets").update({ customer_unread: false }).eq("id", t.id);
+
+  const ty = TICKET_TYPE[t.type];
+  const st = TICKET_STATUS[t.status];
+
+  return (
+    <div className="mx-auto max-w-[760px] px-5 pb-10 pt-8">
+      <Link href="/suporte" className="text-[13px] font-medium text-muted hover:text-ink">← Seus chamados</Link>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-[clamp(26px,4vw,34px)] font-semibold">Chamado #{t.number}</h1>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${toneCls[st.tone]}`}>{st.label}</span>
+      </div>
+      <p className="mt-1 text-[14px] text-muted">
+        {ty.icon} {ty.label} · aberto em {dt(t.created_at)}
+        {t.order && <> · pedido #{t.order.number}</>}
+      </p>
+
+      {erro && <p className="mt-4 rounded-xl bg-red/10 px-4 py-3 text-[14px] font-medium text-[#7a1f23]">{erro}</p>}
+      {ok && <p className="mt-4 rounded-xl bg-green/10 px-4 py-3 text-[14px] font-medium text-[#0f5132]">✓ Mensagem enviada. A equipe responde por aqui.</p>}
+
+      <div className="mt-6 rounded-[28px] bg-white p-5 sm:p-7">
+        <ul className="space-y-3">
+          {/* mensagem que abriu o chamado */}
+          <li className="flex justify-end">
+            <div className="max-w-[88%] rounded-2xl rounded-br-md bg-brand-50 px-4 py-3 text-[15px] leading-relaxed text-ink">
+              <span className="mb-1 block text-[11.5px] font-semibold text-brand-700">Você · {dt(t.created_at)}</span>
+              <span className="whitespace-pre-line [overflow-wrap:anywhere]">{t.description}</span>
+              {photos.length > 0 && (
+                <span className="mt-2.5 flex flex-wrap gap-2">
+                  {photos.map((src, i) => (
+                    <a key={i} href={src} target="_blank" rel="noopener" className="h-16 w-16 overflow-hidden rounded-lg border border-line">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+                    </a>
+                  ))}
+                </span>
+              )}
+            </div>
+          </li>
+
+          {messages.map((m) => {
+            const mine = m.author === "customer";
+            return (
+              <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${
+                    mine ? "rounded-br-md bg-brand-50 text-ink" : "rounded-bl-md bg-[#14161A] text-white"
+                  }`}
+                >
+                  <span className={`mb-1 block text-[11.5px] font-semibold ${mine ? "text-brand-700" : "text-white/60"}`}>
+                    {mine ? "Você" : `${staffName.get(m.author_id ?? "") ?? "Equipe"} · Intell Motors`} · {dt(m.created_at)}
+                  </span>
+                  <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>
+                </div>
+              </li>
+            );
+          })}
+
+          {messages.length === 0 && (
+            <li className="py-3 text-center text-[13px] text-muted">A equipe ainda não respondeu. Você recebe um aviso no WhatsApp quando responderem.</li>
+          )}
+        </ul>
+
+        <form id="fim" action={replyAsCustomer.bind(null, t.id)} className="mt-6 scroll-mt-24 border-t border-line-2 pt-5">
+          <label className="mb-1.5 block text-[14px] font-semibold">
+            {t.status === "resolved" ? "Ainda precisa de ajuda? Escreva e o chamado reabre" : "Responder"}
+          </label>
+          <textarea
+            name="body"
+            rows={3}
+            required
+            maxLength={4000}
+            placeholder="Escreva sua mensagem…"
+            className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <SubmitButton
+              pendingText="Enviando…"
+              className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60"
+            >
+              Enviar mensagem
+            </SubmitButton>
+            <a
+              href={waLink(`Olá! Sobre o meu chamado #${t.number} no site.`)}
+              target="_blank"
+              rel="noopener"
+              className="text-[13.5px] font-medium text-[#128C7E] hover:underline"
+            >
+              Prefere o WhatsApp?
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

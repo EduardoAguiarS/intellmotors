@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STORE, waLink } from "@/lib/store";
@@ -20,7 +21,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
 
   let defaults = { name: "", whatsapp: "", email: "" };
   let orders: { id: string; label: string }[] = [];
-  let tickets: { id: string; number: number; type: string; status: string; created_at: string | null; description: string }[] = [];
+  let tickets: { id: string; number: number; type: string; status: string; created_at: string | null; description: string; customer_unread: boolean }[] = [];
 
   if (user) {
     const [{ data: profile }, { data: myOrders }, { data: myTickets }] = await Promise.all([
@@ -34,7 +35,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
         .limit(20),
       supabase
         .from("support_tickets")
-        .select("id, number, type, status, created_at, description")
+        .select("id, number, type, status, created_at, description, customer_unread")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(10),
@@ -67,14 +68,22 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
               const st = TICKET_STATUS[t.status as TicketStatus];
               const ty = TICKET_TYPE[t.type as TicketType];
               return (
-                <li key={t.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="font-mono text-[14px] font-semibold">#{t.number}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px]">{ty?.icon} {ty?.label}</span>
-                    <span className="block truncate text-xs text-muted">{t.description}</span>
-                  </span>
-                  <span className="text-xs text-muted">{t.created_at ? new Date(t.created_at).toLocaleDateString("pt-BR") : ""}</span>
-                  {st && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${toneCls[st.tone]}`}>{st.label}</span>}
+                <li key={t.id}>
+                  <Link href={`/suporte/${t.id}`} className="flex flex-wrap items-center gap-3 rounded-xl py-3 transition hover:bg-bg/60">
+                    <span className="font-mono text-[14px] font-semibold">#{t.number}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px]">
+                        {ty?.icon} {ty?.label}
+                        {t.customer_unread && (
+                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#14161A]">Nova resposta</span>
+                        )}
+                      </span>
+                      <span className="block truncate text-xs text-muted">{t.description}</span>
+                    </span>
+                    <span className="text-xs text-muted">{t.created_at ? new Date(t.created_at).toLocaleDateString("pt-BR") : ""}</span>
+                    {st && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${toneCls[st.tone]}`}>{st.label}</span>}
+                    <span className="text-[13px] text-brand-700">Ver conversa →</span>
+                  </Link>
                 </li>
               );
             })}

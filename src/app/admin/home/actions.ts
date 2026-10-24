@@ -46,9 +46,12 @@ export async function saveBanner(id: string | null, fd: FormData) {
   const image_path = text(fd, "image_path");
   if (!image_path) fail("Envie a imagem do banner.", id);
   if (!/^[a-z0-9-]+\.[a-z0-9]+$/i.test(image_path)) fail("Imagem inválida. Envie de novo.", id);
+  const mobile_image_path = text(fd, "mobile_image_path") || null;
+  if (mobile_image_path && !/^[a-z0-9-]+\.[a-z0-9]+$/i.test(mobile_image_path)) fail("Imagem de celular inválida. Envie de novo.", id);
 
   const values = {
     image_path,
+    mobile_image_path,
     title: text(fd, "title").slice(0, 80) || null,
     subtitle: text(fd, "subtitle").slice(0, 160) || null,
     link: readLink(fd, id),
@@ -57,12 +60,16 @@ export async function saveBanner(id: string | null, fd: FormData) {
 
   const supabase = await createClient();
   if (id) {
-    const { data: old } = await supabase.from("banners").select("image_path").eq("id", id).maybeSingle();
+    const { data: old } = await supabase.from("banners").select("image_path, mobile_image_path").eq("id", id).maybeSingle();
     if (!old) fail("Banner não encontrado.");
     const { error } = await supabase.from("banners").update(values).eq("id", id);
     if (error) fail(error.message, id);
-    // trocou a imagem: apaga a antiga do Storage
-    if (old.image_path !== image_path) await supabase.storage.from("banners").remove([old.image_path]);
+    // trocou (ou tirou) alguma imagem: apaga a antiga do Storage
+    const gone = [
+      old.image_path !== image_path ? old.image_path : null,
+      old.mobile_image_path && old.mobile_image_path !== mobile_image_path ? old.mobile_image_path : null,
+    ].filter((p): p is string => !!p);
+    if (gone.length) await supabase.storage.from("banners").remove(gone);
   } else {
     const { data: last } = await supabase.from("banners").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
     const { error } = await supabase.from("banners").insert({ ...values, sort_order: (last?.sort_order ?? 0) + 10 });
@@ -89,11 +96,11 @@ export async function moveBanner(id: string, dir: "up" | "down") {
 export async function deleteBanner(id: string) {
   await guard(id);
   const supabase = await createClient();
-  const { data: b } = await supabase.from("banners").select("image_path").eq("id", id).maybeSingle();
+  const { data: b } = await supabase.from("banners").select("image_path, mobile_image_path").eq("id", id).maybeSingle();
   if (!b) fail("Banner não encontrado.");
   const { error } = await supabase.from("banners").delete().eq("id", id);
   if (error) fail(error.message, id);
-  await supabase.storage.from("banners").remove([b.image_path]);
+  await supabase.storage.from("banners").remove([b.image_path, b.mobile_image_path].filter((p): p is string => !!p));
   refresh();
   redirect(`${PATH}?ok=${encodeURIComponent("Banner excluído.")}`);
 }

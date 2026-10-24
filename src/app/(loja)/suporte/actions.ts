@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isValidPhone } from "@/lib/validators";
 import { MAX_TICKET_PHOTOS, TICKET_TYPE, type TicketType } from "@/lib/support";
 
@@ -77,4 +78,38 @@ export async function createTicket(input: TicketInput): Promise<{ ok: true; numb
   revalidatePath("/admin", "layout");
   revalidatePath("/suporte");
   return { ok: true, number: data.number };
+}
+
+/**
+ * Cliente responde na conversa do chamado (só o dono, logado).
+ * Responder um chamado resolvido reabre o chamado. A equipe vê "Nova mensagem" no painel.
+ */
+export async function replyAsCustomer(ticketId: string, fd: FormData) {
+  const path = `/suporte/${ticketId}`;
+  const user = await getUser();
+  if (!user) redirect(`/entrar?next=${encodeURIComponent(path)}`);
+  const body = String(fd.get("body") ?? "").trim();
+  if (!body) redirect(`${path}?erro=${encodeURIComponent("Escreva a mensagem.")}`);
+  if (body.length > 4000) redirect(`${path}?erro=${encodeURIComponent("A mensagem ficou longa demais.")}`);
+
+  const supabase = await createClient();
+  const { data: t } = await supabase.from("support_tickets").select("id, status").eq("id", ticketId).eq("user_id", user.id).maybeSingle();
+  if (!t) redirect("/suporte");
+
+  const { error } = await supabase.from("support_messages").insert({ ticket_id: t.id, author: "customer", author_id: user.id, body });
+  if (error) redirect(`${path}?erro=${encodeURIComponent("Não foi possível enviar. Tente de novo.")}`);
+
+  await createServiceClient()
+    .from("support_tickets")
+    .update({
+      staff_unread: true,
+      customer_unread: false,
+      last_message_at: new Date().toISOString(),
+      ...(t.status === "resolved" ? { status: "open" as const, resolved_at: null } : {}),
+    })
+    .eq("id", t.id);
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(path);
+  redirect(`${path}?ok=1#fim`);
 }

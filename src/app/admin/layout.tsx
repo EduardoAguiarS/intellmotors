@@ -42,7 +42,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .select("*", { count: "exact", head: true })
       .eq("status", "awaiting_payment")
       .eq("payment_method", "seller_direct"),
-    supabase.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "open"),
+    // abertos ou com mensagem nova do cliente
+    supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true"),
   ]);
   const badges: Record<string, number> = {
     "/admin/liberacoes": pendingReleases ?? 0,

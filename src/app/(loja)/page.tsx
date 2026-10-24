@@ -37,7 +37,7 @@ export default async function Home() {
     supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(200),
     getCategories(),
     getSettings(),
-    supabase.from("banners").select("id, title, subtitle, image_path, link").eq("active", true).order("sort_order").limit(6),
+    supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link").eq("active", true).order("sort_order").limit(6),
     getOwner(),
     supabase
       .from("home_popup")

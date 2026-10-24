@@ -8,6 +8,8 @@ export type BannerData = {
   title: string | null;
   subtitle: string | null;
   image_path: string;
+  /** versão de celular (opcional) */
+  mobile_image_path?: string | null;
   link: string | null;
 };
 
@@ -30,28 +32,44 @@ export function BannerStrip({ banners }: { banners: BannerData[] }) {
   );
 }
 
+/*
+ * O texto do painel NUNCA vai por cima da arte (as artes já costumam ter texto, e brigava).
+ * Com título/subtítulo: legenda numa faixa escura logo abaixo da imagem, com "Ver mais" à direita.
+ * Sem texto: só a arte, com um botãozinho "Ver mais" no canto (indica que é clicável).
+ */
 function Slide({ b, many, eager }: { b: BannerData; many: boolean; eager: boolean }) {
   const hasText = !!(b.title || b.subtitle);
+  const more = (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13.5px] font-semibold text-[#1D1D1F] transition group-hover:bg-brand">
+      Ver mais <ArrowIcon />
+    </span>
+  );
   const inner = (
-    <div className="relative aspect-[16/9] overflow-hidden rounded-[24px] bg-[#14161A] sm:aspect-[8/3]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={bannerImageUrl(b.image_path)}
-        alt={b.title ?? ""}
-        loading={eager ? "eager" : "lazy"}
-        className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
-      />
+    <div className="overflow-hidden rounded-[24px] bg-[#14161A]">
+      {/* a imagem define a altura: aparece inteira, no formato enviado */}
+      <div className="relative overflow-hidden">
+        <picture>
+          {b.mobile_image_path && <source media="(max-width: 639px)" srcSet={bannerImageUrl(b.mobile_image_path)} />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={bannerImageUrl(b.image_path)}
+            alt={b.title ?? "Promoção"}
+            loading={eager ? "eager" : "lazy"}
+            className="block h-auto w-full transition duration-700 group-hover:scale-[1.02]"
+          />
+        </picture>
+        {!hasText && b.link && (
+          <span className="absolute bottom-3 right-3 shadow-[0_8px_20px_-8px_rgba(0,0,0,.6)] sm:bottom-4 sm:right-4">{more}</span>
+        )}
+      </div>
+
       {hasText && (
-        <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/75 via-black/25 to-transparent p-6 text-white sm:justify-center sm:bg-gradient-to-r sm:from-black/70 sm:via-black/30 sm:p-10">
-          {b.title && (
-            <h2 className="font-display max-w-md text-[clamp(24px,3.6vw,44px)] font-semibold leading-[1.05]">{b.title}</h2>
-          )}
-          {b.subtitle && <p className="mt-2 max-w-md text-[15px] text-white/80 sm:text-[17px]">{b.subtitle}</p>}
-          {b.link && (
-            <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[14px] font-semibold text-[#1D1D1F] transition group-hover:bg-brand group-hover:text-white">
-              Ver mais <ArrowIcon />
-            </span>
-          )}
+        <div className="flex items-center gap-4 px-5 py-4 text-white sm:px-7">
+          <div className="min-w-0 flex-1">
+            {b.title && <h2 className="font-display text-[18px] font-semibold leading-tight sm:text-[21px]">{b.title}</h2>}
+            {b.subtitle && <p className="mt-0.5 line-clamp-2 text-[13.5px] text-white/65">{b.subtitle}</p>}
+          </div>
+          {b.link && more}
         </div>
       )}
     </div>

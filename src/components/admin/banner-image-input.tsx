@@ -6,9 +6,24 @@ import { MAX_ORIGINAL_BYTES, compressImage, extOf } from "@/lib/image-compress";
 
 /**
  * Envia a imagem direto do navegador para o bucket `banners` e guarda o caminho
- * num campo escondido (image_path), que vai junto quando o formulário é salvo.
+ * num campo escondido (`name`), que vai junto quando o formulário é salvo.
+ * Usado para a imagem principal (computador) e para a versão de celular (opcional, removível).
  */
-export function BannerImageInput({ current }: { current?: string | null }) {
+export function BannerImageInput({
+  current,
+  name = "image_path",
+  hint = "1600 × 600 px (a foto é otimizada ao enviar)",
+  aspect = "aspect-[8/3]",
+  removable = false,
+}: {
+  current?: string | null;
+  name?: string;
+  hint?: string;
+  /** formato da prévia */
+  aspect?: string;
+  /** mostra "Remover" (para a imagem opcional de celular) */
+  removable?: boolean;
+}) {
   const [path, setPath] = useState(current ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -37,7 +52,7 @@ export function BannerImageInput({ current }: { current?: string | null }) {
 
   return (
     <div className="mt-3">
-      <input type="hidden" name="image_path" value={path} />
+      <input type="hidden" name={name} value={path} />
       <label
         className={`group relative block overflow-hidden rounded-2xl border-[1.5px] border-dashed border-[#d3d7df] bg-bg transition ${
           busy ? "opacity-60" : "cursor-pointer hover:border-brand"
@@ -57,13 +72,13 @@ export function BannerImageInput({ current }: { current?: string | null }) {
         {path ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={bannerImageUrl(path)} alt="" className="aspect-[8/3] w-full object-cover" />
+            <img src={bannerImageUrl(path)} alt="" className={`${aspect} w-full object-contain`} />
             <span className="absolute inset-x-0 bottom-0 bg-black/55 py-1.5 text-center text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
               {busy ? "Enviando…" : "Trocar imagem"}
             </span>
           </>
         ) : (
-          <span className="flex aspect-[8/3] flex-col items-center justify-center px-4 text-center text-[13px] text-muted">
+          <span className={`flex ${aspect} flex-col items-center justify-center px-4 text-center text-[13px] text-muted`}>
             {busy ? (
               <b className="text-ink-2">Enviando…</b>
             ) : (
@@ -71,12 +86,17 @@ export function BannerImageInput({ current }: { current?: string | null }) {
                 <span>
                   🖼️ Arraste aqui ou <b className="text-brand-700">clique para enviar</b>
                 </span>
-                <span className="mt-1 text-xs">1600 × 600 px (a foto é otimizada ao enviar)</span>
+                <span className="mt-1 text-xs">{hint}</span>
               </>
             )}
           </span>
         )}
       </label>
+      {removable && path && !busy && (
+        <button type="button" onClick={() => setPath("")} className="mt-1.5 text-[12.5px] font-medium text-red hover:underline">
+          Remover
+        </button>
+      )}
       {err && <p className="mt-2 text-[13px] font-medium text-red">{err}</p>}
     </div>
   );

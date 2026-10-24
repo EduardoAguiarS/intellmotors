@@ -17,6 +17,7 @@ type Ticket = {
   attachments: string[] | null;
   assigned_to: string | null;
   created_at: string | null;
+  staff_unread: boolean;
   order: { number: number } | null;
 };
 
@@ -46,7 +47,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
   const [{ data }, { data: staff }] = await Promise.all([
     supabase
       .from("support_tickets")
-      .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, order:orders(number)")
+      .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, staff_unread, order:orders(number)")
       .order("created_at", { ascending: false })
       .limit(500),
     createServiceClient().from("staff_users").select("user_id, display_name"),
@@ -123,6 +124,9 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                         <span className="text-xs text-muted">{ty?.label}</span>
                         {t.order && <span className="text-xs text-muted">· pedido #{t.order.number}</span>}
                         {!!t.attachments?.length && <span className="text-xs text-muted">· 📷 {t.attachments.length}</span>}
+                        {t.staff_unread && (
+                          <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#14161A]">Nova mensagem</span>
+                        )}
                       </div>
                       <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-2">{t.description}</p>
                     </div>
