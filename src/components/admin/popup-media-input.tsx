@@ -3,7 +3,8 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { bannerImageUrl, MAX_IMAGE_BYTES } from "@/lib/products";
 import { MAX_ORIGINAL_BYTES, compressImage, extOf } from "@/lib/image-compress";
-import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL, isVideoFile, mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
+import { isVideoFile, mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
+import { prepareVideo } from "@/lib/video-compress";
 
 /**
  * Mídia da janela de abertura (story/reels): imagem (otimizada, até 1920 px) ou vídeo (até 50 MB),
@@ -21,16 +22,28 @@ export function PopupMediaInput({ current, currentType }: { current: string | nu
     const supabase = createClient();
 
     if (isVideoFile(file)) {
-      if (file.size > MAX_VIDEO_BYTES) return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é ${MAX_VIDEO_LABEL}.` });
-      setBusy(`Enviando vídeo (${mbText(file.size)})…`);
-      const next = `popup/${crypto.randomUUID()}.${videoExt(file)}`;
+      const prep = await prepareVideo(file, setBusy);
+      if (!prep.ok) {
+        setBusy(null);
+        return setMsg({ ok: false, text: prep.error });
+      }
+      const video = prep.file;
+      setBusy(`Enviando vídeo (${mbText(video.size)})…`);
+      // "-o" no nome = já otimizado (a ferramenta de arquivos antigos pula esses)
+      const next = `popup/${crypto.randomUUID()}${video !== file ? "-o" : ""}.${videoExt(video)}`;
       const { error } = await supabase.storage
         .from("banners")
-        .upload(next, file, { contentType: videoContentType(file), cacheControl: "31536000", upsert: false });
+        .upload(next, video, { contentType: videoContentType(video), cacheControl: "31536000", upsert: false });
       setBusy(null);
       if (error) return setMsg({ ok: false, text: uploadErrorText(error.message) });
       setPath(next);
       setType("video");
+      if (video !== file) {
+        return setMsg({
+          ok: true,
+          text: `Vídeo otimizado de ${mbText(prep.before)} para ${mbText(video.size)}. Clique em “Salvar janela” para publicar.`,
+        });
+      }
     } else if (file.type.startsWith("image/")) {
       if (file.size > MAX_ORIGINAL_BYTES) return setMsg({ ok: false, text: "A imagem é grande demais (mais de 30 MB)." });
       setBusy("Otimizando e enviando…");
@@ -94,7 +107,7 @@ export function PopupMediaInput({ current, currentType }: { current: string | nu
           ) : (
             <span>
               📱 <b className="text-brand-700">{path ? "Trocar" : "Enviar"} imagem ou vídeo</b>
-              <span className="mt-1 block text-xs">formato story: 1080 × 1920 (vertical). Vídeo até {MAX_VIDEO_LABEL}.</span>
+              <span className="mt-1 block text-xs">formato story: 1080 × 1920 (vertical). Imagem e vídeo são otimizados antes de subir.</span>
             </span>
           )}
         </label>

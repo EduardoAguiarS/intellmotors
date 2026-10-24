@@ -2,15 +2,35 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { publicImageUrl } from "@/lib/products";
+import { bannerImageUrl, publicImageUrl } from "@/lib/products";
 import { compressImage, extOf } from "@/lib/image-compress";
-import { finishOptimize, listImagesToOptimize, swapImageFile } from "@/app/admin/produtos/optimize-actions";
+import { canCompressVideo, compressVideo } from "@/lib/video-compress";
+import { mbText } from "@/lib/media";
+import { setProductVideo } from "@/app/admin/produtos/actions";
+import {
+  finishOptimize,
+  listMediaToOptimize,
+  swapBannerFile,
+  swapImageFile,
+  swapPopupVideo,
+} from "@/app/admin/produtos/optimize-actions";
 
-const mb = (b: number) => `${(b / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
+const LIGHT_IMAGE = 300 * 1024; // abaixo disso a foto já é leve: não vale recomprimir
+
+async function download(url: string, name: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("download");
+  const blob = await r.blob();
+  return new File([blob], name, { type: blob.type });
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Reduz as fotos enviadas antes da otimização automática: baixa cada uma, reduz no navegador
- * (1600 px, WebP), envia o arquivo novo e troca no cadastro. Fotos já leves ficam como estão.
+ * "Otimizar arquivos antigos": reduz o que foi enviado antes da otimização automática
+ * (fotos de produtos, banners, vídeos dos produtos e vídeo da janela de abertura).
+ * Baixa cada arquivo, reduz no navegador, envia o novo, troca no cadastro e apaga o antigo.
+ * O que já está leve fica como está.
  */
 export function OptimizePhotos() {
   const router = useRouter();
@@ -18,62 +38,100 @@ export function OptimizePhotos() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function run() {
-    if (!window.confirm("Otimizar as fotos antigas dos produtos? Pode levar alguns minutos; deixe esta aba aberta.")) return;
+    if (!window.confirm("Otimizar fotos, banners e vídeos antigos? Pode levar alguns minutos; use o computador e deixe esta aba aberta até terminar.")) return;
     setMsg(null);
-    setBusy("Procurando fotos…");
-    const res = await listImagesToOptimize();
+    setBusy("Procurando arquivos…");
+    const res = await listMediaToOptimize();
     if (!res.ok) {
       setBusy(null);
       return setMsg({ ok: false, text: res.error });
     }
-    if (!res.images.length) {
+    const { photos, banners, productVideos, popupVideo } = res.media;
+    const videoCount = productVideos.length + (popupVideo ? 1 : 0);
+    if (!photos.length && !banners.length && !videoCount) {
       setBusy(null);
-      return setMsg({ ok: true, text: "Todas as fotos já estão otimizadas." });
+      return setMsg({ ok: true, text: "Tudo já está otimizado." });
     }
 
     const supabase = createClient();
-    let done = 0, skipped = 0, failed = 0, before = 0, after = 0;
-    for (const [i, img] of res.images.entries()) {
-      setBusy(`Otimizando ${i + 1} de ${res.images.length}…`);
+    const done = { photos: 0, banners: 0, videos: 0 };
+    let skipped = 0, failed = 0, before = 0, after = 0;
+    const videoBlocked = videoCount > 0 && !canCompressVideo();
+
+    /* fotos dos produtos */
+    for (const [i, img] of photos.entries()) {
+      setBusy(`Fotos ${i + 1} de ${photos.length}…`);
       try {
-        const r = await fetch(publicImageUrl(img.storage_path));
-        if (!r.ok) throw new Error("download");
-        const blob = await r.blob();
-        const original = new File([blob], img.storage_path.split("/").pop() ?? "foto.jpg", { type: blob.type });
-        // já leve: não vale perder qualidade recomprimindo
-        if (original.size < 300 * 1024) {
-          skipped++;
-          continue;
-        }
+        const original = await download(publicImageUrl(img.storage_path), img.storage_path.split("/").pop() ?? "foto.jpg");
+        if (original.size < LIGHT_IMAGE) { skipped++; continue; }
         const small = await compressImage(original);
-        if (small.size >= original.size * 0.9) {
-          skipped++;
-          continue;
-        }
+        if (small.size >= original.size * 0.9) { skipped++; continue; }
         const path = `${img.product_id}/${crypto.randomUUID()}.${extOf(small)}`;
-        const { error } = await supabase.storage
-          .from("products")
-          .upload(path, small, { contentType: small.type, cacheControl: "31536000", upsert: false });
+        const { error } = await supabase.storage.from("products").upload(path, small, { contentType: small.type, cacheControl: "31536000", upsert: false });
         if (error) throw error;
         const sw = await swapImageFile(img.id, path);
         if (!sw.ok) throw new Error(sw.error);
-        done++;
-        before += original.size;
-        after += small.size;
-      } catch {
-        failed++;
+        done.photos++; before += original.size; after += small.size;
+      } catch { failed++; }
+    }
+
+    /* banners da home */
+    for (const [i, b] of banners.entries()) {
+      setBusy(`Banners ${i + 1} de ${banners.length}…`);
+      try {
+        const original = await download(bannerImageUrl(b.image_path), b.image_path);
+        if (original.size < LIGHT_IMAGE) { skipped++; continue; }
+        const small = await compressImage(original, { maxSize: 2000, quality: 0.85 });
+        if (small.size >= original.size * 0.9) { skipped++; continue; }
+        const path = `${crypto.randomUUID()}.${extOf(small)}`;
+        const { error } = await supabase.storage.from("banners").upload(path, small, { contentType: small.type, cacheControl: "31536000", upsert: false });
+        if (error) throw error;
+        const sw = await swapBannerFile(b.id, path);
+        if (!sw.ok) throw new Error(sw.error);
+        done.banners++; before += original.size; after += small.size;
+      } catch { failed++; }
+    }
+
+    /* vídeos (produtos e janela de abertura) */
+    if (!videoBlocked) {
+      const videos = [
+        ...productVideos.map((v) => ({ kind: "product" as const, productId: v.product_id, path: v.path, bucket: "products" as const })),
+        ...(popupVideo ? [{ kind: "popup" as const, productId: null, path: popupVideo, bucket: "banners" as const }] : []),
+      ];
+      for (const [i, v] of videos.entries()) {
+        const label = `Vídeo ${i + 1} de ${videos.length}`;
+        setBusy(`${label}: baixando…`);
+        try {
+          const url = v.bucket === "products" ? publicImageUrl(v.path) : bannerImageUrl(v.path);
+          const original = await download(url, v.path.split("/").pop() ?? "video.mp4");
+          const small = await compressVideo(original, (p) => setBusy(`${label}: otimizando ${p}%`));
+          if (!small) { skipped++; continue; }
+          setBusy(`${label}: enviando…`);
+          const path = v.kind === "product" ? `${v.productId}/video-${crypto.randomUUID()}-o.mp4` : `popup/${crypto.randomUUID()}-o.mp4`;
+          const { error } = await supabase.storage.from(v.bucket).upload(path, small, { contentType: "video/mp4", cacheControl: "31536000", upsert: false });
+          if (error) throw error;
+          const sw = v.kind === "product" ? await setProductVideo(v.productId!, path) : await swapPopupVideo(path);
+          if (!sw.ok) throw new Error(sw.error);
+          done.videos++; before += original.size; after += small.size;
+        } catch { failed++; }
       }
     }
 
     await finishOptimize();
     router.refresh();
     setBusy(null);
-    const parts = [
-      done ? `${done} foto${done === 1 ? "" : "s"} otimizada${done === 1 ? "" : "s"} (${mb(before)} → ${mb(after)})` : "Nenhuma foto precisou ser reduzida",
-      skipped ? `${skipped} já estava${skipped === 1 ? "" : "m"} leve${skipped === 1 ? "" : "s"}` : "",
-      failed ? `${failed} com falha (tente de novo)` : "",
+
+    const parts: string[] = [];
+    const doneList = [
+      done.photos ? plural(done.photos, "foto", "fotos") : "",
+      done.banners ? plural(done.banners, "banner", "banners") : "",
+      done.videos ? plural(done.videos, "vídeo", "vídeos") : "",
     ].filter(Boolean);
-    setMsg({ ok: failed === 0, text: `${parts.join(" · ")}.` });
+    parts.push(doneList.length ? `${doneList.join(", ")} otimizados (${mbText(before)} → ${mbText(after)})` : "Nada precisou ser reduzido");
+    if (skipped) parts.push(`${skipped} já estava${skipped === 1 ? "" : "m"} leve${skipped === 1 ? "" : "s"}`);
+    if (failed) parts.push(`${failed} com falha (tente de novo)`);
+    if (videoBlocked) parts.push("vídeos não otimizados: este navegador não comprime vídeo (use Chrome ou Edge)");
+    setMsg({ ok: failed === 0 && !videoBlocked, text: `${parts.join(" · ")}.` });
   }
 
   return (
@@ -84,7 +142,7 @@ export function OptimizePhotos() {
         disabled={!!busy}
         className="rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-semibold text-ink-2 transition hover:border-brand disabled:opacity-60"
       >
-        {busy ?? "⚡ Otimizar fotos antigas"}
+        {busy ?? "⚡ Otimizar arquivos antigos"}
       </button>
       {msg && <span className={`max-w-xs text-right text-xs font-medium ${msg.ok ? "text-green" : "text-red"}`}>{msg.text}</span>}
     </span>

@@ -3,10 +3,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { publicImageUrl } from "@/lib/products";
-import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL, isVideoFile, mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
+import { mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
+import { prepareVideo } from "@/lib/video-compress";
 import { setProductVideo } from "@/app/admin/produtos/actions";
 
-/** Vídeo do produto: envia direto ao Storage (pasta do produto) e registra. Um vídeo por produto. */
+/** Vídeo do produto: otimiza no navegador, envia direto ao Storage (pasta do produto) e registra. Um por produto. */
 export function ProductVideoInput({ productId, current }: { productId: string; current: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -15,15 +16,19 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
   async function upload(file?: File) {
     setMsg(null);
     if (!file) return;
-    if (!isVideoFile(file)) return setMsg({ ok: false, text: "Envie um vídeo MP4, MOV ou WebM." });
-    if (file.size > MAX_VIDEO_BYTES)
-      return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é ${MAX_VIDEO_LABEL}. Encurte ou exporte em 1080p.` });
+    const prep = await prepareVideo(file, setBusy);
+    if (!prep.ok) {
+      setBusy(null);
+      return setMsg({ ok: false, text: prep.error });
+    }
+    const video = prep.file;
 
-    setBusy(`Enviando ${mbText(file.size)}… (pode levar um minuto)`);
-    const path = `${productId}/video-${crypto.randomUUID()}.${videoExt(file)}`;
+    setBusy(`Enviando ${mbText(video.size)}…`);
+    // "-o" no nome = já otimizado (a ferramenta de arquivos antigos pula esses)
+    const path = `${productId}/video-${crypto.randomUUID()}${video !== file ? "-o" : ""}.${videoExt(video)}`;
     const { error } = await createClient()
       .storage.from("products")
-      .upload(path, file, { contentType: videoContentType(file), cacheControl: "31536000", upsert: false });
+      .upload(path, video, { contentType: videoContentType(video), cacheControl: "31536000", upsert: false });
     if (error) {
       setBusy(null);
       return setMsg({ ok: false, text: uploadErrorText(error.message) });
@@ -31,7 +36,8 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
     setBusy("Salvando…");
     const res = await setProductVideo(productId, path);
     setBusy(null);
-    setMsg(res.ok ? { ok: true, text: "Vídeo publicado no produto." } : { ok: false, text: res.error });
+    const saved = video !== file ? ` Otimizado de ${mbText(prep.before)} para ${mbText(video.size)}.` : "";
+    setMsg(res.ok ? { ok: true, text: `Vídeo publicado no produto.${saved}` } : { ok: false, text: res.error });
     router.refresh();
   }
 
@@ -82,7 +88,7 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
         ) : (
           <span>
             🎬 <b className="text-brand-700">{current ? "Trocar vídeo" : "Enviar vídeo"}</b>
-            <span className="mt-1 block text-xs">vertical (formato reels), até {MAX_VIDEO_LABEL}</span>
+            <span className="mt-1 block text-xs">vertical (formato reels). Pode enviar o original do celular: ele é otimizado antes de subir.</span>
           </span>
         )}
       </label>
