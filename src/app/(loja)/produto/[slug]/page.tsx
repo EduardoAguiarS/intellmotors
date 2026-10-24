@@ -18,6 +18,8 @@ import { SpecMeter } from "@/components/store/spec-meter";
 import { metersOf, specScaleOf } from "@/lib/catalog";
 import { CardIcon, PinIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 import { BinhoNote } from "@/components/store/binho";
+import { ShareButton } from "@/components/store/share-button";
+import { brl } from "@/lib/format";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -30,6 +32,7 @@ type Product = ProductPaymentOverrides & {
   specs: unknown;
   binho_pick: boolean | null;
   binho_note: string | null;
+  video_path: string | null;
   category: { name: string; slug: string } | null;
   variants: VariantRow[];
   images: (ImageRow & { variant_id: string | null })[];
@@ -40,7 +43,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
+      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -53,11 +56,12 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await getProduct((await params).slug);
   if (!p) return { title: "Produto não encontrado" };
-  const cover = sortImages(p.images)[0];
+  // a imagem da prévia vem de opengraph-image.tsx (foto + preço + selo do Binho)
+  const description = p.description?.slice(0, 155) ?? undefined;
   return {
     title: p.name,
-    description: p.description?.slice(0, 155) ?? undefined,
-    openGraph: cover ? { images: [publicImageUrl(cover.storage_path)] } : undefined,
+    description,
+    openGraph: { title: p.name, description, type: "website", siteName: "Intell Motors" },
   };
 }
 
@@ -118,7 +122,7 @@ export default async function ProdutoPage({ params }: Params) {
       {/* grid-cols-1 (= minmax(0,1fr)) e min-w-0: uma palavra/link longo na descrição não alarga a página no celular */}
       <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6">
         <div className="min-w-0 rounded-[28px] bg-white p-5 sm:p-8 lg:col-start-1 lg:row-start-1">
-          <Gallery images={images} name={p.name} />
+          <Gallery images={images} name={p.name} video={p.video_path ? publicImageUrl(p.video_path) : null} />
         </div>
 
         <div className="min-w-0 rounded-[28px] bg-white p-6 sm:p-8 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -130,6 +134,13 @@ export default async function ProdutoPage({ params }: Params) {
                 <TruckIcon /> Frete grátis
               </span>
             )}
+            <div className="ml-auto">
+              <ShareButton
+                url={`${origin}/produto/${p.slug}`}
+                title={p.name}
+                text={`Olha esse ${p.name} na Intell Motors, por ${brl(def.price)}:`}
+              />
+            </div>
           </div>
           <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] [overflow-wrap:anywhere] sm:text-[36px]">{p.name}</h1>
 

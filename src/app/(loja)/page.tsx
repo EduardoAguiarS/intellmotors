@@ -9,6 +9,8 @@ import { OwnerSeal } from "@/components/store/owner-seal";
 import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
 import { BannerStrip } from "@/components/store/banner-strip";
+import { HomeStory } from "@/components/store/home-story";
+import { bannerImageUrl } from "@/lib/products";
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
@@ -25,7 +27,7 @@ const installment = (p: ProductCardData) => (p.offer ? `${p.offer.n}x de ${brl(p
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }, owner] = await Promise.all([
+  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }, owner, { data: popup }] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
@@ -37,6 +39,11 @@ export default async function Home() {
     getSettings(),
     supabase.from("banners").select("id, title, subtitle, image_path, link").eq("active", true).order("sort_order").limit(6),
     getOwner(),
+    supabase
+      .from("home_popup")
+      .select("active, media_path, media_type, cta_text, cta_link, allow_reply, updated_at")
+      .eq("id", 1)
+      .maybeSingle(),
   ]);
 
   const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
@@ -77,6 +84,22 @@ export default async function Home() {
 
   return (
     <>
+      {/* janela de abertura (story/reels), editada em Painel → Home e destaques */}
+      {popup?.active && popup.media_path && (popup.media_type === "image" || popup.media_type === "video") && (
+        <HomeStory
+          story={{
+            version: popup.updated_at,
+            type: popup.media_type,
+            src: bannerImageUrl(popup.media_path),
+            ctaText: popup.cta_text,
+            ctaLink: popup.cta_link,
+            allowReply: popup.allow_reply,
+            ownerName: owner.name,
+            ownerPhoto: owner.photo,
+          }}
+        />
+      )}
+
       {heroItems.length > 0 ? (
         <HeroShowcase items={heroItems} />
       ) : (

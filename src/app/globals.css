@@ -94,6 +94,17 @@ body {
   to { opacity: 1; }
 }
 
+/* janela de abertura (story): barra do topo enchendo e reações subindo */
+@keyframes storyBar {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@keyframes storyFloat {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { transform: translateY(-20px) scale(1.15); opacity: 1; }
+  100% { transform: translateY(-260px) scale(1.5) rotate(-12deg); opacity: 0; }
+}
+
 /* Tailwind v4 tirou o cursor de mãozinha dos botões. Devolve para tudo que é clicável. */
 @layer base {
   button:not(:disabled),

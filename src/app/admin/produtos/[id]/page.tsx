@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
 import { BinhoFields } from "@/components/admin/binho-fields";
+import { ProductVideoInput } from "@/components/admin/product-video-input";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
 
 type Product = ProductPaymentOverrides & {
@@ -29,6 +30,7 @@ type Product = ProductPaymentOverrides & {
   active: boolean | null;
   binho_pick: boolean | null;
   binho_note: string | null;
+  video_path: string | null;
   category_id: string | null;
   variants: VariantRow[];
   images: (ImageRow & { variant_id: string | null })[];
@@ -51,7 +53,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     supabase
       .from("products")
       .select(
-        `id, name, slug, brand, description, specs, active, binho_pick, binho_note, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
+        `id, name, slug, brand, description, specs, active, binho_pick, binho_note, video_path, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
       )
       .eq("id", id)
       .maybeSingle(),
@@ -196,9 +198,16 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
               />
             )}
             <Hint>
-              Quadradas (1200×1200), fundo branco, até 5 MB cada.
+              Quadradas, fundo branco. Pode enviar direto do celular: a foto é otimizada ao enviar.
               {variants.length > 1 && " Fotos ligadas a uma variação só aparecem quando o cliente escolhe ela; “Todas” aparecem sempre."}
             </Hint>
+          </Section>
+          <Section title="Vídeo" desc="Aparece na galeria, logo depois da capa, com o botão “Ver vídeo”. Ideal: vertical, até 60 s.">
+            {canWrite ? (
+              <ProductVideoInput productId={product.id} current={product.video_path} />
+            ) : (
+              <p className="mt-2 text-sm text-muted">{product.video_path ? "Produto com vídeo." : "Sem vídeo."}</p>
+            )}
           </Section>
         </Card>
       </div>

@@ -346,6 +346,42 @@ export type Database = {
           },
         ]
       }
+      home_popup: {
+        Row: {
+          active: boolean
+          allow_reply: boolean
+          cta_link: string | null
+          cta_text: string | null
+          id: number
+          media_path: string | null
+          media_type: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          active?: boolean
+          allow_reply?: boolean
+          cta_link?: string | null
+          cta_text?: string | null
+          id?: number
+          media_path?: string | null
+          media_type?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          allow_reply?: boolean
+          cta_link?: string | null
+          cta_text?: string | null
+          id?: number
+          media_path?: string | null
+          media_type?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       inventory_movements: {
         Row: {
           actor: string | null
@@ -760,6 +796,7 @@ export type Database = {
           active: boolean | null
           binho_note: string | null
           binho_pick: boolean
+          video_path: string | null
           brand: string | null
           category_id: string | null
           created_at: string | null
@@ -779,6 +816,7 @@ export type Database = {
           active?: boolean | null
           binho_note?: string | null
           binho_pick?: boolean
+          video_path?: string | null
           brand?: string | null
           category_id?: string | null
           created_at?: string | null
@@ -798,6 +836,7 @@ export type Database = {
           active?: boolean | null
           binho_note?: string | null
           binho_pick?: boolean
+          video_path?: string | null
           brand?: string | null
           category_id?: string | null
           created_at?: string | null

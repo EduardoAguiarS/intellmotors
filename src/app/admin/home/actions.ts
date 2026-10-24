@@ -98,6 +98,55 @@ export async function deleteBanner(id: string) {
   redirect(`${PATH}?ok=${encodeURIComponent("Banner excluído.")}`);
 }
 
+/* ---------- janela ao abrir o site (story / reels) ---------- */
+
+export async function savePopup(fd: FormData) {
+  const staff = await guard();
+  const media_path = text(fd, "media_path") || null;
+  const media_type = text(fd, "media_type") || null;
+  if (media_path && !/^popup\/[a-z0-9-]+\.[a-z0-9]+$/.test(media_path)) fail("Arquivo da janela inválido. Envie de novo.");
+  if (media_path && media_type !== "image" && media_type !== "video") fail("Tipo de arquivo da janela inválido.");
+  const active = fd.get("active") === "on";
+  if (active && !media_path) fail("Para ligar a janela, envie uma imagem ou um vídeo.");
+
+  const ctaText = text(fd, "cta_text").slice(0, 40) || null;
+  const rawLink = text(fd, "cta_link");
+  let cta_link: string | null = null;
+  if (rawLink) {
+    if (rawLink.startsWith("/") && !rawLink.startsWith("//")) cta_link = rawLink;
+    else {
+      try {
+        const u = new URL(rawLink);
+        if (u.protocol === "https:" || u.protocol === "http:") cta_link = u.toString();
+      } catch {
+        /* cai no erro abaixo */
+      }
+    }
+    if (!cta_link) fail("Link do botão: use um endereço da loja (ex.: /produto/nome) ou um link começando com https://.");
+  }
+
+  const supabase = await createClient();
+  const { data: before } = await supabase.from("home_popup").select("media_path").eq("id", 1).maybeSingle();
+  const { error } = await supabase
+    .from("home_popup")
+    .update({
+      active,
+      media_path,
+      media_type: media_path ? media_type : null,
+      cta_text: ctaText,
+      cta_link,
+      allow_reply: fd.get("allow_reply") === "on",
+      updated_at: new Date().toISOString(), // nova versão: volta a aparecer para quem já viu
+      updated_by: staff.user_id,
+    })
+    .eq("id", 1);
+  if (error) fail(error.message);
+  if (before?.media_path && before.media_path !== media_path) await supabase.storage.from("banners").remove([before.media_path]);
+
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent(active ? "Janela salva e ligada." : "Janela salva (desligada).")}#janela`);
+}
+
 /* ---------- destaques ---------- */
 
 export async function addFeatured(fd: FormData) {

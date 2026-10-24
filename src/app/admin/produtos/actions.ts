@@ -273,6 +273,32 @@ export async function registerImages(
   return { ok: true, count: accepted.length };
 }
 
+/**
+ * Vídeo do produto (um por produto). O navegador envia o arquivo direto ao Storage e chama esta ação
+ * com o caminho; `null` remove. O vídeo anterior é apagado do Storage.
+ */
+export async function setProductVideo(
+  productId: string,
+  path: string | null
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const staff = await getStaff();
+  if (!staff || !can(staff, "products", "write")) return { ok: false, error: "Seu cargo não tem permissão para editar produtos." };
+  if (path && (!path.startsWith(`${productId}/`) || path.includes(".."))) return { ok: false, error: "Caminho de vídeo inválido." };
+
+  const supabase = await createClient();
+  const { data: before } = await supabase.from("products").select("video_path").eq("id", productId).maybeSingle();
+  const { error } = await supabase.from("products").update({ video_path: path }).eq("id", productId);
+  if (error) {
+    if (path) await supabase.storage.from("products").remove([path]);
+    return { ok: false, error: error.message };
+  }
+  if (before?.video_path && before.video_path !== path) await supabase.storage.from("products").remove([before.video_path]);
+
+  revalidatePath("/admin/produtos", "layout");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function deleteImage(productId: string, imageId: string) {
   const path = `/admin/produtos/${productId}`;
   await guard(path);

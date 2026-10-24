@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { BannerImageInput } from "@/components/admin/banner-image-input";
+import { PopupMediaInput } from "@/components/admin/popup-media-input";
 import { bannerImageUrl, publicImageUrl, sortImages } from "@/lib/products";
-import { addFeatured, deleteBanner, moveBanner, moveFeatured, removeFeatured, saveBanner } from "./actions";
+import { addFeatured, deleteBanner, moveBanner, moveFeatured, removeFeatured, saveBanner, savePopup } from "./actions";
 
 export const metadata = { title: "Home e destaques" };
 
@@ -41,13 +42,14 @@ export default async function HomeAdminPage({
   const { editar, ok, erro } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: bannerRows }, { data: featuredRows }, { data: productRows }] = await Promise.all([
+  const [{ data: bannerRows }, { data: featuredRows }, { data: productRows }, { data: popup }] = await Promise.all([
     supabase.from("banners").select("id, title, subtitle, image_path, link, sort_order, active").order("sort_order"),
     supabase
       .from("featured_products")
       .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
       .order("sort_order"),
     supabase.from("products").select("id, name").eq("active", true).order("name"),
+    supabase.from("home_popup").select("active, media_path, media_type, cta_text, cta_link, allow_reply").eq("id", 1).maybeSingle(),
   ]);
 
   const banners = (bannerRows ?? []) as Banner[];
@@ -68,6 +70,38 @@ export default async function HomeAdminPage({
         }
       />
       <Flash ok={ok} erro={erro} />
+
+      {/* JANELA AO ABRIR O SITE */}
+      <h2 id="janela" className="font-display mb-1 scroll-mt-6 text-lg font-semibold">Janela ao abrir o site</h2>
+      <p className="mb-4 text-sm text-muted">
+        Um story ou reels em tela cheia quando a pessoa abre a home. Aparece uma vez por visita: voltando para a home, não aparece de
+        novo até fechar o navegador. Cada vez que você salva, volta a aparecer para todo mundo.
+      </p>
+      <Card className="mb-10 p-6">
+        <form action={savePopup}>
+          <fieldset disabled={!canWrite}>
+            <PopupMediaInput current={popup?.media_path ?? null} currentType={popup?.media_type ?? null} />
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              <Field label="Texto do botão" hint="Opcional. Ex.: Ver oferta, Quero o meu.">
+                <input name="cta_text" maxLength={40} defaultValue={popup?.cta_text ?? ""} placeholder="Ver oferta" className={inputCls} />
+              </Field>
+              <Field label="Link do botão" hint="Ex.: /produto/nome-do-produto ou /catalogo?categoria=patinetes-eletricos">
+                <input name="cta_link" defaultValue={popup?.cta_link ?? ""} placeholder="/catalogo" className={inputCls} />
+              </Field>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Toggle
+                name="allow_reply"
+                defaultChecked={popup?.allow_reply ?? true}
+                label="Reações e “responder”"
+                hint="Como no Instagram: a pessoa reage (🔥😍👏) ou escreve, e a mensagem vai para o WhatsApp da loja."
+              />
+              <Toggle name="active" defaultChecked={popup?.active ?? false} label="Ligada" hint="Desligada fica guardada aqui, mas não aparece na loja." />
+            </div>
+            {canWrite && <SubmitButton className={`${btn("primary")} mt-6`}>Salvar janela</SubmitButton>}
+          </fieldset>
+        </form>
+      </Card>
 
       {/* BANNERS */}
       <h2 className="font-display mb-1 text-lg font-semibold">Banners</h2>
