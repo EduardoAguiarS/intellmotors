@@ -34,6 +34,9 @@ export async function setTicketStatus(id: string, status: TicketStatus) {
     .update({
       status,
       resolved_at: status === "resolved" ? new Date().toISOString() : null,
+      // prazo: resolvido para de contar; reaberto volta a contar 24 h a partir de agora
+      ...(status === "resolved" ? { awaiting_since: null } : {}),
+      ...(status === "open" ? { awaiting_since: new Date().toISOString() } : {}),
       ...(status === "in_progress" && !t.assigned_to ? { assigned_to: staff.user_id } : {}),
     })
     .eq("id", id);
@@ -77,6 +80,7 @@ export async function replyAsStaff(id: string, fd: FormData) {
       customer_unread: true,
       staff_unread: false,
       last_message_at: new Date().toISOString(),
+      awaiting_since: null, // respondeu: o prazo de 24 h foi cumprido
       ...(t.status === "open" ? { status: "in_progress" as const } : {}),
       ...(!t.assigned_to ? { assigned_to: staff.user_id } : {}),
     })

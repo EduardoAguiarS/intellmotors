@@ -93,7 +93,12 @@ export async function replyAsCustomer(ticketId: string, fd: FormData) {
   if (body.length > 4000) redirect(`${path}?erro=${encodeURIComponent("A mensagem ficou longa demais.")}`);
 
   const supabase = await createClient();
-  const { data: t } = await supabase.from("support_tickets").select("id, status").eq("id", ticketId).eq("user_id", user.id).maybeSingle();
+  const { data: t } = await supabase
+    .from("support_tickets")
+    .select("id, status, awaiting_since")
+    .eq("id", ticketId)
+    .eq("user_id", user.id)
+    .maybeSingle();
   if (!t) redirect("/suporte");
 
   const { error } = await supabase.from("support_messages").insert({ ticket_id: t.id, author: "customer", author_id: user.id, body });
@@ -105,6 +110,8 @@ export async function replyAsCustomer(ticketId: string, fd: FormData) {
       staff_unread: true,
       customer_unread: false,
       last_message_at: new Date().toISOString(),
+      // prazo de 24 h: começa agora, a não ser que já estivesse correndo (não estica o prazo)
+      awaiting_since: t.status !== "resolved" && t.awaiting_since ? t.awaiting_since : new Date().toISOString(),
       ...(t.status === "resolved" ? { status: "open" as const, resolved_at: null } : {}),
     })
     .eq("id", t.id);

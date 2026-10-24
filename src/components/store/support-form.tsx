@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { compressImage, extOf, MAX_ORIGINAL_BYTES } from "@/lib/image-compress";
 import { maskPhone } from "@/lib/validators";
 import { waLink } from "@/lib/store";
-import { MAX_TICKET_PHOTOS, TICKET_TYPE, type TicketType } from "@/lib/support";
+import { MAX_TICKET_PHOTOS, SLA_HOURS, TICKET_TYPE, friendlyDeadline, type TicketType } from "@/lib/support";
 import { createTicket } from "@/app/(loja)/suporte/actions";
 
 type OrderOpt = { id: string; label: string };
@@ -88,8 +88,11 @@ export function SupportForm({
       <div className="rounded-[28px] bg-white p-8 text-center sm:p-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-green/10 text-[32px]">✓</div>
         <h2 className="font-display mt-5 text-[28px] font-semibold">Chamado #{done} aberto</h2>
-        <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">
-          Recebemos sua mensagem. A equipe responde pelo WhatsApp {whatsapp} em horário comercial.
+        <p className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-green/10 px-4 py-2 text-[15px] font-semibold text-[#0f5132]">
+          ⏱ Respondemos até {friendlyDeadline(new Date(Date.now() + SLA_HOURS * 3600_000))}
+        </p>
+        <p className="mx-auto mt-3 max-w-md text-[15px] text-muted">
+          A resposta fica neste chamado{userId ? " (em Minha conta → Suporte e garantia)" : ""} e avisamos você pelo WhatsApp {whatsapp}.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <a
@@ -246,12 +249,15 @@ export function SupportForm({
 
       {error && <p className="mt-4 rounded-xl bg-red/10 px-4 py-3 text-[14px] font-medium text-[#7a1f23]">{error}</p>}
 
-      <button
-        disabled={pending || !!uploading}
-        className="mt-7 w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60 sm:w-auto sm:px-10"
-      >
-        {pending ? "Enviando…" : "Abrir chamado"}
-      </button>
+      <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          disabled={pending || !!uploading}
+          className="w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60 sm:w-auto sm:px-10"
+        >
+          {pending ? "Enviando…" : "Abrir chamado"}
+        </button>
+        <span className="text-[13.5px] font-medium text-[#0f5132]">⏱ Resposta em até {SLA_HOURS} horas</span>
+      </div>
     </form>
   );
 }

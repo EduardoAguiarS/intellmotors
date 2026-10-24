@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
+import { SLA_HOURS, SLA_WARN_HOURS, TICKET_STATUS, TICKET_TYPE, slaState, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 
 export const metadata = { title: "Suporte" };
@@ -18,7 +18,14 @@ type Ticket = {
   assigned_to: string | null;
   created_at: string | null;
   staff_unread: boolean;
+  awaiting_since: string | null;
   order: { number: number } | null;
+};
+
+const slaCls = {
+  ok: "bg-green/10 text-green",
+  warn: "bg-amber/15 text-[#8a5a00]",
+  late: "bg-red text-white",
 };
 
 const TABS: { id: TicketStatus | "todos"; label: string }[] = [
@@ -47,7 +54,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
   const [{ data }, { data: staff }] = await Promise.all([
     supabase
       .from("support_tickets")
-      .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, staff_unread, order:orders(number)")
+      .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, staff_unread, awaiting_since, order:orders(number)")
       .order("created_at", { ascending: false })
       .limit(500),
     createServiceClient().from("staff_users").select("user_id, display_name"),
@@ -68,8 +75,21 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
         (digits.length >= 4 && (x.whatsapp ?? "").includes(digits))
     );
   }
-  // abertos: mais antigos primeiro (quem espera há mais tempo); o resto: mais recentes primeiro
-  if (aba === "open") list = [...list].reverse();
+  // esperando resposta: o prazo mais apertado primeiro; o resto, mais recentes primeiro
+  const now = Date.now();
+  const sla = (x: Ticket) => slaState(x.awaiting_since, now);
+  if (aba !== "resolved") {
+    list = [...list].sort((a, b) => {
+      const sa = sla(a), sb = sla(b);
+      if (sa && sb) return sa.msLeft - sb.msLeft;
+      if (sa) return -1;
+      if (sb) return 1;
+      return (b.created_at ?? "").localeCompare(a.created_at ?? "");
+    });
+  }
+  const waiting = all.map(sla).filter((s): s is NonNullable<typeof s> => !!s);
+  const late = waiting.filter((s) => s.level === "late").length;
+  const soon = waiting.filter((s) => s.level === "warn").length;
 
   return (
     <>
@@ -83,6 +103,26 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
         }
       />
       <Flash ok={ok} erro={erro} />
+
+      {/* prazo: o que precisa de atenção agora */}
+      {(late > 0 || soon > 0) && (
+        <div className={`mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4 ${late ? "bg-red/10" : "bg-amber/10"}`}>
+          <span className="text-[22px]">{late ? "⏰" : "⌛"}</span>
+          <p className="flex-1 text-[14px]">
+            {late > 0 && (
+              <b className="text-[#7a1f23]">
+                {late} chamado{late > 1 ? "s" : ""} com prazo vencido.{" "}
+              </b>
+            )}
+            {soon > 0 && (
+              <b className="text-[#6b4300]">
+                {soon} vence{soon > 1 ? "m" : ""} nas próximas {SLA_WARN_HOURS} h.{" "}
+              </b>
+            )}
+            <span className="text-muted">O cliente foi avisado de que responderemos em até {SLA_HOURS} h. Eles estão no topo da lista.</span>
+          </p>
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {TABS.map((t) => (
@@ -131,7 +171,20 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                       <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-2">{t.description}</p>
                     </div>
                     <div className="text-right">
-                      <Chip tone={st.tone}>{st.label}</Chip>
+                      {(() => {
+                        const s = sla(t);
+                        return s ? (
+                          <span
+                            className={`mb-1 inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold ${slaCls[s.level]}`}
+                            title={`Prazo de resposta: ${SLA_HOURS} h`}
+                          >
+                            ⏱ {s.label}
+                          </span>
+                        ) : null;
+                      })()}
+                      <span className="block">
+                        <Chip tone={st.tone}>{st.label}</Chip>
+                      </span>
                       <span className="mt-1 block text-xs text-muted">
                         {ago(t.created_at)}
                         {t.assigned_to && ` · ${staffName.get(t.assigned_to) ?? "Equipe"}`}

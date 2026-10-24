@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
+import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { waLink } from "@/lib/store";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { ChatScroll } from "@/components/chat-scroll";
 import { replyAsCustomer } from "../actions";
 
 export const metadata = { title: "Seu chamado" };
@@ -18,6 +19,7 @@ type Ticket = {
   attachments: string[] | null;
   created_at: string | null;
   customer_unread: boolean;
+  awaiting_since: string | null;
   order: { id: string; number: number } | null;
 };
 type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; created_at: string };
@@ -40,7 +42,7 @@ export default async function ChamadoClientePage({
   const supabase = await createClient();
   const { data } = await supabase
     .from("support_tickets")
-    .select("id, number, type, status, description, attachments, created_at, customer_unread, order:orders(id, number)")
+    .select("id, number, type, status, description, attachments, created_at, customer_unread, awaiting_since, order:orders(id, number)")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -74,10 +76,31 @@ export default async function ChamadoClientePage({
         {t.order && <> · pedido #{t.order.number}</>}
       </p>
 
+      {/* prazo de resposta (enquanto espera a equipe) */}
+      {(() => {
+        const d = slaDeadline(t.awaiting_since);
+        if (!d) return null;
+        const late = d.getTime() < Date.now();
+        return (
+          <p className="mt-4 flex items-center gap-2 rounded-2xl bg-green/10 px-4 py-3 text-[14px] text-[#0f5132]">
+            <span className="text-[18px]">⏱</span>
+            {late ? (
+              <span>A equipe já está vendo seu chamado e responde em breve. Obrigado pela paciência!</span>
+            ) : (
+              <span>
+                <b>Respondemos até {friendlyDeadline(d)}</b> (prazo de {SLA_HOURS} h). Avisamos você pelo WhatsApp.
+              </span>
+            )}
+          </p>
+        );
+      })()}
+
       {erro && <p className="mt-4 rounded-xl bg-red/10 px-4 py-3 text-[14px] font-medium text-[#7a1f23]">{erro}</p>}
       {ok && <p className="mt-4 rounded-xl bg-green/10 px-4 py-3 text-[14px] font-medium text-[#0f5132]">✓ Mensagem enviada. A equipe responde por aqui.</p>}
 
       <div className="mt-6 rounded-[28px] bg-white p-5 sm:p-7">
+        {/* rolagem própria: abre mostrando as mensagens mais recentes */}
+        <ChatScroll count={messages.length}>
         <ul className="space-y-3">
           {/* mensagem que abriu o chamado */}
           <li className="flex justify-end">
@@ -116,9 +139,12 @@ export default async function ChamadoClientePage({
           })}
 
           {messages.length === 0 && (
-            <li className="py-3 text-center text-[13px] text-muted">A equipe ainda não respondeu. Você recebe um aviso no WhatsApp quando responderem.</li>
+            <li className="py-3 text-center text-[13px] text-muted">
+              A equipe ainda não respondeu. Avisamos você no sininho 🔔 do topo do site e pelo WhatsApp.
+            </li>
           )}
         </ul>
+        </ChatScroll>
 
         <form id="fim" action={replyAsCustomer.bind(null, t.id)} className="mt-6 scroll-mt-24 border-t border-line-2 pt-5">
           <label className="mb-1.5 block text-[14px] font-semibold">

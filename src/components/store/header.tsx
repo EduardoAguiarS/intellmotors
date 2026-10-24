@@ -4,6 +4,7 @@ import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
 import { BagIcon, BoltIcon, SearchIcon, UserIcon } from "./icons";
 import { MobileSearch } from "./mobile-search";
+import { NotificationsBell } from "./notifications-bell";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -60,6 +61,8 @@ export async function StoreHeader() {
             >
               <UserIcon />
             </Link>
+            {/* notificações: resposta do suporte e mudança de status dos pedidos (só logado) */}
+            {user && <NotificationsBell userId={user.id} />}
             <Link
               href="/carrinho"
               aria-label={`Sacola${cart.count ? `, ${cart.count} ite${cart.count === 1 ? "m" : "ns"}` : ""}`}

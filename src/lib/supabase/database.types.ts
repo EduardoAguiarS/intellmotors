@@ -519,6 +519,39 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: Json
@@ -1240,6 +1273,7 @@ export type Database = {
           customer_unread: boolean
           last_message_at: string | null
           staff_unread: boolean
+          awaiting_since: string | null
           assigned_to: string | null
           resolved_at: string | null
           attachments: string[] | null
@@ -1261,6 +1295,7 @@ export type Database = {
           customer_unread?: boolean
           last_message_at?: string | null
           staff_unread?: boolean
+          awaiting_since?: string | null
           assigned_to?: string | null
           resolved_at?: string | null
           attachments?: string[] | null
@@ -1282,6 +1317,7 @@ export type Database = {
           customer_unread?: boolean
           last_message_at?: string | null
           staff_unread?: boolean
+          awaiting_since?: string | null
           assigned_to?: string | null
           resolved_at?: string | null
           attachments?: string[] | null

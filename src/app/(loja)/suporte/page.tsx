@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STORE, waLink } from "@/lib/store";
-import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
+import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { SupportForm } from "@/components/store/support-form";
 import { ChatIcon, WrenchIcon } from "@/components/store/icons";
 
@@ -21,7 +21,16 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
 
   let defaults = { name: "", whatsapp: "", email: "" };
   let orders: { id: string; label: string }[] = [];
-  let tickets: { id: string; number: number; type: string; status: string; created_at: string | null; description: string; customer_unread: boolean }[] = [];
+  let tickets: {
+    id: string;
+    number: number;
+    type: string;
+    status: string;
+    created_at: string | null;
+    description: string;
+    customer_unread: boolean;
+    awaiting_since: string | null;
+  }[] = [];
 
   if (user) {
     const [{ data: profile }, { data: myOrders }, { data: myTickets }] = await Promise.all([
@@ -35,7 +44,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
         .limit(20),
       supabase
         .from("support_tickets")
-        .select("id, number, type, status, created_at, description, customer_unread")
+        .select("id, number, type, status, created_at, description, customer_unread, awaiting_since")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(10),
@@ -56,8 +65,11 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
         </span>
         <h1 className="font-display mt-2 text-[clamp(30px,4.5vw,44px)] font-semibold leading-tight">Como podemos ajudar?</h1>
         <p className="mt-2 max-w-xl text-[16px] text-muted">
-          Manutenção, garantia ou dúvida: abra um chamado e a equipe responde pelo WhatsApp. {STORE.hours}.
+          Manutenção, garantia ou dúvida: abra um chamado e acompanhe a resposta por aqui. Avisamos também pelo WhatsApp.
         </p>
+        <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-green/10 px-3.5 py-1.5 text-[13.5px] font-semibold text-[#0f5132]">
+          ⏱ Respondemos em até {SLA_HOURS} horas
+        </span>
       </div>
 
       {tickets.length > 0 && (
@@ -79,6 +91,10 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                         )}
                       </span>
                       <span className="block truncate text-xs text-muted">{t.description}</span>
+                      {(() => {
+                        const d = slaDeadline(t.awaiting_since);
+                        return d ? <span className="block text-xs font-medium text-[#0f5132]">⏱ Resposta até {friendlyDeadline(d)}</span> : null;
+                      })()}
                     </span>
                     <span className="text-xs text-muted">{t.created_at ? new Date(t.created_at).toLocaleDateString("pt-BR") : ""}</span>
                     {st && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${toneCls[st.tone]}`}>{st.label}</span>}

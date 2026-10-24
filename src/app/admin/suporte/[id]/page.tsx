@@ -4,9 +4,10 @@ import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fmtPhone } from "@/lib/customers";
 import { siteUrl, waTo } from "@/lib/store";
-import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
+import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, slaDeadline, slaState, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { ChatScroll } from "@/components/chat-scroll";
 import { assignToMe, replyAsStaff, saveTicketNote, setTicketStatus } from "../actions";
 
 export const metadata = { title: "Chamado" };
@@ -28,6 +29,7 @@ type Ticket = {
   updated_at: string | null;
   resolved_at: string | null;
   staff_unread: boolean;
+  awaiting_since: string | null;
   order: { id: string; number: number; status: string } | null;
 };
 
@@ -80,6 +82,8 @@ export default async function ChamadoPage({
 
   const ty = TICKET_TYPE[t.type];
   const st = TICKET_STATUS[t.status];
+  const sla = slaState(t.awaiting_since);
+  const deadline = slaDeadline(t.awaiting_since);
   const first = (t.name ?? "").split(" ")[0] || "tudo bem";
   const waMsg = `Olá, ${first}! Aqui é da Intell Motors, sobre o seu chamado #${t.number} (${ty.label.toLowerCase()}).`;
 
@@ -96,6 +100,22 @@ export default async function ChamadoPage({
         }
       />
       <Flash ok={ok} erro={erro} />
+
+      {/* prazo de resposta */}
+      {sla && deadline && (
+        <div
+          className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl px-5 py-3.5 text-[14px] ${
+            sla.level === "late" ? "bg-red/10 text-[#7a1f23]" : sla.level === "warn" ? "bg-amber/10 text-[#6b4300]" : "bg-green/10 text-[#0f5132]"
+          }`}
+        >
+          <span className="text-[20px]">⏱</span>
+          <span className="flex-1">
+            <b>{sla.label}</b> · o cliente espera resposta até{" "}
+            {deadline.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (prazo de{" "}
+            {SLA_HOURS} h). Responder na conversa abaixo cumpre o prazo.
+          </span>
+        </div>
+      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
         <div className="space-y-5">
@@ -148,7 +168,8 @@ export default async function ChamadoPage({
                 {messages.length === 0 ? (
                   <p className="mt-3 text-sm text-muted">Nenhuma resposta ainda.</p>
                 ) : (
-                  <ul className="mt-4 space-y-3">
+                  <ChatScroll count={messages.length} className="mt-4">
+                  <ul className="space-y-3">
                     {messages.map((m) => {
                       const mine = m.author === "staff";
                       return (
@@ -167,6 +188,7 @@ export default async function ChamadoPage({
                       );
                     })}
                   </ul>
+                  </ChatScroll>
                 )}
               </Section>
               {canWrite && (

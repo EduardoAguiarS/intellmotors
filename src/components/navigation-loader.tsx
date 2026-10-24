@@ -16,14 +16,29 @@ import { BoltIcon } from "@/components/store/icons";
 
 const SHOW_AFTER = 250; // ms
 const MIN_VISIBLE = 1000; // ms
-const MAX_WAIT = 15000; // segurança: nunca fica preso na tela
+const MAX_WAIT = 10000; // segurança: nunca fica preso na tela
 
 type Phase = "idle" | "pending" | "shown" | "finishing";
+
+/**
+ * Chave de uma rota: caminho + busca, sempre no mesmo formato (sem #âncora). A busca passa pelo
+ * URLSearchParams para "a b", "a+b" e "a%20b" virarem a mesma coisa (senão a mesma página
+ * pareceria outra, e o carregador esperaria uma navegação que não existe).
+ */
+const keyOf = (pathname: string, search: string) => {
+  let p = pathname;
+  try {
+    p = decodeURI(pathname);
+  } catch {
+    /* endereço malformado: usa como está */
+  }
+  return `${p}?${new URLSearchParams(search).toString()}`;
+};
 
 export function NavigationLoader() {
   const pathname = usePathname();
   const search = useSearchParams();
-  const routeKey = `${pathname}?${search.toString()}`;
+  const routeKey = keyOf(pathname, search.toString());
 
   const [visible, setVisible] = useState(false);
   const [fading, setFading] = useState(false);
@@ -35,7 +50,8 @@ export function NavigationLoader() {
   const shownAt = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastKey = useRef(routeKey);
+  const lastKey = useRef(routeKey); // rota que está na tela
+  const target = useRef<string | null>(null); // para onde a navegação vai
 
   const clearAll = useCallback(() => {
     timers.current.forEach(clearTimeout);
@@ -48,6 +64,7 @@ export function NavigationLoader() {
   const reset = useCallback(() => {
     clearAll();
     phase.current = "idle";
+    target.current = null;
     setVisible(false);
     setFading(false);
     setCharged(false);
@@ -64,13 +81,24 @@ export function NavigationLoader() {
     ticker.current = setInterval(() => setP((v) => v + (0.9 - v) * 0.07), 120);
   }, []);
 
-  const start = useCallback(() => {
-    if (phase.current !== "idle") return;
-    phase.current = "pending";
-    later(() => phase.current === "pending" && show(), SHOW_AFTER);
-    later(reset, MAX_WAIT);
+  const start = useCallback(
+    (to: string) => {
+      // destino = página que já está na tela (voltar instantâneo, mesmo link, só #âncora): nada a carregar
+      if (to === lastKey.current) return;
+      if (phase.current !== "idle") return;
+      phase.current = "pending";
+      target.current = to;
+      later(() => {
+        if (phase.current !== "pending") return;
+        // a página pode ter chegado sem a gente perceber (ex.: voltar do navegador): confere antes de mostrar
+        if (target.current === lastKey.current) return reset();
+        show();
+      }, SHOW_AFTER);
+      later(reset, MAX_WAIT);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, reset]);
+    [show, reset]
+  );
 
   const finish = useCallback(() => {
     if (phase.current === "pending") return reset(); // chegou rápido: nunca apareceu
@@ -96,37 +124,43 @@ export function NavigationLoader() {
 
   // começo da navegação: clique em link interno, busca por formulário (GET) ou voltar/avançar
   useEffect(() => {
-    const here = () => `${location.pathname}${location.search}`;
-
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a");
       if (!a || !a.href || a.target === "_blank" || a.hasAttribute("download")) return;
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
-      if (`${url.pathname}${url.search}` === here()) return; // mesma página (ou só #âncora)
       if (url.pathname.startsWith("/auth/") || url.pathname.includes("/exportar")) return; // não é tela
-      start();
+      start(keyOf(url.pathname, url.search));
     };
 
     const onSubmit = (e: SubmitEvent) => {
       const form = e.target as HTMLFormElement;
       // só busca/filtro (GET); formulários de ação já mostram "Salvando…" no botão
-      if (e.defaultPrevented || (form.getAttribute("method") ?? "get").toLowerCase() !== "get" || form.getAttribute("action")?.startsWith("javascript")) return;
-      start();
+      const method = (form.getAttribute("method") ?? "get").toLowerCase();
+      if (e.defaultPrevented || method !== "get" || form.getAttribute("action")?.startsWith("javascript")) return;
+      const url = new URL(form.getAttribute("action") || location.pathname, location.href);
+      const params = new URLSearchParams();
+      new FormData(form).forEach((v, k) => typeof v === "string" && params.append(k, v));
+      start(keyOf(url.pathname, params.toString()));
     };
 
-    const onPop = () => start();
+    // voltar/avançar: o endereço já é o de destino quando este evento chega
+    const onPop = () => start(keyOf(location.pathname, location.search));
+    // página restaurada do cache do navegador (bfcache): nunca deixa o carregador na tela
+    const onShow = (e: PageTransitionEvent) => e.persisted && reset();
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
     window.addEventListener("popstate", onPop);
+    window.addEventListener("pageshow", onShow);
     return () => {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pageshow", onShow);
     };
-  }, [start]);
+  }, [start, reset]);
 
   useEffect(() => clearAll, [clearAll]);
 
