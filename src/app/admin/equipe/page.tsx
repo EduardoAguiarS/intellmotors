@@ -57,7 +57,7 @@ export default async function EquipePage({
           <p className="mt-1 text-sm text-muted">
             Mande o convite abaixo. Depois que a pessoa criar a conta (por e-mail ou Google), adicione de novo aqui com o mesmo e-mail.
           </p>
-          <p className="mt-3 rounded-xl bg-bg px-3.5 py-2.5 text-[13px] text-ink-2">{inviteText}</p>
+          <p className="mt-3 rounded-xl bg-bg px-3.5 py-2.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{inviteText}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a
               href={waShare(inviteText)}
@@ -83,31 +83,29 @@ export default async function EquipePage({
               return (
                 <li key={m.user_id} className={`border-t border-line-2 px-5 py-4 ${m.active ? "" : "bg-bg/60"}`}>
                   <form action={updateMember.bind(null, m.user_id)}>
-                    <fieldset disabled={locked} className="grid items-end gap-3 sm:grid-cols-[1.2fr_1fr_auto_auto]">
-                      <div className="min-w-0">
-                        <input
-                          name="display_name"
-                          defaultValue={m.display_name ?? ""}
-                          placeholder="Nome"
-                          className={`${inputCls} font-semibold`}
-                        />
-                        <span className="mt-1 block truncate text-xs text-muted">
-                          {emailOf.get(m.user_id)}
-                          {isMe && " · você"}
-                        </span>
-                      </div>
-                      <select name="role_id" defaultValue={m.role?.id} className={inputCls}>
+                    {/* campos na mesma linha, alinhados pelo centro; o e-mail fica numa linha própria embaixo */}
+                    <fieldset disabled={locked} className="grid items-center gap-3 sm:grid-cols-[1.2fr_1fr_auto_auto]">
+                      <input
+                        name="display_name"
+                        defaultValue={m.display_name ?? ""}
+                        placeholder="Nome"
+                        aria-label="Nome no painel"
+                        className={`${inputCls} font-semibold`}
+                      />
+                      <select name="role_id" defaultValue={m.role?.id} aria-label="Cargo" className={inputCls}>
                         {roles.map((r) => (
                           <option key={r.id} value={r.id} disabled={r.is_superadmin && !me.role.is_superadmin}>
                             {r.name}
                           </option>
                         ))}
                       </select>
-                      <div className="pb-2">
-                        <Toggle name="active" defaultChecked={m.active !== false} label="Ativo" />
-                      </div>
-                      {!locked && <SubmitButton className={`${btn("default", "sm")} mb-1`}>Salvar</SubmitButton>}
+                      <Toggle name="active" defaultChecked={m.active !== false} label="Ativo" />
+                      {!locked && <SubmitButton className={btn("default", "sm")}>Salvar</SubmitButton>}
                     </fieldset>
+                    <span className="mt-1.5 block truncate text-xs text-muted">
+                      {emailOf.get(m.user_id)}
+                      {isMe && " · você"}
+                    </span>
                   </form>
                   {!locked && !isMe && (
                     <form action={removeMember.bind(null, m.user_id)} className="mt-2">
