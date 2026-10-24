@@ -8,6 +8,7 @@ import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, slaDeadline, slaState, type Tick
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { ChatScroll } from "@/components/chat-scroll";
+import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { assignToMe, replyAsStaff, saveTicketNote, setTicketStatus } from "../actions";
 
 export const metadata = { title: "Chamado" };
@@ -33,7 +34,7 @@ type Ticket = {
   order: { id: string; number: number; status: string } | null;
 };
 
-type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; created_at: string };
+type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; attachments: string[]; created_at: string };
 
 const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 
@@ -64,11 +65,17 @@ export default async function ChamadoPage({
     t.assigned_to
       ? service.from("staff_users").select("display_name").eq("user_id", t.assigned_to).maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from("support_messages").select("id, author, author_id, body, created_at").eq("ticket_id", t.id).order("created_at"),
+    supabase.from("support_messages").select("id, author, author_id, body, attachments, created_at").eq("ticket_id", t.id).order("created_at"),
     service.from("staff_users").select("user_id, display_name"),
   ]);
   const messages = (msgRows ?? []) as Message[];
   const staffName = new Map((staffRows ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
+  // fotos da conversa: links temporários (1 h), o bucket é privado
+  const msgPaths = messages.flatMap((m) => m.attachments ?? []);
+  const { data: msgSigned } = msgPaths.length
+    ? await service.storage.from("support").createSignedUrls(msgPaths, 60 * 60)
+    : { data: [] };
+  const photoUrl = new Map((msgSigned ?? []).map((s) => [s.path ?? "", s.signedUrl]));
   // a equipe abriu o chamado: a novidade do cliente já foi vista
   if (t.staff_unread) await service.from("support_tickets").update({ staff_unread: false }).eq("id", t.id);
 
@@ -182,7 +189,19 @@ export default async function ChamadoPage({
                             <span className={`mb-1 block text-[11.5px] font-semibold ${mine ? "text-white/60" : "text-muted"}`}>
                               {mine ? staffName.get(m.author_id ?? "") ?? "Equipe" : t.name ?? "Cliente"} · {dt(m.created_at)}
                             </span>
-                            <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>
+                            {m.body && <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>}
+                            {m.attachments?.length > 0 && (
+                              <span className={`flex flex-wrap gap-2 ${m.body ? "mt-2.5" : "mt-0.5"}`}>
+                                {m.attachments.map((p) =>
+                                  photoUrl.get(p) ? (
+                                    <a key={p} href={photoUrl.get(p)} target="_blank" rel="noopener" className="h-20 w-20 overflow-hidden rounded-lg border border-white/20">
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img src={photoUrl.get(p)} alt="Foto" className="h-full w-full object-cover" />
+                                    </a>
+                                  ) : null
+                                )}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -192,19 +211,17 @@ export default async function ChamadoPage({
                 )}
               </Section>
               {canWrite && (
-                <form action={replyAsStaff.bind(null, t.id)} className="mt-5">
-                  <textarea
-                    name="body"
-                    rows={3}
-                    required
-                    maxLength={4000}
+                <div className="mt-5">
+                  <TicketReplyForm
+                    action={replyAsStaff.bind(null, t.id)}
+                    userId={staff.user_id}
+                    ticketId={t.id}
                     placeholder={`Responder ao ${(t.name ?? "cliente").split(" ")[0]}…`}
-                    className={inputCls}
+                    submitText="Enviar resposta"
+                    submitClass={btn("primary", "sm")}
+                    inputClass={inputCls}
                   />
-                  <SubmitButton pendingText="Enviando…" className={`${btn("primary", "sm")} mt-2`}>
-                    Enviar resposta
-                  </SubmitButton>
-                </form>
+                </div>
               )}
             </div>
           </Card>

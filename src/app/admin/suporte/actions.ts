@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { TicketStatus } from "@/lib/support";
+import { readMessagePhotos, supportPhotoPrefix, type TicketStatus } from "@/lib/support";
 
 function back(id: string, key: "ok" | "erro", msg: string): never {
   redirect(`/admin/suporte/${id}?${key}=${encodeURIComponent(msg)}`);
@@ -64,14 +64,17 @@ export async function assignToMe(id: string) {
 export async function replyAsStaff(id: string, fd: FormData) {
   const staff = await guard(id);
   const body = String(fd.get("body") ?? "").trim();
-  if (!body) back(id, "erro", "Escreva a resposta.");
+  const attachments = readMessagePhotos(fd, supportPhotoPrefix(staff.user_id, id));
+  if (!body && !attachments.length) back(id, "erro", "Escreva a resposta ou anexe uma foto.");
   if (body.length > 4000) back(id, "erro", "A resposta ficou longa demais (máximo 4.000 caracteres).");
 
   const supabase = await createClient();
   const { data: t } = await supabase.from("support_tickets").select("status, assigned_to").eq("id", id).maybeSingle();
   if (!t) back(id, "erro", "Chamado não encontrado.");
 
-  const { error } = await supabase.from("support_messages").insert({ ticket_id: id, author: "staff", author_id: staff.user_id, body });
+  const { error } = await supabase
+    .from("support_messages")
+    .insert({ ticket_id: id, author: "staff", author_id: staff.user_id, body, attachments });
   if (error) back(id, "erro", error.message);
 
   await supabase

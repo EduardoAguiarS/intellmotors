@@ -17,6 +17,22 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; tone: "warn" |
 };
 
 export const MAX_TICKET_PHOTOS = 4;
+/** Fotos por mensagem da conversa. */
+export const MAX_MESSAGE_PHOTOS = 4;
+/** Tamanho máximo da foto ORIGINAL (antes da otimização, que reduz para ~200–400 KB). */
+export const MAX_SUPPORT_PHOTO_BYTES = 20 * 1024 * 1024;
+
+/** Pasta das fotos da conversa: dentro da pasta de quem envia (as regras do bucket exigem isso). */
+export const supportPhotoPrefix = (userId: string, ticketId: string) => `${userId}/chamados/${ticketId}/`;
+
+/** Lê os caminhos das fotos enviados no formulário, aceitando só os da pasta esperada. */
+export function readMessagePhotos(fd: FormData, prefix: string) {
+  return fd
+    .getAll("attachments")
+    .map(String)
+    .filter((p) => p.startsWith(prefix) && !p.includes(".."))
+    .slice(0, MAX_MESSAGE_PHOTOS);
+}
 
 /* ---------- prazo de resposta ---------- */
 

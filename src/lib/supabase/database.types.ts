@@ -1242,6 +1242,7 @@ export type Database = {
       }
       support_messages: {
         Row: {
+          attachments: string[]
           author: string
           author_id: string | null
           body: string
@@ -1250,6 +1251,7 @@ export type Database = {
           ticket_id: string
         }
         Insert: {
+          attachments?: string[]
           author: string
           author_id?: string | null
           body: string
@@ -1258,6 +1260,7 @@ export type Database = {
           ticket_id: string
         }
         Update: {
+          attachments?: string[]
           author?: string
           author_id?: string | null
           body?: string

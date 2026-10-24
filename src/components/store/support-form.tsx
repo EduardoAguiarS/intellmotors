@@ -2,10 +2,10 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { compressImage, extOf, MAX_ORIGINAL_BYTES } from "@/lib/image-compress";
+import { compressImage, extOf } from "@/lib/image-compress";
 import { maskPhone } from "@/lib/validators";
 import { waLink } from "@/lib/store";
-import { MAX_TICKET_PHOTOS, SLA_HOURS, TICKET_TYPE, friendlyDeadline, type TicketType } from "@/lib/support";
+import { MAX_SUPPORT_PHOTO_BYTES, MAX_TICKET_PHOTOS, SLA_HOURS, TICKET_TYPE, friendlyDeadline, type TicketType } from "@/lib/support";
 import { createTicket } from "@/app/(loja)/suporte/actions";
 
 type OrderOpt = { id: string; label: string };
@@ -44,8 +44,8 @@ export function SupportForm({
     if (!list.length) return;
     const sb = createClient();
     for (const [i, f] of list.entries()) {
-      if (f.size > MAX_ORIGINAL_BYTES) {
-        setError(`"${f.name}" é grande demais.`);
+      if (f.size > MAX_SUPPORT_PHOTO_BYTES) {
+        setError(`"${f.name}" passa de 20 MB.`);
         continue;
       }
       setUploading(`Enviando foto ${i + 1} de ${list.length}…`);
@@ -163,7 +163,7 @@ export function SupportForm({
 
       {/* fotos */}
       <span className={lbl}>
-        Fotos <span className="font-normal text-muted">(opcional, até {MAX_TICKET_PHOTOS}, ajudam muito no diagnóstico)</span>
+        Fotos <span className="font-normal text-muted">(opcional, até {MAX_TICKET_PHOTOS} de até 20 MB, ajudam muito no diagnóstico)</span>
       </span>
       {userId ? (
         <div className="flex flex-wrap gap-2.5">

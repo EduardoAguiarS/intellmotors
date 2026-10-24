@@ -4,8 +4,8 @@ import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { waLink } from "@/lib/store";
-import { SubmitButton } from "@/components/admin/submit-button";
 import { ChatScroll } from "@/components/chat-scroll";
+import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { replyAsCustomer } from "../actions";
 
 export const metadata = { title: "Seu chamado" };
@@ -22,7 +22,7 @@ type Ticket = {
   awaiting_since: string | null;
   order: { id: string; number: number } | null;
 };
-type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; created_at: string };
+type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; attachments: string[]; created_at: string };
 
 const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
 const toneCls = { warn: "bg-amber/10 text-amber", info: "bg-[#0A84FF]/10 text-[#0A84FF]", ok: "bg-green/10 text-green" };
@@ -51,13 +51,19 @@ export default async function ChamadoClientePage({
 
   const service = createServiceClient();
   const [{ data: msgRows }, { data: staffRows }, { data: signed }] = await Promise.all([
-    supabase.from("support_messages").select("id, author, author_id, body, created_at").eq("ticket_id", t.id).order("created_at"),
+    supabase.from("support_messages").select("id, author, author_id, body, attachments, created_at").eq("ticket_id", t.id).order("created_at"),
     service.from("staff_users").select("user_id, display_name"),
     t.attachments?.length ? service.storage.from("support").createSignedUrls(t.attachments, 60 * 60) : Promise.resolve({ data: [] }),
   ]);
   const messages = (msgRows ?? []) as Message[];
   const staffName = new Map((staffRows ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
   const photos = (signed ?? []).map((s) => s.signedUrl).filter(Boolean) as string[];
+  // fotos das mensagens: links temporários (1 h), o bucket é privado
+  const msgPaths = messages.flatMap((m) => m.attachments ?? []);
+  const { data: msgSigned } = msgPaths.length
+    ? await service.storage.from("support").createSignedUrls(msgPaths, 60 * 60)
+    : { data: [] };
+  const photoUrl = new Map((msgSigned ?? []).map((s) => [s.path ?? "", s.signedUrl]));
   // o cliente abriu: a resposta da equipe já foi vista
   if (t.customer_unread) await service.from("support_tickets").update({ customer_unread: false }).eq("id", t.id);
 
@@ -132,7 +138,19 @@ export default async function ChamadoClientePage({
                   <span className={`mb-1 block text-[11.5px] font-semibold ${mine ? "text-brand-700" : "text-white/60"}`}>
                     {mine ? "Você" : `${staffName.get(m.author_id ?? "") ?? "Equipe"} · Intell Motors`} · {dt(m.created_at)}
                   </span>
-                  <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>
+                  {m.body && <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>}
+                  {m.attachments?.length > 0 && (
+                    <span className={`flex flex-wrap gap-2 ${m.body ? "mt-2.5" : "mt-0.5"}`}>
+                      {m.attachments.map((p) =>
+                        photoUrl.get(p) ? (
+                          <a key={p} href={photoUrl.get(p)} target="_blank" rel="noopener" className="h-20 w-20 overflow-hidden rounded-lg border border-black/10">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={photoUrl.get(p)} alt="Foto" className="h-full w-full object-cover" />
+                          </a>
+                        ) : null
+                      )}
+                    </span>
+                  )}
                 </div>
               </li>
             );
@@ -146,35 +164,32 @@ export default async function ChamadoClientePage({
         </ul>
         </ChatScroll>
 
-        <form id="fim" action={replyAsCustomer.bind(null, t.id)} className="mt-6 scroll-mt-24 border-t border-line-2 pt-5">
-          <label className="mb-1.5 block text-[14px] font-semibold">
-            {t.status === "resolved" ? "Ainda precisa de ajuda? Escreva e o chamado reabre" : "Responder"}
-          </label>
-          <textarea
-            name="body"
-            rows={3}
-            required
-            maxLength={4000}
+        <div id="fim" className="mt-6 scroll-mt-24 border-t border-line-2 pt-5">
+          <TicketReplyForm
+            action={replyAsCustomer.bind(null, t.id)}
+            userId={user.id}
+            ticketId={t.id}
             placeholder="Escreva sua mensagem…"
-            className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
+            label={
+              <span className="mb-1.5 block text-[14px] font-semibold">
+                {t.status === "resolved" ? "Ainda precisa de ajuda? Escreva e o chamado reabre" : "Responder"}
+              </span>
+            }
+            submitText="Enviar mensagem"
+            submitClass="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60"
+            inputClass="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
+            footer={
+              <a
+                href={waLink(`Olá! Sobre o meu chamado #${t.number} no site.`)}
+                target="_blank"
+                rel="noopener"
+                className="text-[13.5px] font-medium text-[#128C7E] hover:underline"
+              >
+                Prefere o WhatsApp?
+              </a>
+            }
           />
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <SubmitButton
-              pendingText="Enviando…"
-              className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60"
-            >
-              Enviar mensagem
-            </SubmitButton>
-            <a
-              href={waLink(`Olá! Sobre o meu chamado #${t.number} no site.`)}
-              target="_blank"
-              rel="noopener"
-              className="text-[13.5px] font-medium text-[#128C7E] hover:underline"
-            >
-              Prefere o WhatsApp?
-            </a>
-          </div>
-        </form>
+        </div>
       </div>
     </div>
   );

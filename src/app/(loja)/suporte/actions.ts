@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isValidPhone } from "@/lib/validators";
-import { MAX_TICKET_PHOTOS, TICKET_TYPE, type TicketType } from "@/lib/support";
+import { MAX_TICKET_PHOTOS, TICKET_TYPE, readMessagePhotos, supportPhotoPrefix, type TicketType } from "@/lib/support";
 
 export type TicketInput = {
   type: string;
@@ -89,7 +89,8 @@ export async function replyAsCustomer(ticketId: string, fd: FormData) {
   const user = await getUser();
   if (!user) redirect(`/entrar?next=${encodeURIComponent(path)}`);
   const body = String(fd.get("body") ?? "").trim();
-  if (!body) redirect(`${path}?erro=${encodeURIComponent("Escreva a mensagem.")}`);
+  const attachments = readMessagePhotos(fd, supportPhotoPrefix(user.id, ticketId));
+  if (!body && !attachments.length) redirect(`${path}?erro=${encodeURIComponent("Escreva a mensagem ou anexe uma foto.")}`);
   if (body.length > 4000) redirect(`${path}?erro=${encodeURIComponent("A mensagem ficou longa demais.")}`);
 
   const supabase = await createClient();
@@ -101,7 +102,9 @@ export async function replyAsCustomer(ticketId: string, fd: FormData) {
     .maybeSingle();
   if (!t) redirect("/suporte");
 
-  const { error } = await supabase.from("support_messages").insert({ ticket_id: t.id, author: "customer", author_id: user.id, body });
+  const { error } = await supabase
+    .from("support_messages")
+    .insert({ ticket_id: t.id, author: "customer", author_id: user.id, body, attachments });
   if (error) redirect(`${path}?erro=${encodeURIComponent("Não foi possível enviar. Tente de novo.")}`);
 
   await createServiceClient()
