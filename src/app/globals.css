@@ -73,10 +73,21 @@ body {
   }
 }
 
-/* Carregamento entre páginas: os segmentos acendem em sequência, como a bateria carregando. */
-@keyframes loaderSeg {
-  0%, 100% { background-color: #E5E7EB; }
-  30% { background-color: #F7931E; }
+/*
+ * Carregamento entre páginas: o ícone em preto e branco "carrega" de baixo para cima com a cor da marca,
+ * dá um pulso ao completar e some para recomeçar (o recomeço fica invisível: a cor volta já recortada).
+ */
+@keyframes boltCharge {
+  0% { clip-path: inset(100% 0 0 0); opacity: 1; transform: none; }
+  62% { clip-path: inset(0 0 0 0); opacity: 1; transform: none; }
+  72% { clip-path: inset(0 0 0 0); opacity: 1; transform: scale(1.06); }
+  84% { clip-path: inset(0 0 0 0); opacity: 1; transform: none; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; transform: none; }
+}
+/* brilho laranja atrás do ícone no momento em que completa a carga */
+@keyframes boltGlow {
+  0%, 55%, 100% { opacity: 0; transform: scale(.8); }
+  72% { opacity: .55; transform: scale(1.35); }
 }
 @keyframes loaderIn {
   from { opacity: 0; }

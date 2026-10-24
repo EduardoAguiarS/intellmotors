@@ -1,6 +1,6 @@
 import { PageLoader } from "@/components/page-loader";
 
-/** Aparece entre as telas do painel (o menu lateral continua na tela). */
+/** Aparece em tela cheia enquanto a próxima tela do painel carrega. */
 export default function Loading() {
-  return <PageLoader minHeight="min-h-[70vh]" />;
+  return <PageLoader />;
 }

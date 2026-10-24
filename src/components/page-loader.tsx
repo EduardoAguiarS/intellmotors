@@ -1,29 +1,44 @@
 import { BoltIcon } from "@/components/store/icons";
 
 /**
- * Tela de carregamento entre páginas (usada nos loading.tsx).
- * Aparece com um pequeno atraso (150 ms): se a página abrir rápido, nem chega a piscar.
- * Os segmentos acendem em sequência, como os medidores da loja / bateria carregando.
+ * Tela de carregamento em tela cheia (usada nos loading.tsx).
+ *
+ * O ícone da marca começa em preto e branco e a cor laranja sobe de baixo para cima,
+ * como uma bateria carregando; ao completar, dá um pulso com brilho e recomeça.
+ * Aparece com 150 ms de atraso: se a página abrir rápido, nem chega a piscar.
  */
-export function PageLoader({ minHeight = "min-h-[55vh]" }: { minHeight?: string }) {
+export function PageLoader() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`flex ${minHeight} flex-col items-center justify-center gap-5 motion-safe:animate-[loaderIn_.3s_ease-out_.15s_both]`}
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-bg/95 backdrop-blur-sm motion-safe:animate-[loaderIn_.25s_ease-out_.15s_both]"
     >
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-[28px] text-[#14161A] shadow-[0_14px_32px_-14px_rgba(247,147,30,.8)]">
-        <BoltIcon />
-      </span>
-      <div className="flex gap-1" aria-hidden>
-        {Array.from({ length: 8 }).map((_, i) => (
-          <span
-            key={i}
-            className="h-1.5 w-4 rounded-full bg-[#E5E7EB] motion-safe:animate-[loaderSeg_1.2s_ease-in-out_infinite]"
-            style={{ animationDelay: `${i * 0.1}s` }}
-          />
-        ))}
+      <div className="relative h-[72px] w-[72px]">
+        {/* brilho atrás no momento em que completa */}
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-[22px] bg-brand opacity-0 blur-xl motion-safe:animate-[boltGlow_1.8s_ease-out_infinite]"
+        />
+        {/* preto e branco (fica embaixo) */}
+        <span
+          aria-hidden
+          className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#1D1D1F] text-[38px] text-white"
+        >
+          <BoltIcon fill="currentColor" />
+        </span>
+        {/* colorido: sobe de baixo para cima */}
+        <span
+          aria-hidden
+          className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-brand text-[38px] text-[#14161A] motion-safe:animate-[boltCharge_1.8s_cubic-bezier(.65,0,.35,1)_infinite]"
+        >
+          <BoltIcon fill="currentColor" />
+        </span>
       </div>
+
+      <span className="font-display text-[17px] font-bold tracking-tight text-ink">
+        Intell<span className="text-brand">Motors</span>
+      </span>
       <span className="sr-only">Carregando…</span>
     </div>
   );
