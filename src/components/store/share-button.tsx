@@ -64,7 +64,8 @@ function LinkGlyph() {
  */
 export function ShareButton({ url, title, text }: { url: string; title: string; text: string }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  // de onde veio a última cópia: o bloco "Copiar" só fica verde quando ele mesmo (ou a faixa do link) copiou
+  const [copied, setCopied] = useState<"link" | "instagram" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -94,12 +95,12 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
     setOpen((o) => !o);
   }
 
-  async function copy(msg?: string) {
+  async function copy(from: "link" | "instagram" = "link") {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      if (msg) setNote(msg);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(from);
+      setNote(from === "instagram" ? "Link copiado! Cole na conversa do Instagram." : null);
+      setTimeout(() => setCopied(null), 2000);
     } catch {
       // navegador bloqueou a cópia automática: mostra o link para copiar à mão
       setOpen(false);
@@ -175,12 +176,12 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
               label="Instagram"
               className="bg-[radial-gradient(circle_at_30%_110%,#FFDC80_0%,#FCAF45_15%,#F77737_30%,#E1306C_55%,#C13584_75%,#833AB4_100%)]"
               // copia já no clique (antes de abrir a nova guia) e avisa para colar no Direct
-              onClick={() => void copy("Link copiado! Cole na conversa do Instagram.")}
+              onClick={() => void copy("instagram")}
             >
               <InstagramGlyph />
             </Target>
-            <Target label={copied ? "Copiado!" : "Copiar"} className={copied ? "bg-green" : "bg-ink"} onClick={() => void copy()}>
-              {copied ? "✓" : <LinkGlyph />}
+            <Target label={copied === "link" ? "Copiado!" : "Copiar"} className={copied === "link" ? "bg-green" : "bg-ink"} onClick={() => void copy()}>
+              {copied === "link" ? "✓" : <LinkGlyph />}
             </Target>
           </div>
 
@@ -189,9 +190,9 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
             <button
               type="button"
               onClick={() => void copy()}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold text-white transition ${copied ? "bg-green" : "bg-ink hover:bg-brand hover:text-[#14161A]"}`}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold text-white transition ${copied === "link" ? "bg-green" : "bg-ink hover:bg-brand hover:text-[#14161A]"}`}
             >
-              {copied ? "Copiado ✓" : "Copiar"}
+              {copied === "link" ? "Copiado ✓" : "Copiar"}
             </button>
           </div>
 
@@ -220,7 +221,9 @@ function Target({
       <span className="text-[11.5px] font-medium text-ink-2">{label}</span>
     </>
   );
-  const cls = "group flex flex-col items-center gap-1.5 rounded-xl py-1.5 transition hover:bg-bg";
+  // sem o contorno preto do navegador ao voltar da nova guia; anel laranja só na navegação por teclado
+  const cls =
+    "group flex flex-col items-center gap-1.5 rounded-xl py-1.5 outline-none transition hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand";
   return href ? (
     <a href={href} target="_blank" rel="noopener" onClick={onClick} className={cls}>
       {inner}

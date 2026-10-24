@@ -1,0 +1,254 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createServiceClient } from "@/lib/supabase/server";
+import { allAuthUsers } from "@/lib/customers";
+import { LEVELS, MODULES, levelOf } from "@/lib/permissions";
+import { siteUrl, waShare } from "@/lib/store";
+import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { CopyButton } from "@/components/admin/copy-button";
+import { addMember, deleteRole, removeMember, saveRole, updateMember } from "./actions";
+
+export const metadata = { title: "Equipe e cargos" };
+
+type Role = { id: string; name: string; is_superadmin: boolean; role_permissions: { module: string; action: string }[] };
+type Member = {
+  user_id: string;
+  display_name: string | null;
+  active: boolean | null;
+  created_at: string | null;
+  role: { id: string; name: string; is_superadmin: boolean } | null;
+};
+
+export default async function EquipePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cargo?: string; convite?: string; ok?: string; erro?: string }>;
+}) {
+  const me = await requirePermission("staff", "read");
+  const canWrite = can(me, "staff", "write");
+  const { cargo, convite, ok, erro } = await searchParams;
+
+  const sb = createServiceClient();
+  const [{ data: memberRows }, { data: roleRows }, users] = await Promise.all([
+    sb.from("staff_users").select("user_id, display_name, active, created_at, role:roles(id, name, is_superadmin)").order("created_at"),
+    sb.from("roles").select("id, name, is_superadmin, role_permissions(module, action)").order("created_at"),
+    allAuthUsers(),
+  ]);
+  const members = (memberRows ?? []) as unknown as Member[];
+  const roles = ((roleRows ?? []) as unknown as Role[]).sort((a, b) => Number(b.is_superadmin) - Number(a.is_superadmin));
+  const emailOf = new Map(users.map((u) => [u.id, u.email ?? ""]));
+  const membersOf = (roleId: string) => members.filter((m) => m.role?.id === roleId).length;
+  const editing = cargo === "novo" ? "novo" : roles.find((r) => r.id === cargo) ?? null;
+  const assignable = roles.filter((r) => !r.is_superadmin || me.role.is_superadmin);
+
+  const signupLink = `${siteUrl()}/entrar`;
+  const inviteText = `Oi! Vou te dar acesso ao painel da Intell Motors. Crie sua conta neste link (pode entrar com o Google, usando o e-mail ${convite ?? ""}): ${signupLink} — depois me avisa que eu libero o acesso.`;
+
+  return (
+    <>
+      <PageHeader title="Equipe e cargos" desc="Quem acessa o painel e o que cada cargo pode ver e editar." />
+      <Flash ok={ok} erro={erro === "sem-conta" ? undefined : erro} />
+
+      {/* e-mail sem conta: convite pronto */}
+      {erro === "sem-conta" && convite && (
+        <Card className="mb-5 border-[1.5px] border-amber/40 p-5">
+          <b className="block">{convite} ainda não tem conta na loja.</b>
+          <p className="mt-1 text-sm text-muted">
+            Mande o convite abaixo. Depois que a pessoa criar a conta (por e-mail ou Google), adicione de novo aqui com o mesmo e-mail.
+          </p>
+          <p className="mt-3 rounded-xl bg-bg px-3.5 py-2.5 text-[13px] text-ink-2">{inviteText}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={waShare(inviteText)}
+              target="_blank"
+              rel="noopener"
+              className="rounded-full bg-[#25D366] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1DA851]"
+            >
+              Mandar no WhatsApp
+            </a>
+            <CopyButton text={inviteText} label="Copiar mensagem" className={btn("default", "sm")} />
+          </div>
+        </Card>
+      )}
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+        {/* EQUIPE */}
+        <Card>
+          <h2 className="font-display px-5 pt-5 text-[15px] font-semibold">Pessoas com acesso ({members.filter((m) => m.active).length})</h2>
+          <ul className="mt-2">
+            {members.map((m) => {
+              const isMe = m.user_id === me.user_id;
+              const locked = !canWrite || (!!m.role?.is_superadmin && !me.role.is_superadmin);
+              return (
+                <li key={m.user_id} className={`border-t border-line-2 px-5 py-4 ${m.active ? "" : "bg-bg/60"}`}>
+                  <form action={updateMember.bind(null, m.user_id)}>
+                    <fieldset disabled={locked} className="grid items-end gap-3 sm:grid-cols-[1.2fr_1fr_auto_auto]">
+                      <div className="min-w-0">
+                        <input
+                          name="display_name"
+                          defaultValue={m.display_name ?? ""}
+                          placeholder="Nome"
+                          className={`${inputCls} font-semibold`}
+                        />
+                        <span className="mt-1 block truncate text-xs text-muted">
+                          {emailOf.get(m.user_id)}
+                          {isMe && " · você"}
+                        </span>
+                      </div>
+                      <select name="role_id" defaultValue={m.role?.id} className={inputCls}>
+                        {roles.map((r) => (
+                          <option key={r.id} value={r.id} disabled={r.is_superadmin && !me.role.is_superadmin}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pb-2">
+                        <Toggle name="active" defaultChecked={m.active !== false} label="Ativo" />
+                      </div>
+                      {!locked && <SubmitButton className={`${btn("default", "sm")} mb-1`}>Salvar</SubmitButton>}
+                    </fieldset>
+                  </form>
+                  {!locked && !isMe && (
+                    <form action={removeMember.bind(null, m.user_id)} className="mt-2">
+                      <SubmitButton
+                        pendingText="…"
+                        className="text-[12.5px] font-medium text-red hover:underline"
+                        confirm={{
+                          title: `Tirar ${m.display_name ?? "esta pessoa"} da equipe?`,
+                          message: "Ela perde o acesso ao painel na hora. A conta de cliente continua existindo.",
+                          tone: "danger",
+                          confirmText: "Tirar da equipe",
+                          cancelText: "Voltar",
+                        }}
+                      >
+                        Tirar da equipe
+                      </SubmitButton>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+
+        {/* ADICIONAR */}
+        {canWrite && (
+          <Card className="p-6 xl:sticky xl:top-6">
+            <form action={addMember}>
+              <Section first title="Adicionar pessoa" desc="A pessoa precisa ter conta na loja (cadastro por e-mail ou Google). Se ainda não tiver, o painel prepara a mensagem de convite.">
+                <Field label="E-mail da conta" required>
+                  <input name="email" type="email" required defaultValue={convite ?? ""} placeholder="nome@email.com" className={inputCls} />
+                </Field>
+                <Field label="Nome no painel" required>
+                  <input name="display_name" required placeholder="Ex.: Maria (vendas)" className={inputCls} />
+                </Field>
+                <Field label="Cargo" required>
+                  <select name="role_id" required defaultValue="" className={inputCls}>
+                    <option value="" disabled>Escolha…</option>
+                    {assignable.map((r) => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
+                    ))}
+                  </select>
+                </Field>
+              </Section>
+              <SubmitButton className={`${btn("primary")} mt-5 w-full`}>Adicionar à equipe</SubmitButton>
+            </form>
+          </Card>
+        )}
+      </div>
+
+      {/* CARGOS */}
+      <h2 id="cargos" className="font-display mb-1 mt-10 scroll-mt-6 text-lg font-semibold">Cargos</h2>
+      <p className="mb-4 text-sm text-muted">Cada cargo define o que a pessoa vê e edita. Superadmin tem acesso total, sempre.</p>
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.2fr]">
+        <Card>
+          <ul>
+            {roles.map((r, i) => {
+              const areas = MODULES.filter((m) => levelOf(r.role_permissions, m.id) !== "none");
+              return (
+                <li key={r.id} className={`${i > 0 ? "border-t border-line-2" : ""} ${editing !== "novo" && editing?.id === r.id ? "bg-brand-50" : ""}`}>
+                  <Link href={`/admin/equipe?cargo=${r.id}#cargos`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-bg/60">
+                    <div className="min-w-0 flex-1">
+                      <b>{r.name}</b>
+                      <span className="block truncate text-xs text-muted">
+                        {r.is_superadmin ? "Acesso total" : areas.length ? areas.map((a) => a.label).join(", ") : "Nenhuma área"}
+                      </span>
+                    </div>
+                    <Chip tone={r.is_superadmin ? "dark" : "neutral"}>
+                      {membersOf(r.id)} pessoa{membersOf(r.id) === 1 ? "" : "s"}
+                    </Chip>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {canWrite && (
+            <div className="border-t border-line-2 p-4">
+              <Link href="/admin/equipe?cargo=novo#cargos" className={btn("soft", "sm")}>+ Novo cargo</Link>
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          {!editing ? (
+            <p className="py-10 text-center text-sm text-muted">Escolha um cargo ao lado para ver ou editar as permissões.</p>
+          ) : editing !== "novo" && editing.is_superadmin ? (
+            <Section first title={editing.name} desc="Acesso total a todas as áreas, inclusive equipe e configurações. Não pode ser editado nem excluído.">
+              <p className="mt-4 rounded-xl bg-bg px-4 py-3 text-sm text-muted">🔒 Dê esse cargo só para quem administra a loja.</p>
+            </Section>
+          ) : (
+            <form action={saveRole.bind(null, editing === "novo" ? null : editing.id)} key={editing === "novo" ? "novo" : editing.id}>
+              <fieldset disabled={!canWrite}>
+                <Section first title={editing === "novo" ? "Novo cargo" : `Editar ${editing.name}`}>
+                  <Field label="Nome do cargo" required>
+                    <input name="name" required defaultValue={editing === "novo" ? "" : editing.name} placeholder="Ex.: Técnico" className={inputCls} />
+                  </Field>
+                </Section>
+                <Section title="Permissões">
+                  <div className="mt-3 divide-y divide-line-2 rounded-2xl border border-line-2">
+                    {MODULES.map((m) => {
+                      const cur = editing === "novo" ? "none" : levelOf(editing.role_permissions, m.id);
+                      return (
+                        <div key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                          <div className="min-w-0 flex-1">
+                            <b className="text-[14px]">{m.label}</b>
+                            <span className="block text-xs text-muted">{m.hint}</span>
+                          </div>
+                          <div className="flex rounded-full bg-bg p-0.5">
+                            {LEVELS.map((l) => (
+                              <label
+                                key={l.id}
+                                className="cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium text-muted transition has-[:checked]:bg-white has-[:checked]:text-ink has-[:checked]:shadow-sm"
+                              >
+                                <input type="radio" name={`perm_${m.id}`} value={l.id} defaultChecked={cur === l.id} className="sr-only" />
+                                {l.label}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Section>
+                {canWrite && (
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <SubmitButton className={btn("primary")}>{editing === "novo" ? "Criar cargo" : "Salvar cargo"}</SubmitButton>
+                    <Link href="/admin/equipe#cargos" className={btn("ghost")}>Fechar</Link>
+                  </div>
+                )}
+              </fieldset>
+            </form>
+          )}
+          {canWrite && editing && editing !== "novo" && !editing.is_superadmin && (
+            <form action={deleteRole.bind(null, editing.id)} className="mt-4 border-t border-line-2 pt-4">
+              <SubmitButton className={btn("danger", "sm")} confirm={`Excluir o cargo ${editing.name}?`}>
+                Excluir cargo
+              </SubmitButton>
+            </form>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}

@@ -34,9 +34,9 @@ export async function StoreFooter() {
             <a href={waLink("Olá! Quero agendar um test drive.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
               Agendar test drive
             </a>
-            <a href={waLink("Olá! Preciso de assistência técnica.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
-              Assistência técnica
-            </a>
+            <Link href="/suporte?tipo=maintenance" className="block py-1 hover:text-ink hover:underline">Assistência técnica</Link>
+            <Link href="/suporte?tipo=warranty" className="block py-1 hover:text-ink hover:underline">Garantia</Link>
+            <Link href="/suporte" className="block py-1 hover:text-ink hover:underline">Abrir um chamado</Link>
           </div>
           <div>
             <h4 className="mb-2.5 font-semibold text-ink">Visite a loja</h4>

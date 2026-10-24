@@ -1206,7 +1206,9 @@ export type Database = {
       }
       support_tickets: {
         Row: {
+          admin_note: string | null
           assigned_to: string | null
+          resolved_at: string | null
           attachments: string[] | null
           created_at: string | null
           description: string
@@ -1222,7 +1224,9 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          admin_note?: string | null
           assigned_to?: string | null
+          resolved_at?: string | null
           attachments?: string[] | null
           created_at?: string | null
           description: string
@@ -1238,7 +1242,9 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          admin_note?: string | null
           assigned_to?: string | null
+          resolved_at?: string | null
           attachments?: string[] | null
           created_at?: string | null
           description?: string

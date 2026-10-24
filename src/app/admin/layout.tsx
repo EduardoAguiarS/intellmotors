@@ -15,7 +15,7 @@ const nav: Item[] = [
   { href: "/admin/pedidos", label: "Pedidos", icon: "📦", module: "orders" },
   { href: "/admin/liberacoes", label: "Liberação de vendas", icon: "📍", module: "releases" },
   { href: "/admin/cupons", label: "Cupons", icon: "🏷️", module: "coupons" },
-  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers", soon: true },
+  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers" },
   { group: "Catálogo" },
   { href: "/admin/produtos", label: "Produtos", icon: "🛴", module: "products" },
   { href: "/admin/categorias", label: "Categorias", icon: "🗂️", module: "products" },
@@ -23,8 +23,8 @@ const nav: Item[] = [
   { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content" },
   { group: "Operação" },
   { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
-  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support", soon: true },
-  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff", soon: true },
+  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support" },
+  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff" },
   { href: "/admin/config", label: "Configurações", icon: "⚙️", module: "settings" },
 ];
 
@@ -35,17 +35,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // contadores do menu (RLS: cada cargo só conta o que pode ver)
   const supabase = await createClient();
-  const [{ count: pendingReleases }, { count: awaitingSeller }] = await Promise.all([
+  const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }] = await Promise.all([
     supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
     supabase
       .from("orders")
       .select("*", { count: "exact", head: true })
       .eq("status", "awaiting_payment")
       .eq("payment_method", "seller_direct"),
+    supabase.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "open"),
   ]);
   const badges: Record<string, number> = {
     "/admin/liberacoes": pendingReleases ?? 0,
     "/admin/pedidos": awaitingSeller ?? 0,
+    "/admin/suporte": openTickets ?? 0,
   };
 
   const visible = nav.filter(

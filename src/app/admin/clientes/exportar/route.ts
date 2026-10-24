@@ -1,0 +1,54 @@
+import { can, getStaff } from "@/lib/auth";
+import { filterSortCustomers, fmtPhone, listCustomers } from "@/lib/customers";
+
+/**
+ * Planilha de clientes (CSV que abre direto no Excel em português: separador ";" e acentos certos).
+ * Respeita a busca e os filtros da tela.
+ */
+export async function GET(req: Request) {
+  const staff = await getStaff();
+  if (!can(staff, "customers", "read")) return new Response("Sem permissão.", { status: 403 });
+
+  const sp = new URL(req.url).searchParams;
+  const rows = filterSortCustomers(await listCustomers(), {
+    q: sp.get("q") ?? "",
+    filtro: sp.get("filtro") ?? "todos",
+    ordem: sp.get("ordem") ?? "recentes",
+  });
+
+  const cell = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
+  const money = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const header = ["Nome", "E-mail", "WhatsApp", "CPF", "Cidade", "UF", "Cliente desde", "Pedidos pagos", "Total gasto (R$)", "Última compra", "Cadastro por"];
+  const lines = rows.map((c) =>
+    [
+      c.name,
+      c.email,
+      fmtPhone(c.whatsapp),
+      c.cpf,
+      c.city,
+      c.state,
+      date(c.createdAt),
+      c.orders,
+      money(c.spent),
+      date(c.lastOrder),
+      c.provider === "google" ? "Google" : "E-mail",
+    ]
+      .map(cell)
+      .join(";")
+  );
+
+  const csv = "\uFEFF" + [header.join(";"), ...lines].join("\r\n"); // BOM: Excel reconhece os acentos
+  const today = new Date().toLocaleDateString("sv-SE");
+  return new Response(csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="clientes-intellmotors-${today}.csv"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

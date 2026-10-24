@@ -62,6 +62,21 @@ body {
 }
 
 /*
+ * iPhone: o Safari dá zoom na página ao tocar num campo com letra menor que 16px (e o zoom
+ * fica preso, principalmente dentro de janelas que travam a rolagem). Em telas de toque,
+ * todo campo de texto tem no mínimo 16px. Fica FORA de @layer de propósito: assim vale por
+ * cima das classes do Tailwind (text-[14px] etc.) sem precisar de !important.
+ * Não desliga o zoom de pinça (quem precisa ampliar continua podendo).
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/*
  * Causa da rolagem lateral: por padrão, um item de grade não encolhe abaixo do seu conteúdo.
  * Um texto sem espaços (link, código Pix, nome comprido) alargava a coluna e a página.
  * Com min-width 0, a coluna respeita a tela e o conteúdo quebra ou corta dentro dela.
