@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { publicImageUrl } from "@/lib/products";
-import { MAX_VIDEO_BYTES, isVideoFile, mbText, videoContentType, videoExt } from "@/lib/media";
+import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL, isVideoFile, mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
 import { setProductVideo } from "@/app/admin/produtos/actions";
 
 /** Vídeo do produto: envia direto ao Storage (pasta do produto) e registra. Um vídeo por produto. */
@@ -17,7 +17,7 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
     if (!file) return;
     if (!isVideoFile(file)) return setMsg({ ok: false, text: "Envie um vídeo MP4, MOV ou WebM." });
     if (file.size > MAX_VIDEO_BYTES)
-      return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é 50 MB. Encurte ou exporte em 1080p.` });
+      return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é ${MAX_VIDEO_LABEL}. Encurte ou exporte em 1080p.` });
 
     setBusy(`Enviando ${mbText(file.size)}… (pode levar um minuto)`);
     const path = `${productId}/video-${crypto.randomUUID()}.${videoExt(file)}`;
@@ -26,7 +26,7 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
       .upload(path, file, { contentType: videoContentType(file), cacheControl: "31536000", upsert: false });
     if (error) {
       setBusy(null);
-      return setMsg({ ok: false, text: `Falha ao enviar: ${error.message}` });
+      return setMsg({ ok: false, text: uploadErrorText(error.message) });
     }
     setBusy("Salvando…");
     const res = await setProductVideo(productId, path);
@@ -82,7 +82,7 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
         ) : (
           <span>
             🎬 <b className="text-brand-700">{current ? "Trocar vídeo" : "Enviar vídeo"}</b>
-            <span className="mt-1 block text-xs">vertical (formato reels), até 50 MB</span>
+            <span className="mt-1 block text-xs">vertical (formato reels), até {MAX_VIDEO_LABEL}</span>
           </span>
         )}
       </label>

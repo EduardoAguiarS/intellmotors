@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { bannerImageUrl, MAX_IMAGE_BYTES } from "@/lib/products";
 import { MAX_ORIGINAL_BYTES, compressImage, extOf } from "@/lib/image-compress";
-import { MAX_VIDEO_BYTES, isVideoFile, mbText, videoContentType, videoExt } from "@/lib/media";
+import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL, isVideoFile, mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
 
 /**
  * Mídia da janela de abertura (story/reels): imagem (otimizada, até 1920 px) ou vídeo (até 50 MB),
@@ -21,14 +21,14 @@ export function PopupMediaInput({ current, currentType }: { current: string | nu
     const supabase = createClient();
 
     if (isVideoFile(file)) {
-      if (file.size > MAX_VIDEO_BYTES) return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é 50 MB.` });
+      if (file.size > MAX_VIDEO_BYTES) return setMsg({ ok: false, text: `O vídeo tem ${mbText(file.size)}; o limite é ${MAX_VIDEO_LABEL}.` });
       setBusy(`Enviando vídeo (${mbText(file.size)})…`);
       const next = `popup/${crypto.randomUUID()}.${videoExt(file)}`;
       const { error } = await supabase.storage
         .from("banners")
         .upload(next, file, { contentType: videoContentType(file), cacheControl: "31536000", upsert: false });
       setBusy(null);
-      if (error) return setMsg({ ok: false, text: `Falha ao enviar: ${error.message}` });
+      if (error) return setMsg({ ok: false, text: uploadErrorText(error.message) });
       setPath(next);
       setType("video");
     } else if (file.type.startsWith("image/")) {
@@ -94,7 +94,7 @@ export function PopupMediaInput({ current, currentType }: { current: string | nu
           ) : (
             <span>
               📱 <b className="text-brand-700">{path ? "Trocar" : "Enviar"} imagem ou vídeo</b>
-              <span className="mt-1 block text-xs">formato story: 1080 × 1920 (vertical). Vídeo até 50 MB.</span>
+              <span className="mt-1 block text-xs">formato story: 1080 × 1920 (vertical). Vídeo até {MAX_VIDEO_LABEL}.</span>
             </span>
           )}
         </label>
