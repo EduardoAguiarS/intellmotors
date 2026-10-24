@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { alertDialog } from "@/components/dialog";
 
 function ShareIcon() {
   return (
@@ -46,7 +47,20 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt("Copie o link:", url);
+      // navegador bloqueou a cópia automática: mostra o link para copiar à mão
+      setOpen(false);
+      await alertDialog({
+        title: "Copie o link",
+        message: (
+          <input
+            readOnly
+            value={url}
+            onFocus={(e) => e.currentTarget.select()}
+            className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2 text-[13px] text-ink"
+          />
+        ),
+        confirmText: "Fechar",
+      });
     }
   }
 

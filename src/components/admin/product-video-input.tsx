@@ -6,6 +6,7 @@ import { publicImageUrl } from "@/lib/products";
 import { mbText, uploadErrorText, videoContentType, videoExt } from "@/lib/media";
 import { prepareVideo } from "@/lib/video-compress";
 import { setProductVideo } from "@/app/admin/produtos/actions";
+import { confirmDialog } from "@/components/dialog";
 
 /** Vídeo do produto: otimiza no navegador, envia direto ao Storage (pasta do produto) e registra. Um por produto. */
 export function ProductVideoInput({ productId, current }: { productId: string; current: string | null }) {
@@ -42,7 +43,14 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
   }
 
   async function remove() {
-    if (!window.confirm("Remover o vídeo deste produto?")) return;
+    const ok = await confirmDialog({
+      title: "Remover o vídeo deste produto?",
+      message: "Ele sai da página do produto e é apagado. As fotos continuam.",
+      tone: "danger",
+      confirmText: "Remover",
+      cancelText: "Voltar",
+    });
+    if (!ok) return;
     setBusy("Removendo…");
     const res = await setProductVideo(productId, null);
     setBusy(null);

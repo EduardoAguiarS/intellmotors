@@ -7,6 +7,7 @@ import { compressImage, extOf } from "@/lib/image-compress";
 import { canCompressVideo, compressVideo } from "@/lib/video-compress";
 import { mbText } from "@/lib/media";
 import { setProductVideo } from "@/app/admin/produtos/actions";
+import { confirmDialog } from "@/components/dialog";
 import {
   finishOptimize,
   listMediaToOptimize,
@@ -38,7 +39,13 @@ export function OptimizePhotos() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function run() {
-    if (!window.confirm("Otimizar fotos, banners e vídeos antigos? Pode levar alguns minutos; use o computador e deixe esta aba aberta até terminar.")) return;
+    const go = await confirmDialog({
+      title: "Otimizar arquivos antigos?",
+      message: "Fotos, banners e vídeos enviados antes da otimização automática ficam mais leves, sem mudar nada nos cadastros. Pode levar alguns minutos: use o computador e deixe esta aba aberta até terminar.",
+      confirmText: "Otimizar",
+      cancelText: "Agora não",
+    });
+    if (!go) return;
     setMsg(null);
     setBusy("Procurando arquivos…");
     const res = await listMediaToOptimize();

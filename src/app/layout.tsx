@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/store";
+import { DialogHost } from "@/components/dialog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       {/* suppressHydrationWarning: extensões do navegador (Gemini, Grammarly…) injetam atributos e geravam aviso falso */}
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        {/* janelas de confirmação/aviso no visual do site (confirmDialog / alertDialog) */}
+        <DialogHost />
+      </body>
     </html>
   );
 }
