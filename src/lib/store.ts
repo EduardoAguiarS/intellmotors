@@ -10,16 +10,7 @@ export const STORE = {
   hours: "Seg–Sex 8h–18h · Sáb 8h–12h",
 };
 
-/**
- * O dono da loja, rosto da marca nas redes. Usado no selo "Escolha do Binho".
- * A foto fica em /public/binho.jpg (quadrada, rosto centralizado).
- */
-export const OWNER = {
-  name: "Binho",
-  handle: "@binhosolarbombeiro",
-  instagram: "https://www.instagram.com/binhosolarbombeiro/",
-  photo: "/binho.jpg",
-};
+/* O dono da loja (selo "Escolha do Binho") é configurado no painel: veja getOwner() em lib/settings.ts. */
 
 export function waLink(text?: string) {
   return `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

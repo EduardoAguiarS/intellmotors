@@ -20,6 +20,24 @@ function num(fd: FormData, key: string, label: string, min: number, max: number,
   return n;
 }
 
+/** Aceita "@usuario", "usuario" ou o link do perfil; devolve só o usuário. */
+function readInstagram(fd: FormData) {
+  const raw = String(fd.get("owner_instagram") ?? "")
+    .trim()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/[/?#].*$/, "");
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(raw)) fail("Instagram: informe o usuário (ex.: @binhosolarbombeiro).");
+  return raw;
+}
+
+function readOwnerPhoto(fd: FormData) {
+  const p = String(fd.get("owner_photo_path") ?? "").trim();
+  if (!p) return null;
+  if (!/^owner\/[a-z0-9-]+\.[a-z0-9]+$/.test(p)) fail("Foto do selo inválida. Envie de novo.");
+  return p;
+}
+
 export async function updateSettings(fd: FormData) {
   const staff = await getStaff();
   if (!staff || !can(staff, "settings", "write")) fail("Seu cargo não pode alterar as configurações.");
@@ -36,14 +54,22 @@ export async function updateSettings(fd: FormData) {
     reserve_minutes: num(fd, "reserve_minutes", "Reserva de estoque", 5, 1440),
     seller_direct_hours: num(fd, "seller_direct_hours", "Prazo “combinar com o vendedor”", 1, 168),
     release_link_hours: num(fd, "release_link_hours", "Validade do link de liberação", 1, 336),
+    owner_name: String(fd.get("owner_name") ?? "").trim().slice(0, 40) || "Binho",
+    owner_instagram: readInstagram(fd),
+    owner_photo_path: readOwnerPhoto(fd),
     updated_by: staff.user_id,
   };
   if (values.interest_free_installments > values.max_installments)
     fail("“Sem juros até” não pode ser maior que “Parcelas máximas”.");
 
   const supabase = await createClient();
+  const { data: before } = await supabase.from("store_settings").select("owner_photo_path").eq("id", 1).maybeSingle();
   const { error } = await supabase.from("store_settings").update(values).eq("id", 1);
   if (error) fail(`Erro ao salvar: ${error.message}`);
+  // trocou ou removeu a foto do selo: apaga a antiga do Storage
+  if (before?.owner_photo_path && before.owner_photo_path !== values.owner_photo_path) {
+    await supabase.storage.from("banners").remove([before.owner_photo_path]);
+  }
 
   await createServiceClient().from("audit_log").insert({
     actor: staff.user_id,

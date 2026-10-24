@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, metersOf, specScaleOf, toCards, type ProductCardData } from "@/lib/catalog";
-import { getSettings } from "@/lib/settings";
+import { getOwner, getSettings } from "@/lib/settings";
 import { brl } from "@/lib/format";
-import { OWNER, STORE, waLink } from "@/lib/store";
-import { BinhoAvatar } from "@/components/store/binho";
+import { STORE, waLink } from "@/lib/store";
+import { OwnerSeal } from "@/components/store/owner-seal";
 import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
 import { BannerStrip } from "@/components/store/banner-strip";
@@ -25,7 +25,7 @@ const installment = (p: ProductCardData) => (p.offer ? `${p.offer.n}x de ${brl(p
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }] = await Promise.all([
+  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }, owner] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
@@ -36,6 +36,7 @@ export default async function Home() {
     getCategories(),
     getSettings(),
     supabase.from("banners").select("id, title, subtitle, image_path, link").eq("active", true).order("sort_order").limit(6),
+    getOwner(),
   ]);
 
   const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
@@ -97,22 +98,22 @@ export default async function Home() {
           <section className="pt-16">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div className="flex items-center gap-4">
-                <BinhoAvatar size={56} ring />
+                <OwnerSeal photo={owner.photo} name={owner.name} size={76} />
                 <div>
-                  <p className="text-[13px] font-semibold text-brand-700">★ Escolha do {OWNER.name}</p>
-                  <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-semibold leading-tight">O {OWNER.name} recomenda</h2>
+                  <p className="text-[13px] font-bold uppercase tracking-wide text-[#8C5508]">Escolha do {owner.name}</p>
+                  <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-semibold leading-tight">O {owner.name} recomenda</h2>
                 </div>
               </div>
               <a
-                href={OWNER.instagram}
+                href={owner.instagram}
                 target="_blank"
                 rel="noopener"
                 className="inline-flex items-center gap-1.5 pb-1 text-[14px] font-medium hover:text-brand-700"
               >
-                Siga {OWNER.handle} <ArrowIcon />
+                Siga {owner.handle} <ArrowIcon />
               </a>
             </div>
-            <ProductShelf products={picks} scale={scale} label={`Escolha do ${OWNER.name}`} />
+            <ProductShelf products={picks} scale={scale} label={`Escolha do ${owner.name}`} />
           </section>
         )}
 

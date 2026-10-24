@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/payment";
+import { bannerImageUrl } from "@/lib/products";
 
 /** Configurações da loja (linha única de store_settings). Cacheado por request. */
 export const getSettings = cache(async (): Promise<StoreSettings> => {
@@ -14,4 +15,36 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
     .maybeSingle();
   if (!data) return DEFAULT_SETTINGS;
   return { ...(data as unknown as StoreSettings), pix_discount_pct: Number(data.pix_discount_pct) };
+});
+
+export type Owner = {
+  name: string;
+  /** usuário do Instagram, sem @ */
+  instagramUser: string;
+  /** "@usuario" para exibir */
+  handle: string;
+  instagram: string;
+  /** caminho no bucket banners (owner/...) ou null */
+  photoPath: string | null;
+  photo: string | null;
+};
+
+/** O dono da loja (selo "Escolha do Binho"), editado em Painel → Configurações. Cacheado por request. */
+export const getOwner = cache(async (): Promise<Owner> => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("store_settings")
+    .select("owner_name, owner_instagram, owner_photo_path")
+    .eq("id", 1)
+    .maybeSingle();
+  const user = (data?.owner_instagram || "binhosolarbombeiro").replace(/^@/, "");
+  const photoPath = data?.owner_photo_path ?? null;
+  return {
+    name: data?.owner_name || "Binho",
+    instagramUser: user,
+    handle: `@${user}`,
+    instagram: `https://www.instagram.com/${user}/`,
+    photoPath,
+    photo: photoPath ? bannerImageUrl(photoPath) : null,
+  };
 });

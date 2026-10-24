@@ -1,61 +1,49 @@
-import { OWNER } from "@/lib/store";
+import { getOwner } from "@/lib/settings";
+import { OwnerSeal } from "./owner-seal";
 
-/**
- * Foto do Binho em círculo. A foto de perfil dele tem moldura e texto embaixo,
- * então ampliamos um pouco focando no rosto (parte de cima).
+/*
+ * "Escolha do Binho": foto, nome e Instagram vêm de Painel → Configurações (getOwner, cacheado por request).
+ * São componentes de servidor; não importe este arquivo em componentes "use client"
+ * (para a prévia do painel, use OwnerSeal direto).
  */
-export function BinhoAvatar({ size = 40, ring = false }: { size?: number; ring?: boolean }) {
-  return (
-    <span
-      className={`relative inline-block shrink-0 overflow-hidden rounded-full bg-[#E9ECF0] ${
-        ring ? "ring-2 ring-brand ring-offset-2 ring-offset-white" : ""
-      }`}
-      style={{ width: size, height: size }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={OWNER.photo}
-        alt={OWNER.name}
-        width={size}
-        height={size}
-        loading="lazy"
-        className="h-full w-full origin-[50%_30%] scale-[1.5] object-cover object-[50%_28%]"
-      />
-    </span>
-  );
+
+/** Só o selo (com a foto do dono no meio). */
+export async function BinhoSeal({ size = 40, detailed }: { size?: number; detailed?: boolean }) {
+  const owner = await getOwner();
+  return <OwnerSeal photo={owner.photo} name={owner.name} size={size} detailed={detailed} />;
 }
 
 /** Selo pequeno no card do produto. */
-export function BinhoPickBadge() {
+export async function BinhoPickBadge() {
+  const owner = await getOwner();
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 py-0.5 pl-0.5 pr-2.5 text-[11.5px] font-semibold text-ink shadow-[0_4px_14px_-6px_rgba(20,22,26,.35)]">
-      <BinhoAvatar size={22} />
-      Escolha do Binho
+    <span className="inline-flex items-center gap-1 rounded-full bg-white/95 py-0.5 pl-0.5 pr-2.5 text-[11.5px] font-semibold text-ink shadow-[0_4px_14px_-6px_rgba(20,22,26,.35)]">
+      <OwnerSeal photo={owner.photo} name={owner.name} size={26} />
+      Escolha do {owner.name}
     </span>
   );
 }
 
-/** Bloco na página do produto: foto, selo, @ do Instagram e a frase dele. */
-export function BinhoNote({ note }: { note: string | null }) {
+/** Bloco na página do produto: selo, nome, @ do Instagram e a frase dele. */
+export async function BinhoNote({ note }: { note: string | null }) {
+  const owner = await getOwner();
   return (
-    <div className="mt-4 rounded-[20px] border border-brand/25 bg-brand-50 p-4">
+    <div className="mt-4 rounded-[20px] border border-[#F2C25A]/50 bg-[#FFF8E6] p-4">
       <div className="flex items-center gap-3">
-        <BinhoAvatar size={48} ring />
+        <OwnerSeal photo={owner.photo} name={owner.name} size={68} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-[13px] font-semibold text-brand-700">
-            <span aria-hidden>★</span> Escolha do {OWNER.name}
-          </p>
+          <p className="text-[13px] font-bold uppercase tracking-wide text-[#8C5508]">Escolha do {owner.name}</p>
           <a
-            href={OWNER.instagram}
+            href={owner.instagram}
             target="_blank"
             rel="noopener"
             className="block truncate text-[13px] text-muted transition hover:text-ink"
           >
-            {OWNER.handle}
+            {owner.handle}
           </a>
         </div>
         <a
-          href={OWNER.instagram}
+          href={owner.instagram}
           target="_blank"
           rel="noopener"
           className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-brand"

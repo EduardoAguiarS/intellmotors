@@ -1,5 +1,6 @@
 import { can, requirePermission } from "@/lib/auth";
-import { getSettings } from "@/lib/settings";
+import { getOwner, getSettings } from "@/lib/settings";
+import { OwnerPhotoInput } from "@/components/admin/owner-photo-input";
 import { brl, centsToInput } from "@/lib/format";
 import { interestFreeOffer, pixPrice, rulesFor } from "@/lib/payment";
 import { STORE } from "@/lib/store";
@@ -14,7 +15,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   const staff = await requirePermission("settings", "read");
   const canWrite = can(staff, "settings", "write");
   const { ok, erro } = await searchParams;
-  const s = await getSettings();
+  const [s, owner] = await Promise.all([getSettings(), getOwner()]);
 
   // prévia com dois preços de exemplo, usando as regras salvas
   const rules = rulesFor(s);
@@ -67,6 +68,23 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                   </Field>
                 </div>
               </Section>
+
+              <div id="selo" className="scroll-mt-6">
+                <Section
+                  title={`Selo “Escolha do ${owner.name}”`}
+                  desc="Aparece nos produtos marcados como recomendação dele: no card, na página do produto e na vitrine da home."
+                >
+                  <OwnerPhotoInput current={owner.photoPath} name={owner.name} />
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <Field label="Nome no selo" hint="Ex.: Binho → “Escolha do Binho”.">
+                      <input name="owner_name" maxLength={40} defaultValue={owner.name} className={inputCls} />
+                    </Field>
+                    <Field label="Instagram" hint="Só o usuário, com ou sem @. Pode colar o link do perfil.">
+                      <input name="owner_instagram" defaultValue={owner.handle} className={inputCls} />
+                    </Field>
+                  </div>
+                </Section>
+              </div>
 
               {canWrite && <SubmitButton className={`${btn("primary")} mt-6`}>Salvar configurações</SubmitButton>}
             </fieldset>
