@@ -125,6 +125,19 @@ export async function savePopup(fd: FormData) {
     if (!cta_link) fail("Link do botão: use um endereço da loja (ex.: /produto/nome) ou um link começando com https://.");
   }
 
+  // link do post no Instagram (opcional): só aceita instagram.com
+  const rawIg = text(fd, "instagram_url");
+  let instagram_url: string | null = null;
+  if (rawIg) {
+    try {
+      const u = new URL(rawIg.startsWith("http") ? rawIg : `https://${rawIg}`);
+      if (/(^|\.)instagram\.com$/i.test(u.hostname)) instagram_url = `https://www.instagram.com${u.pathname}`;
+    } catch {
+      /* cai no erro abaixo */
+    }
+    if (!instagram_url) fail("Link do Instagram: cole o endereço do post (ex.: https://www.instagram.com/reel/…).");
+  }
+
   const supabase = await createClient();
   const { data: before } = await supabase.from("home_popup").select("media_path").eq("id", 1).maybeSingle();
   const { error } = await supabase
@@ -136,6 +149,7 @@ export async function savePopup(fd: FormData) {
       cta_text: ctaText,
       cta_link,
       allow_reply: fd.get("allow_reply") === "on",
+      instagram_url,
       updated_at: new Date().toISOString(), // nova versão: volta a aparecer para quem já viu
       updated_by: staff.user_id,
     })

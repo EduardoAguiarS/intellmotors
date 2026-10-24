@@ -55,7 +55,8 @@ export async function saveCoupon(id: string | null, fd: FormData) {
     value = cents;
   }
 
-  const scope = (["all", "category", "product"] as const).find((s) => s === text(fd, "scope")) ?? "all";
+  // "binho" = todos os produtos com o selo Escolha do Binho (sem categoria/produto)
+  const scope = (["all", "category", "product", "binho"] as const).find((s) => s === text(fd, "scope")) ?? "all";
   const category_id = scope === "category" ? text(fd, "category_id") || null : null;
   const product_id = scope === "product" ? text(fd, "product_id") || null : null;
   const variant_id = scope === "product" ? text(fd, "variant_id") || null : null;

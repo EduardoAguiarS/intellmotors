@@ -99,6 +99,16 @@ body {
   from { width: 0%; }
   to { width: 100%; }
 }
+/* botão do story chamando atenção antes do vídeo acabar: chacoalha e pulsa */
+@keyframes ctaShake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  10% { transform: translateX(-5px) rotate(-2deg) scale(1.03); }
+  20% { transform: translateX(5px) rotate(2deg) scale(1.03); }
+  30% { transform: translateX(-4px) rotate(-1.5deg) scale(1.04); }
+  40% { transform: translateX(4px) rotate(1.5deg) scale(1.04); }
+  50% { transform: translateX(-2px) scale(1.05); }
+  60% { transform: translateX(0) scale(1); }
+}
 @keyframes storyFloat {
   0% { transform: translateY(0) scale(.6); opacity: 0; }
   15% { transform: translateY(-20px) scale(1.15); opacity: 1; }

@@ -353,6 +353,7 @@ export type Database = {
           cta_link: string | null
           cta_text: string | null
           id: number
+          instagram_url: string | null
           media_path: string | null
           media_type: string | null
           updated_at: string
@@ -364,6 +365,7 @@ export type Database = {
           cta_link?: string | null
           cta_text?: string | null
           id?: number
+          instagram_url?: string | null
           media_path?: string | null
           media_type?: string | null
           updated_at?: string
@@ -375,6 +377,7 @@ export type Database = {
           cta_link?: string | null
           cta_text?: string | null
           id?: number
+          instagram_url?: string | null
           media_path?: string | null
           media_type?: string | null
           updated_at?: string
@@ -1445,7 +1448,7 @@ export type Database = {
     }
     Enums: {
       coupon_kind: "percent" | "fixed"
-      coupon_scope: "all" | "category" | "product"
+      coupon_scope: "all" | "category" | "product" | "binho"
       delivery_method: "delivery" | "pickup"
       movement_reason:
         | "entry"
@@ -1604,7 +1607,7 @@ export const Constants = {
   public: {
     Enums: {
       coupon_kind: ["percent", "fixed"],
-      coupon_scope: ["all", "category", "product"],
+      coupon_scope: ["all", "category", "product", "binho"],
       delivery_method: ["delivery", "pickup"],
       movement_reason: [
         "entry",

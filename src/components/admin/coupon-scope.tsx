@@ -45,13 +45,17 @@ export function CouponValueFields({ defaultKind = "percent", defaultValue }: { d
 
 export function CouponScopeFields({
   defaultScope = "all", defaultCategory = "", defaultProduct = "", defaultVariant = "", categories, products,
+  binhoProducts = [], ownerName = "Binho",
 }: {
-  defaultScope?: "all" | "category" | "product";
+  defaultScope?: "all" | "category" | "product" | "binho";
   defaultCategory?: string;
   defaultProduct?: string;
   defaultVariant?: string;
   categories: Opt[];
   products: ProductOpt[];
+  /** produtos marcados como "Escolha do Binho" hoje (só para mostrar a lista) */
+  binhoProducts?: string[];
+  ownerName?: string;
 }) {
   const [scope, setScope] = useState(defaultScope);
   const [productId, setProductId] = useState(defaultProduct);
@@ -60,12 +64,13 @@ export function CouponScopeFields({
     { id: "all", label: "Todos os produtos" },
     { id: "category", label: "Uma categoria" },
     { id: "product", label: "Um produto / SKU" },
+    { id: "binho", label: `★ Escolha do ${ownerName}` },
   ] as const;
 
   return (
     <div>
       <span className={lbl}>Vale para</span>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <label
             key={o.id}
@@ -97,10 +102,28 @@ export function CouponScopeFields({
           </select>
         </div>
       )}
+      {scope === "binho" && (
+        <div className="mt-2.5 rounded-xl border border-[#F2C25A]/60 bg-[#FFF8E6] px-3.5 py-3 text-[13px]">
+          {binhoProducts.length ? (
+            <>
+              <b className="text-[#8C5508]">
+                Hoje são {binhoProducts.length} produto{binhoProducts.length > 1 ? "s" : ""}:
+              </b>
+              <span className="mt-1 block text-ink-2">{binhoProducts.join(" · ")}</span>
+            </>
+          ) : (
+            <span className="text-[#8C5508]">
+              Nenhum produto marcado ainda. Marque em Produtos → editar → “Escolha do {ownerName}”.
+            </span>
+          )}
+        </div>
+      )}
       <span className="mt-1.5 flex gap-1.5 text-xs text-muted">
         <span>💡</span>
         <span>
-          {scope === "all"
+          {scope === "binho"
+            ? `Vale para todos os produtos com o selo, inclusive os que forem marcados depois. Desmarcou o selo, o produto sai do cupom.`
+            : scope === "all"
             ? "Desconto sobre todos os produtos do carrinho (nunca sobre a entrega)."
             : scope === "product"
               ? "Escolha uma variação para o cupom valer só para aquele SKU (ex.: só o Vermelho). O mínimo conta só os itens elegíveis."

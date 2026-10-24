@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { CouponScopeFields, CouponValueFields } from "@/components/admin/coupon-scope";
 import { MoneyInput } from "@/components/admin/money-input";
 import { saveCoupon, toggleCoupon } from "./actions";
+import { getOwner } from "@/lib/settings";
 
 export const metadata = { title: "Cupons" };
 
@@ -16,7 +17,7 @@ type Coupon = {
   description: string | null;
   kind: "percent" | "fixed";
   value: number;
-  scope: "all" | "category" | "product";
+  scope: "all" | "category" | "product" | "binho";
   category_id: string | null;
   product_id: string | null;
   variant_id: string | null;
@@ -42,7 +43,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   const { editar, ok, erro } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data }, { data: categories }, { data: products }, { data: redemptions }] = await Promise.all([
+  const [{ data }, { data: categories }, { data: products }, { data: redemptions }, { data: binhoRows }, owner] = await Promise.all([
     supabase
       .from("coupons")
       .select("id, code, description, kind, value, scope, category_id, product_id, variant_id, min_subtotal_cents, max_uses, max_uses_per_user, starts_at, ends_at, active, category:categories(name), product:products(name), variant:product_variants(name)")
@@ -50,6 +51,8 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
     supabase.from("categories").select("id, name").order("sort_order"),
     supabase.from("products").select("id, name, variants:product_variants(id, name)").order("name"),
     createServiceClient().from("coupon_redemptions").select("coupon_id, order:orders(status)"),
+    supabase.from("products").select("name").eq("binho_pick", true).eq("active", true).order("name"),
+    getOwner(),
   ]);
   const coupons = (data ?? []) as unknown as Coupon[];
   const editing = coupons.find((c) => c.id === editar) ?? null;
@@ -72,7 +75,9 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   }
 
   const scopeLabel = (c: Coupon) =>
-    c.scope === "category"
+    c.scope === "binho"
+      ? `★ Escolha do ${owner.name} (${binhoRows?.length ?? 0} produto${binhoRows?.length === 1 ? "" : "s"})`
+      : c.scope === "category"
       ? `Categoria: ${c.category?.name ?? "?"}`
       : c.scope === "product"
         ? `Produto: ${c.product?.name ?? "?"}${c.variant ? ` (só ${c.variant.name})` : ""}`
@@ -175,6 +180,8 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                   defaultProduct={editing?.product_id ?? ""}
                   defaultVariant={editing?.variant_id ?? ""}
                   categories={categories ?? []}
+                  binhoProducts={(binhoRows ?? []).map((p) => p.name)}
+                  ownerName={owner.name}
                   products={((products ?? []) as unknown as { id: string; name: string; variants: { id: string; name: string }[] }[]).map((p) => ({
                     ...p,
                     variants: [...p.variants].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),

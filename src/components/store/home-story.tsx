@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type TouchEvent } from "react";
 import Link from "next/link";
 import { waLink } from "@/lib/store";
 import { OwnerSeal } from "./owner-seal";
@@ -11,33 +11,55 @@ export type StoryData = {
   ctaText: string | null;
   ctaLink: string | null;
   allowReply: boolean;
+  instagramUrl?: string | null;
   ownerName: string;
   ownerPhoto: string | null;
 };
 
 const IMAGE_SECONDS = 8;
+const NUDGE_BEFORE_END = 4; // segundos antes do fim em que o botão chacoalha
+const SPEEDS = [1, 1.5, 2];
 const REACTIONS = ["🔥", "😍", "👏", "🛴"];
+
+function InstagramIcon() {
+  return (
+    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 /**
  * Janela de abertura da home no formato story/reels.
- * - Aparece uma vez por sessão do navegador (sessionStorage); voltar para a home não reabre.
- * - Barra de progresso no topo; segurar o dedo (ou o clique) pausa, como no Instagram.
- * - Vídeo começa sem som, com botão de som.
- * - Reações sobem flutuando e preparam a resposta; "Enviar" abre o WhatsApp da loja com a mensagem.
- * - Fecha no X, no fundo escuro, com Esc ou arrastando para baixo no celular.
+ * - Uma vez por sessão do navegador; voltar para a home não reabre.
+ * - Vídeo tenta começar COM som. Se o navegador bloquear (regra dos navegadores para vídeo que
+ *   abre sozinho), começa mudo com o aviso "Toque para ativar o som"; o primeiro toque liga o som.
+ * - Barra de progresso (clicável para pular), segurar pausa, voltar 5 s e velocidade 1x/1,5x/2x.
+ * - O botão do link chacoalha (e o celular vibra, onde houver suporte) perto do fim.
+ * - "Ver no Instagram" abre o post em nova guia.
+ * - Reações sobem flutuando e preparam a resposta; "Enviar" abre o WhatsApp da loja.
  */
 export function HomeStory({ story }: { story: StoryData }) {
   const key = `im-story-${story.version}`;
+  const isVideo = story.type === "video";
   const [open, setOpen] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const [progress, setProgress] = useState(0); // vídeo: 0..1
+  const [nudge, setNudge] = useState(0); // >0 = chacoalhando (o número reinicia a animação)
   const [reply, setReply] = useState("");
   const [bursts, setBursts] = useState<{ id: number; emoji: string; x: number }[]>([]);
   const video = useRef<HTMLVideoElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const touchY = useRef<number | null>(null);
+  const nudgedThisLoop = useRef(false);
+  const hasCta = !!(story.ctaText && story.ctaLink);
 
+  // abre uma vez por sessão
   useEffect(() => {
     if (sessionStorage.getItem(key)) return;
     const t = setTimeout(() => {
@@ -60,18 +82,101 @@ export function HomeStory({ story }: { story: StoryData }) {
     };
   }, [open]);
 
-  // pausa/continua o vídeo junto com o "segurar"
+  // vídeo: tenta com som; se o navegador bloquear, toca mudo e pede um toque
   useEffect(() => {
+    if (!open || !isVideo) return;
     const v = video.current;
     if (!v) return;
-    if (paused) v.pause();
-    else void v.play().catch(() => {});
-  }, [paused]);
+    v.muted = false;
+    v.play()
+      .then(() => setMuted(false))
+      .catch(() => {
+        v.muted = true;
+        setMuted(true);
+        setSoundBlocked(true);
+        void v.play().catch(() => {});
+      });
+  }, [open, isVideo]);
+
+  // imagem: chacoalha o botão perto do fim da barra
+  useEffect(() => {
+    if (!open || isVideo || !hasCta) return;
+    const t = setTimeout(() => triggerNudge(), (IMAGE_SECONDS - NUDGE_BEFORE_END) * 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isVideo, hasCta]);
 
   if (!open) return null;
 
-  const close = () => setOpen(false);
-  const hold = (on: boolean) => setPaused(on);
+  const close = () => {
+    video.current?.pause();
+    setOpen(false);
+  };
+
+  function triggerNudge() {
+    setNudge((n) => n + 1);
+    try {
+      navigator.vibrate?.([70, 50, 70]); // só funciona em celulares com suporte (Android)
+    } catch {
+      /* sem vibração */
+    }
+  }
+
+  function hold(on: boolean) {
+    setPaused(on);
+    const v = video.current;
+    if (!v) return;
+    if (on) v.pause();
+    else void v.play().catch(() => {});
+  }
+
+  function unmute() {
+    const v = video.current;
+    if (!v) return;
+    v.muted = false;
+    setMuted(false);
+    setSoundBlocked(false);
+    void v.play().catch(() => {});
+  }
+
+  function toggleMute() {
+    const v = video.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+    setSoundBlocked(false);
+  }
+
+  function back5() {
+    const v = video.current;
+    if (v) v.currentTime = Math.max(0, v.currentTime - 5);
+  }
+
+  function cycleSpeed() {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    setSpeed(next);
+    if (video.current) video.current.playbackRate = next;
+  }
+
+  function seek(e: ReactMouseEvent<HTMLDivElement>) {
+    const v = video.current;
+    if (!v || !v.duration) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    v.currentTime = ((e.clientX - r.left) / r.width) * v.duration;
+  }
+
+  function onTime(v: HTMLVideoElement) {
+    if (!v.duration) return;
+    setProgress(v.currentTime / v.duration);
+    const left = v.duration - v.currentTime;
+    if (v.currentTime < 1) {
+      // recomeçou (loop): pode chamar atenção de novo no fim
+      nudgedThisLoop.current = false;
+    } else if (hasCta && !nudgedThisLoop.current && left <= NUDGE_BEFORE_END) {
+      nudgedThisLoop.current = true;
+      triggerNudge();
+    }
+  }
 
   const react = (emoji: string) => {
     const id = Date.now() + Math.random();
@@ -90,20 +195,28 @@ export function HomeStory({ story }: { story: StoryData }) {
     close();
   };
 
+  const release = () => {
+    hold(false);
+    if (soundBlocked) unmute(); // primeiro toque no vídeo liga o som
+  };
   const onTouchStart = (e: TouchEvent) => {
     touchY.current = e.touches[0].clientY;
     hold(true);
   };
   const onTouchEnd = (e: TouchEvent) => {
-    hold(false);
+    release();
     const start = touchY.current;
     touchY.current = null;
     if (start !== null && e.changedTouches[0].clientY - start > 90) close(); // arrastou para baixo
   };
 
   const external = story.ctaLink ? /^https?:\/\//.test(story.ctaLink) : false;
-  const ctaCls =
-    "pointer-events-auto flex w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-brand";
+  const ctaCls = `pointer-events-auto flex w-full items-center justify-center gap-2 rounded-full py-3 text-[15px] font-semibold transition ${
+    nudge ? "bg-brand text-[#14161A] ring-4 ring-brand/40" : "bg-white text-[#14161A] hover:bg-brand"
+  }`;
+  const ctaAnim = nudge ? { animation: "ctaShake .9s ease-in-out 2" } : undefined;
+  const pill =
+    "pointer-events-auto flex h-9 min-w-9 items-center justify-center rounded-full bg-black/35 px-2.5 text-[13px] font-semibold text-white backdrop-blur transition hover:bg-black/55";
 
   return (
     <div
@@ -117,78 +230,87 @@ export function HomeStory({ story }: { story: StoryData }) {
         className="relative aspect-[9/16] h-[min(88vh,820px)] max-w-full overflow-hidden rounded-[26px] bg-[#14161A] shadow-2xl motion-safe:animate-[heroIn_.35s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* mídia (segurar pausa) */}
+        {/* mídia (segurar pausa; o primeiro toque liga o som se estava bloqueado) */}
         <div
           className="absolute inset-0 select-none"
           onMouseDown={() => hold(true)}
-          onMouseUp={() => hold(false)}
-          onMouseLeave={() => hold(false)}
+          onMouseUp={release}
+          onMouseLeave={() => paused && hold(false)}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {story.type === "video" ? (
+          {isVideo ? (
             <video
               ref={video}
               src={story.src}
-              autoPlay
-              muted={muted}
               loop
               playsInline
+              preload="auto"
               className="h-full w-full object-cover"
-              onTimeUpdate={(e) => {
-                const v = e.currentTarget;
-                if (v.duration) setProgress(v.currentTime / v.duration);
-              }}
+              onTimeUpdate={(e) => onTime(e.currentTarget)}
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={story.src} alt="" draggable={false} className="h-full w-full object-cover" />
           )}
-          {/* sombras para o texto ler bem */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/70 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/60 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/75 to-transparent" />
         </div>
 
-        {/* topo: progresso, quem postou, som e fechar */}
+        {/* topo: progresso, quem postou, controles e fechar */}
         <div className="pointer-events-none absolute inset-x-0 top-0 p-3">
-          <div className="h-[3px] overflow-hidden rounded-full bg-white/30">
-            {story.type === "video" ? (
-              <div className="h-full bg-white transition-[width] duration-300 ease-linear" style={{ width: `${progress * 100}%` }} />
-            ) : (
-              <div
-                className="h-full bg-white"
-                style={{
-                  animation: `storyBar ${IMAGE_SECONDS}s linear forwards`,
-                  animationPlayState: paused ? "paused" : "running",
-                }}
-              />
-            )}
+          {/* a faixa de toque (py) é maior que a barra, para ser fácil acertar no celular */}
+          <div
+            className={`-my-1.5 py-1.5 ${isVideo ? "pointer-events-auto cursor-pointer" : ""}`}
+            onClick={isVideo ? seek : undefined}
+            title={isVideo ? "Toque para pular" : undefined}
+          >
+            <div className="h-[3px] overflow-hidden rounded-full bg-white/30">
+              {isVideo ? (
+                <div className="h-full bg-white transition-[width] duration-300 ease-linear" style={{ width: `${progress * 100}%` }} />
+              ) : (
+                <div
+                  className="h-full bg-white"
+                  style={{ animation: `storyBar ${IMAGE_SECONDS}s linear forwards`, animationPlayState: paused ? "paused" : "running" }}
+                />
+              )}
+            </div>
           </div>
-          <div className="mt-3 flex items-center gap-2.5">
+
+          <div className="mt-3 flex items-center gap-2">
             <OwnerSeal photo={story.ownerPhoto} name={story.ownerName} size={38} detailed={false} />
             <div className="min-w-0 flex-1 leading-tight text-white">
               <b className="block text-[14px]">{story.ownerName}</b>
               <span className="text-[12px] text-white/70">Intell Motors</span>
             </div>
-            {story.type === "video" && (
-              <button
-                type="button"
-                onClick={() => setMuted((m) => !m)}
-                aria-label={muted ? "Ligar o som" : "Desligar o som"}
-                className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-[16px] text-white backdrop-blur"
-              >
-                {muted ? "🔇" : "🔊"}
-              </button>
+            {isVideo && (
+              <>
+                <button type="button" onClick={back5} aria-label="Voltar 5 segundos" title="Voltar 5 segundos" className={pill}>
+                  ↺ 5s
+                </button>
+                <button type="button" onClick={cycleSpeed} aria-label="Velocidade" title="Velocidade" className={pill}>
+                  {speed.toLocaleString("pt-BR")}x
+                </button>
+                <button type="button" onClick={toggleMute} aria-label={muted ? "Ligar o som" : "Desligar o som"} className={pill}>
+                  {muted ? "🔇" : "🔊"}
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Fechar"
-              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-[22px] leading-none text-white backdrop-blur"
-            >
+            <button type="button" onClick={close} aria-label="Fechar" className={`${pill} text-[22px] leading-none`}>
               ×
             </button>
           </div>
+
+          {/* navegador bloqueou o som: convite para tocar */}
+          {soundBlocked && (
+            <button
+              type="button"
+              onClick={unmute}
+              className="pointer-events-auto mx-auto mt-4 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#14161A] shadow-lg motion-safe:animate-pulse"
+            >
+              🔊 Toque para ativar o som
+            </button>
+          )}
         </div>
 
         {/* reações subindo */}
@@ -202,19 +324,32 @@ export function HomeStory({ story }: { story: StoryData }) {
           </span>
         ))}
 
-        {/* rodapé: botão, reações e responder */}
+        {/* rodapé: Instagram, botão do link, reações e responder */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-3 p-4">
-          {story.ctaText && story.ctaLink && (
-            external ? (
-              <a href={story.ctaLink} target="_blank" rel="noopener" onClick={close} className={ctaCls}>
+          {story.instagramUrl && (
+            <a
+              href={story.instagramUrl}
+              target="_blank"
+              rel="noopener"
+              className="pointer-events-auto mx-auto flex w-fit items-center gap-2 rounded-full bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] px-4 py-2 text-[13px] font-semibold text-white shadow-lg transition hover:brightness-110"
+            >
+              <span className="text-[15px]">
+                <InstagramIcon />
+              </span>
+              Ver no Instagram ↗
+            </a>
+          )}
+
+          {hasCta &&
+            (external ? (
+              <a key={nudge} href={story.ctaLink!} target="_blank" rel="noopener" onClick={close} className={ctaCls} style={ctaAnim}>
                 {story.ctaText} →
               </a>
             ) : (
-              <Link href={story.ctaLink} onClick={close} className={ctaCls}>
+              <Link key={nudge} href={story.ctaLink!} onClick={close} className={ctaCls} style={ctaAnim}>
                 {story.ctaText} →
               </Link>
-            )
-          )}
+            ))}
 
           {story.allowReply && (
             <>

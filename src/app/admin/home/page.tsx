@@ -49,7 +49,7 @@ export default async function HomeAdminPage({
       .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
       .order("sort_order"),
     supabase.from("products").select("id, name").eq("active", true).order("name"),
-    supabase.from("home_popup").select("active, media_path, media_type, cta_text, cta_link, allow_reply").eq("id", 1).maybeSingle(),
+    supabase.from("home_popup").select("active, media_path, media_type, cta_text, cta_link, allow_reply, instagram_url").eq("id", 1).maybeSingle(),
   ]);
 
   const banners = (bannerRows ?? []) as Banner[];
@@ -89,6 +89,17 @@ export default async function HomeAdminPage({
                 <input name="cta_link" defaultValue={popup?.cta_link ?? ""} placeholder="/catalogo" className={inputCls} />
               </Field>
             </div>
+            <Field
+              label="Post no Instagram"
+              hint="Opcional. Se este vídeo também foi postado no Instagram, cole o link: aparece o botão “Ver no Instagram”, que abre em nova guia."
+            >
+              <input
+                name="instagram_url"
+                defaultValue={popup?.instagram_url ?? ""}
+                placeholder="https://www.instagram.com/reel/…"
+                className={inputCls}
+              />
+            </Field>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Toggle
                 name="allow_reply"

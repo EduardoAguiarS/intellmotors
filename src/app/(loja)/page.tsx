@@ -41,7 +41,7 @@ export default async function Home() {
     getOwner(),
     supabase
       .from("home_popup")
-      .select("active, media_path, media_type, cta_text, cta_link, allow_reply, updated_at")
+      .select("active, media_path, media_type, cta_text, cta_link, allow_reply, instagram_url, updated_at")
       .eq("id", 1)
       .maybeSingle(),
   ]);
@@ -94,6 +94,7 @@ export default async function Home() {
             ctaText: popup.cta_text,
             ctaLink: popup.cta_link,
             allowReply: popup.allow_reply,
+            instagramUrl: popup.instagram_url,
             ownerName: owner.name,
             ownerPhoto: owner.photo,
           }}

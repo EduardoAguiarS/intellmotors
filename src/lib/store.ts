@@ -12,15 +12,32 @@ export const STORE = {
 
 /* O dono da loja (selo "Escolha do Binho") é configurado no painel: veja getOwner() em lib/settings.ts. */
 
+/**
+ * Link de WhatsApp. Usa api.whatsapp.com/send em vez de wa.me: o redirecionamento do wa.me
+ * estraga emojis no texto (🔥 vira "��"); o endereço completo entrega o texto intacto.
+ */
+function waUrl(phone: string | null, text?: string) {
+  const q = new URLSearchParams();
+  if (phone) q.set("phone", phone);
+  if (text) q.set("text", text);
+  return `https://api.whatsapp.com/send?${q.toString().replace(/\+/g, "%20")}`;
+}
+
+/** WhatsApp da loja. */
 export function waLink(text?: string) {
-  return `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  return waUrl(STORE.whatsapp, text);
+}
+
+/** Compartilhar no WhatsApp (a pessoa escolhe o contato). */
+export function waShare(text: string) {
+  return waUrl(null, text);
 }
 
 /** WhatsApp para o número do CLIENTE (usado pelo painel). Aceita com ou sem 55, com ou sem máscara. */
 export function waTo(phone: string | null | undefined, text?: string) {
   let d = (phone ?? "").replace(/\D/g, "");
   if (d.length === 10 || d.length === 11) d = `55${d}`;
-  return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  return waUrl(d, text);
 }
 
 export function siteUrl() {
