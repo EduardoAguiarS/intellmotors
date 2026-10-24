@@ -10,7 +10,7 @@ import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
 import { BannerStrip } from "@/components/store/banner-strip";
 import { HomeStory } from "@/components/store/home-story";
-import { bannerImageUrl } from "@/lib/products";
+import { SPECS, bannerImageUrl, formatSpec, publicImageUrl } from "@/lib/products";
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
@@ -53,11 +53,28 @@ export default async function Home() {
   const picks = all.filter((p) => p.binhoPick).slice(0, 10);
 
   // hero: uma aba por categoria, mostrando o destaque dela (ou o mais novo com foto)
-  const heroItems: HeroItem[] = categories
+  const heroPicks = categories
     .map((c) => {
       const p =
         featured.find((x) => x.categorySlug === c.slug && x.cover) ?? all.find((x) => x.categorySlug === c.slug && x.cover);
-      if (!p) return null;
+      return p ? { c, p } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x)
+    .slice(0, 5);
+
+  // vídeo e descrição dos produtos da vitrine (para "▶ Ver em ação" e a gaveta da ficha técnica)
+  const { data: heroExtra } = heroPicks.length
+    ? await supabase.from("products").select("slug, video_path, description").in("slug", heroPicks.map((h) => h.p.slug))
+    : { data: [] };
+  const extra = new Map((heroExtra ?? []).map((e) => [e.slug, e]));
+
+  const heroItems: HeroItem[] = heroPicks
+    .map(({ c, p }) => {
+      const x = extra.get(p.slug);
+      const specs = SPECS.flatMap((s) => {
+        const v = (p.specs as Record<string, string | number> | null)?.[s.key];
+        return v === undefined || v === null || v === "" ? [] : [{ label: s.name, value: formatSpec(v, s.unit) }];
+      });
       return {
         tab: c.name,
         slug: p.slug,
@@ -69,10 +86,11 @@ export default async function Home() {
         installmentText: installment(p),
         off: p.off,
         meters: metersOf(p.specs, scale),
+        specs,
+        summary: x?.description?.slice(0, 400) ?? null,
+        video: x?.video_path ? publicImageUrl(x.video_path) : null,
       } satisfies HeroItem;
-    })
-    .filter((x): x is HeroItem => !!x)
-    .slice(0, 5);
+    });
 
   // "qual é o seu trajeto": categorias que têm produto com foto
   const catCover = new Map<string, string>();
@@ -102,7 +120,7 @@ export default async function Home() {
       )}
 
       {heroItems.length > 0 ? (
-        <HeroShowcase items={heroItems} />
+        <HeroShowcase items={heroItems} owner={{ name: owner.name, photo: owner.photo }} />
       ) : (
         <section className="bg-[#14161A] px-5 py-24 text-white">
           <div className="mx-auto max-w-[1200px]">

@@ -85,7 +85,19 @@ export async function subscribeStockAlert(
 
 export type CepResult =
   | { ok: false; error: string }
-  | { ok: true; served: true; areaName: string; feeCents: number; freeAboveCents: number | null; city: string | null }
+  | {
+      ok: true;
+      served: true;
+      /** nome da área cadastrada no painel (reserva, se o ViaCEP não responder) */
+      areaName: string;
+      feeCents: number;
+      freeAboveCents: number | null;
+      /** endereço real do CEP (ViaCEP); vazio em cidades de CEP único */
+      street: string | null;
+      district: string | null;
+      city: string | null;
+      state: string | null;
+    }
   | { ok: true; served: false; city: string | null; state: string | null };
 
 export async function checkCep(cep: string): Promise<CepResult> {
@@ -106,7 +118,10 @@ export async function checkCep(cep: string): Promise<CepResult> {
       areaName: a.name ?? "",
       feeCents: a.delivery_fee_cents ?? 0,
       freeAboveCents: a.free_above_cents ?? null,
-      city: info?.city ?? null,
+      street: info?.street || null,
+      district: info?.district || null,
+      city: info?.city || null,
+      state: info?.state || null,
     };
   if (!info) return { ok: false, error: "CEP não encontrado. Confira os números." };
   return { ok: true, served: false, city: info.city, state: info.state };

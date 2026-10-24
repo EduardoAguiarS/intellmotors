@@ -47,13 +47,15 @@ export function OwnerSeal({
 
   return (
     <svg
-      viewBox="0 0 100 100"
+      // margem de 4 em volta: as ondas encostavam na borda e a sombra saia cortada (principalmente embaixo)
+      viewBox="-4 -4 108 108"
       width={size}
       height={size}
       role="img"
       aria-label={`Selo ${name}`}
-      className={`shrink-0 ${className}`}
-      style={{ filter: "drop-shadow(0 2px 3px rgba(80,45,0,.28))" }}
+      overflow="visible"
+      className={`shrink-0 overflow-visible ${className}`}
+      style={{ filter: "drop-shadow(0 2px 3px rgba(80,45,0,.30))" }}
     >
       <defs>
         <linearGradient id={g("gold")} gradientUnits="userSpaceOnUse" x1="15" y1="6" x2="85" y2="94">

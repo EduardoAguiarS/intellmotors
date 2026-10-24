@@ -16,7 +16,11 @@ export function CepCheck({ freeShipping = false, extraCents = 0, priceCents }: {
 
   let feeText: string | null = null;
   let freeHint: string | null = null;
+  let place: string | null = null;
   if (res?.ok && res.served) {
+    // endereço real do CEP (rua · bairro · cidade/UF); sem ViaCEP, o nome da área cadastrada
+    const cityUf = res.city ? `${res.city}${res.state ? `/${res.state}` : ""}` : null;
+    place = [res.street, res.district, cityUf].filter(Boolean).join(" · ") || res.areaName;
     const reachesFree = res.freeAboveCents != null && priceCents != null && priceCents >= res.freeAboveCents;
     const fee = freeShipping || reachesFree ? 0 : res.feeCents + extraCents;
     feeText = fee === 0 ? "grátis" : brl(fee);
@@ -49,8 +53,14 @@ export function CepCheck({ freeShipping = false, extraCents = 0, priceCents }: {
       {res && !res.ok && <p className="mt-2 text-[13px] text-red">{res.error}</p>}
       {res?.ok && res.served && (
         <div className="mt-2 rounded-xl bg-green/10 px-3 py-2.5 text-[13px] text-[#0f5132]">
-          🚚 <b>Entregamos no seu CEP</b> · {res.areaName} · {feeText}
-          {freeHint && <span className="mt-0.5 block">{freeHint}</span>}
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <span>
+              🚚 <b>Entregamos no seu CEP</b>
+            </span>
+            <b className="text-[14px]">{feeText === "grátis" ? "Entrega grátis" : feeText}</b>
+          </span>
+          {place && <span className="mt-0.5 block text-[#0f5132]/80">{place}</span>}
+          {freeHint && <span className="mt-1 block">{freeHint}</span>}
         </div>
       )}
       {res?.ok && !res.served && (

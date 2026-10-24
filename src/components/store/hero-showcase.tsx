@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from
 import Link from "next/link";
 import type { Meter } from "@/lib/catalog";
 import { SpecMeter } from "./spec-meter";
+import { HeroActions, type HeroSpec } from "./hero-actions";
 
 export type HeroItem = {
   tab: string; // nome da categoria na aba
@@ -15,6 +16,12 @@ export type HeroItem = {
   oldPriceText: string | null;
   off: number;
   meters: Meter[];
+  /** ficha técnica completa (gaveta) */
+  specs: HeroSpec[];
+  /** começo da descrição (gaveta) */
+  summary: string | null;
+  /** vídeo do produto: troca "Ficha técnica" por "▶ Ver em ação" */
+  video: string | null;
 };
 
 /** Distância mínima (px) de arrasto para trocar de aba. */
@@ -25,7 +32,7 @@ const SWIPE = 60;
  * painel de medidores à esquerda e a foto num palco claro à direita.
  * No celular, arrastar para o lado troca de categoria (o conteúdo acompanha o dedo).
  */
-export function HeroShowcase({ items }: { items: HeroItem[] }) {
+export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { name: string; photo: string | null } }) {
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<0 | 1 | -1>(0); // de que lado o novo conteúdo entra
   const tabs = useRef<HTMLDivElement>(null);
@@ -158,14 +165,8 @@ export function HeroShowcase({ items }: { items: HeroItem[] }) {
               </div>
               {it.installmentText && <span className="pb-1 text-[14px] text-white/60">{it.installmentText}</span>}
             </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`/produto/${it.slug}`} className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]">
-                Comprar
-              </Link>
-              <Link href={`/produto/${it.slug}#detalhes`} className="rounded-full px-5 py-3 text-[15px] font-medium text-white/85 ring-1 ring-white/20 transition hover:bg-white/5">
-                Ficha técnica
-              </Link>
-            </div>
+            {/* Comprar · ▶ Ver em ação ou Ficha técnica (abrem ali mesmo) · perguntar ao dono no WhatsApp */}
+            <HeroActions item={it} owner={owner} />
           </div>
 
           <div className="order-1 lg:order-2">
