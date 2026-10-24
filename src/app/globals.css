@@ -46,14 +46,41 @@
   mix-blend-mode: multiply;
 }
 
+/*
+ * Rede de segurança: nada pode alargar a página para o lado no celular. Se algo passar da tela,
+ * o Safari do iPhone alarga a página inteira (o cabeçalho fica cortado e tudo balança de lado).
+ * Precisa estar no html E no body: só no body, o navegador repassa a regra para a janela e o
+ * iPhone ignora. clip (e não hidden) para não quebrar o cabeçalho fixo (sticky).
+ */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   @apply bg-bg text-ink antialiased;
-  /*
-   * Rede de segurança: nada pode alargar a página para o lado no celular. Se algo passar da tela,
-   * o celular "afasta o zoom" e a página fica balançando de lado, inclusive depois de voltar para a home.
-   * clip (e não hidden) para não quebrar o cabeçalho fixo (sticky).
-   */
-  overflow-x: clip;
+}
+
+/*
+ * Causa da rolagem lateral: por padrão, um item de grade não encolhe abaixo do seu conteúdo.
+ * Um texto sem espaços (link, código Pix, nome comprido) alargava a coluna e a página.
+ * Com min-width 0, a coluna respeita a tela e o conteúdo quebra ou corta dentro dela.
+ * Fica na camada base: qualquer classe min-w-* do Tailwind continua valendo por cima.
+ */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Carregamento entre páginas: os segmentos acendem em sequência, como a bateria carregando. */
+@keyframes loaderSeg {
+  0%, 100% { background-color: #E5E7EB; }
+  30% { background-color: #F7931E; }
+}
+@keyframes loaderIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Tailwind v4 tirou o cursor de mãozinha dos botões. Devolve para tudo que é clicável. */
