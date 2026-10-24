@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { registerImages } from "@/app/admin/produtos/actions";
 import { MAX_IMAGE_BYTES } from "@/lib/products";
+import { MAX_ORIGINAL_BYTES, compressImage, extOf } from "@/lib/image-compress";
 
-/** Envia fotos direto do navegador para o bucket `products` e registra no produto. */
+/** Reduz cada foto no navegador (1600 px, WebP), envia para o bucket `products` e registra no produto. */
 export function PhotoUploader({
   productId, remaining, variants = [],
 }: { productId: string; remaining: number; variants?: { id: string; name: string }[] }) {
@@ -23,20 +24,25 @@ export function PhotoUploader({
     }
     const bad = files.find((f) => !f.type.startsWith("image/"));
     if (bad) return setMsg({ ok: false, text: `"${bad.name}" não é uma imagem.` });
-    const big = files.find((f) => f.size > MAX_IMAGE_BYTES);
-    if (big) return setMsg({ ok: false, text: `"${big.name}" passa de 5 MB. Reduza a imagem e tente de novo.` });
+    const big = files.find((f) => f.size > MAX_ORIGINAL_BYTES);
+    if (big) return setMsg({ ok: false, text: `"${big.name}" é grande demais (mais de 30 MB).` });
 
     const supabase = createClient();
     const uploaded: string[] = [];
-    for (const [i, file] of files.entries()) {
+    for (const [i, original] of files.entries()) {
+      setBusy(`Otimizando ${i + 1} de ${files.length}…`);
+      const file = await compressImage(original);
+      if (file.size > MAX_IMAGE_BYTES) {
+        setMsg({ ok: false, text: `"${original.name}" continua acima de 5 MB mesmo reduzida. Tente outra foto.` });
+        break;
+      }
       setBusy(`Enviando ${i + 1} de ${files.length}…`);
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `${productId}/${crypto.randomUUID()}.${ext}`;
+      const path = `${productId}/${crypto.randomUUID()}.${extOf(file)}`;
       const { error } = await supabase.storage
         .from("products")
         .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
       if (error) {
-        setMsg({ ok: false, text: `Falha ao enviar "${file.name}": ${error.message}` });
+        setMsg({ ok: false, text: `Falha ao enviar "${original.name}": ${error.message}` });
         break;
       }
       uploaded.push(path);

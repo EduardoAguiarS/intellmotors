@@ -6,6 +6,7 @@ import {
   cheapestVariant, discountPct, effectivePrice, isFeatured, publicImageUrl, sortImages, type VariantRow,
 } from "@/lib/products";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { OptimizePhotos } from "@/components/admin/optimize-photos";
 
 export const metadata = { title: "Produtos" };
 
@@ -51,7 +52,14 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <PageHeader
         title="Produtos"
         desc="Cadastre com foto, preço e estoque por variação."
-        actions={canWrite && <Link href="/admin/produtos/novo" className={btn("primary", "sm")}>+ Novo produto</Link>}
+        actions={
+          canWrite && (
+            <div className="flex flex-wrap items-start gap-2">
+              <OptimizePhotos />
+              <Link href="/admin/produtos/novo" className={btn("primary", "sm")}>+ Novo produto</Link>
+            </div>
+          )
+        }
       />
       <Flash ok={ok} erro={erro ?? error?.message} />
 

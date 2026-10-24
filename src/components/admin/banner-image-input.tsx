@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_IMAGE_BYTES, bannerImageUrl } from "@/lib/products";
+import { MAX_ORIGINAL_BYTES, compressImage, extOf } from "@/lib/image-compress";
 
 /**
  * Envia a imagem direto do navegador para o bucket `banners` e guarda o caminho
@@ -16,14 +17,19 @@ export function BannerImageInput({ current }: { current?: string | null }) {
     setErr(null);
     if (!file) return;
     if (!file.type.startsWith("image/")) return setErr(`"${file.name}" não é uma imagem.`);
-    if (file.size > MAX_IMAGE_BYTES) return setErr("A imagem passa de 5 MB. Reduza e tente de novo.");
+    if (file.size > MAX_ORIGINAL_BYTES) return setErr("A imagem é grande demais (mais de 30 MB).");
 
     setBusy(true);
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const next = `${crypto.randomUUID()}.${ext}`;
+    // banner ocupa a largura toda: até 2000 px, em WebP
+    const small = await compressImage(file, { maxSize: 2000, quality: 0.85 });
+    if (small.size > MAX_IMAGE_BYTES) {
+      setBusy(false);
+      return setErr("A imagem continua acima de 5 MB mesmo reduzida. Tente outra.");
+    }
+    const next = `${crypto.randomUUID()}.${extOf(small)}`;
     const { error } = await createClient()
       .storage.from("banners")
-      .upload(next, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+      .upload(next, small, { contentType: small.type, cacheControl: "31536000", upsert: false });
     setBusy(false);
     if (error) return setErr(`Falha ao enviar: ${error.message}`);
     setPath(next);
@@ -65,7 +71,7 @@ export function BannerImageInput({ current }: { current?: string | null }) {
                 <span>
                   🖼️ Arraste aqui ou <b className="text-brand-700">clique para enviar</b>
                 </span>
-                <span className="mt-1 text-xs">1600 × 600 px, até 5 MB</span>
+                <span className="mt-1 text-xs">1600 × 600 px (a foto é otimizada ao enviar)</span>
               </>
             )}
           </span>
