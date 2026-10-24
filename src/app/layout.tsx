@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/store";
+import { Suspense } from "react";
 import { DialogHost } from "@/components/dialog";
+import { NavigationLoader } from "@/components/navigation-loader";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,6 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         {/* janelas de confirmação/aviso no visual do site (confirmDialog / alertDialog) */}
         <DialogHost />
+        {/* carregamento entre páginas: só aparece se demorar, e então fica no mínimo 1 s */}
+        <Suspense fallback={null}>
+          <NavigationLoader />
+        </Suspense>
       </body>
     </html>
   );
