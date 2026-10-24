@@ -171,7 +171,15 @@ export default async function ProdutoPage({ params }: Params) {
           <ul className="space-y-2 text-[13px] text-muted">
             <li className="flex items-center gap-2"><PinIcon className="text-[16px] text-ink-2" /> Retirada grátis na loja</li>
             <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-ink-2" /> Pagamento seguro via Mercado Pago</li>
-            <li className="flex items-center gap-2"><WrenchIcon className="text-[16px] text-ink-2" /> Assistência técnica própria e 12 meses de garantia</li>
+            <li className="flex items-center gap-2">
+              <WrenchIcon className="text-[16px] text-ink-2" />
+              <span>
+                Assistência técnica própria e 12 meses de garantia ·{" "}
+                <Link href="/suporte?tipo=maintenance" className="font-semibold text-brand-700 hover:underline">
+                  Abrir chamado
+                </Link>
+              </span>
+            </li>
           </ul>
         </div>
 

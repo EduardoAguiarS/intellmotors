@@ -36,7 +36,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
   const { ok, erro } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: p }, { data }] = await Promise.all([
+  const [{ data: p }, { data }, { count: openTickets }] = await Promise.all([
     supabase.from("profiles").select("full_name, whatsapp, phone_is_whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state, created_at").eq("id", user.id).maybeSingle(),
     supabase
       .from("orders")
@@ -44,6 +44,11 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("support_tickets")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .neq("status", "resolved"),
   ]);
   const orders = (data ?? []) as unknown as Order[];
   const missing = [!p?.cpf && "CPF", !p?.birth_date && "data de nascimento", !p?.whatsapp && "telefone"].filter(Boolean);
@@ -66,6 +71,14 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
           <nav className="mt-4 space-y-1 text-sm">
             <a href="#pedidos" className="block rounded-xl bg-brand-50 px-3 py-2.5 font-semibold text-brand-700">📦 Meus pedidos</a>
             <a href="#dados" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">👤 Meus dados</a>
+            <Link href="/suporte" className="flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-line-2">
+              <span>🛠️ Suporte e garantia</span>
+              {!!openTickets && (
+                <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#14161A]" title="Chamados em andamento">
+                  {openTickets}
+                </span>
+              )}
+            </Link>
             <a href={waLink("Olá! Preciso de ajuda com minha conta/pedido.")} target="_blank" rel="noopener" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">
               💬 Falar com a loja
             </a>
