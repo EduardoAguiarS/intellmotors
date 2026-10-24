@@ -6,6 +6,7 @@ import { brl } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { STORE, waLink } from "@/lib/store";
+import { SLA_HOURS } from "@/lib/support";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { CardPaymentForm, PixPayment } from "@/components/store/payment-panel";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -52,6 +53,17 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
     .maybeSingle();
   if (!data) notFound();
   const o = data as unknown as Order;
+
+  // já existe chamado em andamento sobre este pedido? (mostra o atalho em vez de abrir outro)
+  const { data: openTicket } = await supabase
+    .from("support_tickets")
+    .select("id, number")
+    .eq("order_id", o.id)
+    .eq("user_id", user.id)
+    .neq("status", "resolved")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" };
   const lastPix =
@@ -209,14 +221,48 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
             </tbody>
           </table>
           <p className="mt-2 text-right text-[13px] text-muted">{o.payment_method ? PAYMENT_LABEL[o.payment_method] : ""}</p>
-          <a
-            href={waLink(waText)}
-            target="_blank"
-            rel="noopener"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3 text-sm font-semibold hover:shadow-md"
-          >
-            💬 Dúvidas sobre o pedido
-          </a>
+          {/* ajuda com o pedido: o cliente escolhe o canal */}
+          <div className="mt-6 border-t border-line-2 pt-5">
+            <b className="block text-[14px]">Precisa de ajuda com este pedido?</b>
+            {openTicket ? (
+              <Link
+                href={`/suporte/${openTicket.id}`}
+                className="mt-3 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 transition hover:shadow-md"
+              >
+                <span className="text-[20px]">🛠️</span>
+                <span className="min-w-0 flex-1 text-[13.5px]">
+                  <b className="block text-brand-700">Chamado #{openTicket.number} em andamento</b>
+                  <span className="text-muted">Ver a conversa e responder</span>
+                </span>
+                <span className="text-brand-700">›</span>
+              </Link>
+            ) : (
+              <Link
+                href={`/suporte?tipo=question&pedido=${o.id}`}
+                className="mt-3 flex items-center gap-3 rounded-2xl border border-line px-4 py-3 transition hover:shadow-md"
+              >
+                <span className="text-[20px]">🛠️</span>
+                <span className="min-w-0 flex-1 text-[13.5px]">
+                  <b className="block">Abrir um chamado</b>
+                  <span className="text-muted">Fica registrado · resposta em até {SLA_HOURS} h</span>
+                </span>
+                <span className="text-muted">›</span>
+              </Link>
+            )}
+            <a
+              href={waLink(waText)}
+              target="_blank"
+              rel="noopener"
+              className="mt-2 flex items-center gap-3 rounded-2xl border border-line px-4 py-3 transition hover:shadow-md"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-[14px] text-white">💬</span>
+              <span className="min-w-0 flex-1 text-[13.5px]">
+                <b className="block">Conversar no WhatsApp</b>
+                <span className="text-muted">Já vai com o número e os itens do pedido</span>
+              </span>
+              <span className="text-muted">›</span>
+            </a>
+          </div>
           <Link href="/" className="mt-3 block text-center text-[13px] font-semibold text-muted hover:text-ink">
             Voltar para a loja
           </Link>
