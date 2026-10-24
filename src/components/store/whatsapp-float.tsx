@@ -62,8 +62,9 @@ export function WhatsAppFloat({ photo, name }: { photo: string | null; name: str
           <span className="block text-[11.5px] leading-none text-muted">Dúvidas? Chama no WhatsApp</span>
           <b className="mt-1 block text-[14px] leading-none group-hover:text-[#1DA851]">Fale com o {name}</b>
         </span>
-        <span className="relative" style={{ filter: "drop-shadow(0 8px 14px rgba(80,45,0,.28))" }}>
-          <OwnerSeal photo={photo} name={name} size={64} detailed={false} />
+        {/* sombra "flutuando" desenhada no próprio selo (no iPhone a sombra do CSS saía cortada em retângulo) */}
+        <span className="relative flex">
+          <OwnerSeal photo={photo} name={name} size={64} detailed={false} shadow="float" />
           <span className="absolute bottom-0.5 right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#25D366] text-[13px] text-white ring-2 ring-white">
             <ChatIcon />
           </span>

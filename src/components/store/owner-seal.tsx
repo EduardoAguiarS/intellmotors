@@ -28,36 +28,56 @@ const STARS = [44, 50, 56].map((x) => starPath(x, 84.6, 2.3));
 
 const PHOTO_R = 31.5;
 
+/*
+ * Sombra desenhada DENTRO do SVG (cópia desfocada do formato ondulado), e não com filter: drop-shadow
+ * do CSS: no Safari do iPhone a sombra do CSS é cortada num retângulo do tamanho da imagem.
+ * O desenho ganha uma margem para a sombra caber, e margens negativas mantêm o espaço ocupado
+ * igual a `size` × `size` (o selo não muda de tamanho nem empurra nada).
+ */
+const SHADOWS = {
+  none: { pad: 2, bottom: 2, dy: 0, blur: 0, opacity: 0 },
+  soft: { pad: 5, bottom: 8, dy: 2, blur: 1.8, opacity: 0.32 },
+  float: { pad: 14, bottom: 24, dy: 7, blur: 5.5, opacity: 0.38 },
+} as const;
+
 export function OwnerSeal({
   photo,
   name = "Binho",
   size = 40,
   detailed,
+  shadow = "soft",
   className = "",
 }: {
   photo: string | null;
   name?: string;
   size?: number;
   detailed?: boolean;
+  /** soft = sombra curta (padrão); float = selo "flutuando" (botão do WhatsApp) */
+  shadow?: keyof typeof SHADOWS;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const showDetail = detailed ?? size >= 56;
   const g = (k: string) => `seal-${id}-${k}`;
+  const sh = SHADOWS[shadow];
+  const px = size / 100; // px por unidade do desenho
+  const vbW = 100 + sh.pad * 2;
+  const vbH = 100 + sh.pad + sh.bottom;
 
   return (
     <svg
-      // margem de 4 em volta: as ondas encostavam na borda e a sombra saia cortada (principalmente embaixo)
-      viewBox="-4 -4 108 108"
-      width={size}
-      height={size}
+      viewBox={`${-sh.pad} ${-sh.pad} ${vbW} ${vbH}`}
+      width={vbW * px}
+      height={vbH * px}
       role="img"
       aria-label={`Selo ${name}`}
-      overflow="visible"
-      className={`shrink-0 overflow-visible ${className}`}
-      style={{ filter: "drop-shadow(0 2px 3px rgba(80,45,0,.30))" }}
+      className={`inline-block shrink-0 align-middle ${className}`}
+      style={{ margin: `${-sh.pad * px}px ${-sh.pad * px}px ${-sh.bottom * px}px` }}
     >
       <defs>
+        <filter id={g("shadow")} x="-30%" y="-30%" width="160%" height="170%">
+          <feGaussianBlur stdDeviation={sh.blur} />
+        </filter>
         <linearGradient id={g("gold")} gradientUnits="userSpaceOnUse" x1="15" y1="6" x2="85" y2="94">
           <stop offset="0" stopColor="#FFE68C" />
           <stop offset=".45" stopColor="#F6BE3E" />
@@ -79,6 +99,16 @@ export function OwnerSeal({
           <circle cx="50" cy="50" r={PHOTO_R} />
         </clipPath>
       </defs>
+
+      {/* sombra no mesmo formato ondulado */}
+      {sh.opacity > 0 && (
+        <g fill={`rgba(80,45,0,${sh.opacity})`} filter={`url(#${g("shadow")})`} transform={`translate(0 ${sh.dy})`}>
+          <circle cx="50" cy="50" r="44" />
+          {LOBE_POS.map((p, i) => (
+            <circle key={i} cx={p.cx} cy={p.cy} r={LOBE_R} />
+          ))}
+        </g>
+      )}
 
       {/* bordas onduladas */}
       <g fill={`url(#${g("gold")})`}>

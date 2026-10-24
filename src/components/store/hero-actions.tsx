@@ -108,10 +108,9 @@ export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
           rel="noopener"
           aria-label={`Perguntar ao ${owner.name} sobre este produto`}
           title={`Perguntar ao ${owner.name}`}
-          className="relative transition hover:-translate-y-0.5"
-          style={{ filter: "drop-shadow(0 6px 12px rgba(0,0,0,.35))" }}
+          className="relative flex transition hover:-translate-y-0.5"
         >
-          <OwnerSeal photo={owner.photo} name={owner.name} size={50} detailed={false} />
+          <OwnerSeal photo={owner.photo} name={owner.name} size={50} detailed={false} shadow="float" />
           <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-[#25D366] text-[11px] text-white ring-2 ring-[#14161A]">
             <ChatIcon />
           </span>
