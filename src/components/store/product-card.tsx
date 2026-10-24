@@ -5,6 +5,7 @@ import { isLight } from "@/lib/colors";
 import { SpecMeter } from "./spec-meter";
 import { ArrowIcon } from "./icons";
 import { ScrollRow } from "./scroll-row";
+import { BinhoPickBadge } from "./binho";
 
 export function ColorDots({ colors, size = 10 }: { colors: { name: string; hex: string }[]; size?: number }) {
   if (colors.length < 2) return null;
@@ -54,6 +55,11 @@ export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale
           />
         ) : (
           <span className="text-5xl text-[#D5D8DE]">⚡</span>
+        )}
+        {p.binhoPick && (
+          <div className="absolute bottom-2.5 left-2.5 z-10">
+            <BinhoPickBadge />
+          </div>
         )}
         <div className="absolute bottom-3 right-3">
           <ColorDots colors={p.colors} />

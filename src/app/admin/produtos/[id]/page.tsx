@@ -14,6 +14,7 @@ import { PhotoUploader } from "@/components/admin/photo-uploader";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
+import { BinhoFields } from "@/components/admin/binho-fields";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
 
 type Product = ProductPaymentOverrides & {
@@ -26,6 +27,8 @@ type Product = ProductPaymentOverrides & {
   description: string | null;
   specs: unknown;
   active: boolean | null;
+  binho_pick: boolean | null;
+  binho_note: string | null;
   category_id: string | null;
   variants: VariantRow[];
   images: (ImageRow & { variant_id: string | null })[];
@@ -48,7 +51,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     supabase
       .from("products")
       .select(
-        `id, name, slug, brand, description, specs, active, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
+        `id, name, slug, brand, description, specs, active, binho_pick, binho_note, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
       )
       .eq("id", id)
       .maybeSingle(),
@@ -110,6 +113,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
               <ProductInfoFields product={product} categories={categories ?? []} />
               <PaymentFields product={product} settings={settings} />
               <ShippingFields freeShipping={product.free_shipping} extraCents={product.shipping_extra_cents} />
+              <BinhoFields pick={!!product.binho_pick} note={product.binho_note} />
               <Section title="Visibilidade">
                 <div className="mt-4">
                   <VisibilityFields active={product.active ?? true} featured={isFeatured(product.featured)} />

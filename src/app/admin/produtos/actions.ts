@@ -82,6 +82,8 @@ function readProduct(fd: FormData, path: string) {
     description: text(fd, "description") || null,
     specs: readSpecs(fd),
     active: fd.get("active") === "on",
+    binho_pick: fd.get("binho_pick") === "on",
+    binho_note: text(fd, "binho_note").slice(0, 280) || null,
     ...readPaymentOverrides(fd, path),
     ...readShipping(fd, path),
   };

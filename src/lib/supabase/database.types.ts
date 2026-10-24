@@ -758,6 +758,8 @@ export type Database = {
       products: {
         Row: {
           active: boolean | null
+          binho_note: string | null
+          binho_pick: boolean
           brand: string | null
           category_id: string | null
           created_at: string | null
@@ -775,6 +777,8 @@ export type Database = {
         }
         Insert: {
           active?: boolean | null
+          binho_note?: string | null
+          binho_pick?: boolean
           brand?: string | null
           category_id?: string | null
           created_at?: string | null
@@ -792,6 +796,8 @@ export type Database = {
         }
         Update: {
           active?: boolean | null
+          binho_note?: string | null
+          binho_pick?: boolean
           brand?: string | null
           category_id?: string | null
           created_at?: string | null

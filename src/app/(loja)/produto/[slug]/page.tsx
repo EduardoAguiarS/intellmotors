@@ -17,6 +17,7 @@ import { CepCheck } from "@/components/store/cep-check";
 import { SpecMeter } from "@/components/store/spec-meter";
 import { metersOf, specScaleOf } from "@/lib/catalog";
 import { CardIcon, PinIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
+import { BinhoNote } from "@/components/store/binho";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -27,6 +28,8 @@ type Product = ProductPaymentOverrides & {
   brand: string | null;
   description: string | null;
   specs: unknown;
+  binho_pick: boolean | null;
+  binho_note: string | null;
   category: { name: string; slug: string } | null;
   variants: VariantRow[];
   images: (ImageRow & { variant_id: string | null })[];
@@ -37,7 +40,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
+      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -129,6 +132,9 @@ export default async function ProdutoPage({ params }: Params) {
             )}
           </div>
           <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] [overflow-wrap:anywhere] sm:text-[36px]">{p.name}</h1>
+
+          {/* recomendação do dono (antes do preço: é o que mais pesa para quem vem do Instagram) */}
+          {p.binho_pick && <BinhoNote note={p.binho_note} />}
 
           <div className="mt-4">
             <ProductBuy

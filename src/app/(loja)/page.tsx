@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, metersOf, specScaleOf, toCards, type ProductCardData } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { brl } from "@/lib/format";
-import { STORE, waLink } from "@/lib/store";
+import { OWNER, STORE, waLink } from "@/lib/store";
+import { BinhoAvatar } from "@/components/store/binho";
 import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
 import { BannerStrip } from "@/components/store/banner-strip";
@@ -41,6 +42,7 @@ export default async function Home() {
   const all = toCards(allRows, settings);
   const scale = specScaleOf(all);
   const latest = all.slice(0, 10);
+  const picks = all.filter((p) => p.binhoPick).slice(0, 10);
 
   // hero: uma aba por categoria, mostrando o destaque dela (ou o mais novo com foto)
   const heroItems: HeroItem[] = categories
@@ -89,6 +91,30 @@ export default async function Home() {
       <div className="mx-auto max-w-[1200px] px-5">
         {/* BANNERS (editados em Painel → Home e destaques) */}
         <BannerStrip banners={banners ?? []} />
+
+        {/* ESCOLHA DO BINHO (marcados no cadastro do produto) */}
+        {picks.length > 0 && (
+          <section className="pt-16">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <BinhoAvatar size={56} ring />
+                <div>
+                  <p className="text-[13px] font-semibold text-brand-700">★ Escolha do {OWNER.name}</p>
+                  <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-semibold leading-tight">O {OWNER.name} recomenda</h2>
+                </div>
+              </div>
+              <a
+                href={OWNER.instagram}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1.5 pb-1 text-[14px] font-medium hover:text-brand-700"
+              >
+                Siga {OWNER.handle} <ArrowIcon />
+              </a>
+            </div>
+            <ProductShelf products={picks} scale={scale} label={`Escolha do ${OWNER.name}`} />
+          </section>
+        )}
 
         {/* QUAL É O SEU TRAJETO */}
         {uses.length > 0 && (

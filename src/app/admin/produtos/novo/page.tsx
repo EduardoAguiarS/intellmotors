@@ -6,6 +6,7 @@ import { PaymentFields, ProductInfoFields, ShippingFields, VariantFields, Visibi
 import { getSettings } from "@/lib/settings";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { createProduct } from "../actions";
+import { BinhoFields } from "@/components/admin/binho-fields";
 
 export const metadata = { title: "Novo produto" };
 
@@ -32,6 +33,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
           <ProductInfoFields categories={categories ?? []} />
           <PaymentFields settings={settings} />
           <ShippingFields />
+          <BinhoFields />
         </Card>
 
         <div className="space-y-5 xl:sticky xl:top-6">

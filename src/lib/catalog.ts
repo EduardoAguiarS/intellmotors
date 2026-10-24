@@ -7,10 +7,11 @@ import {
 } from "@/lib/payment";
 
 /** Colunas necessárias para montar um card de produto. */
-export const CARD_SELECT = `id, name, slug, brand, created_at, category_id, free_shipping, specs, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order, variant_id)`;
+export const CARD_SELECT = `id, name, slug, brand, created_at, category_id, free_shipping, binho_pick, specs, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active), images:product_images(storage_path, sort_order, variant_id)`;
 
 type CardRow = ProductPaymentOverrides & {
   free_shipping: boolean | null;
+  binho_pick: boolean | null;
   specs: Record<string, string | number> | null;
   id: string;
   name: string;
@@ -53,6 +54,8 @@ export type ProductCardData = {
   soldOut: boolean;
   multiPrice: boolean;
   freeShipping: boolean;
+  /** selo "Escolha do Binho" */
+  binhoPick: boolean;
   createdAt: string;
 };
 
@@ -86,6 +89,7 @@ function toCard(p: CardRow, settings: StoreSettings): ProductCardData | null {
     soldOut: active.every((x) => x.stock - x.reserved <= 0),
     multiPrice: new Set(active.map(effectivePrice)).size > 1,
     freeShipping: !!p.free_shipping,
+    binhoPick: !!p.binho_pick,
     createdAt: p.created_at ?? "",
   };
 }
