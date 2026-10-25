@@ -75,7 +75,10 @@ export default async function ChamadoPage({
   const { data: msgSigned } = msgPaths.length
     ? await service.storage.from("support").createSignedUrls(msgPaths, 60 * 60)
     : { data: [] };
-  const photoUrl = new Map((msgSigned ?? []).map((s) => [s.path ?? "", s.signedUrl]));
+  // só os links válidos (arquivo apagado ou falha → a foto simplesmente não aparece)
+  const photoUrl = new Map<string, string>(
+    (msgSigned ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as [string, string]] : []))
+  );
   // a equipe abriu o chamado: a novidade do cliente já foi vista
   if (t.staff_unread) await service.from("support_tickets").update({ staff_unread: false }).eq("id", t.id);
 
