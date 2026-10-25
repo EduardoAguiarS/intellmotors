@@ -28,9 +28,11 @@ export type HeroItem = {
 const SWIPE = 60;
 
 /**
- * Vitrine principal: fundo "asfalto", abas por categoria (cada aba mostra o destaque dela),
- * painel de medidores à esquerda e a foto num palco claro à direita.
- * No celular, arrastar para o lado troca de categoria (o conteúdo acompanha o dedo).
+ * Vitrine principal: fundo "asfalto", abas por categoria, painel de medidores à esquerda e a foto
+ * num palco claro à direita.
+ * Cada categoria pode ter VÁRIOS destaques (em sequência, na ordem de Home e destaques):
+ * arrastar (celular), as setas ‹ › ou as bolinhas passam produto a produto, e a aba acompanha;
+ * tocar numa aba vai para o primeiro destaque daquela categoria.
  */
 export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { name: string; photo: string | null } }) {
   const [i, setI] = useState(0);
@@ -40,20 +42,26 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
   const drag = useRef<{ x: number; y: number; dx: number; lock: "x" | "y" | null } | null>(null);
   const mounted = useRef(false);
 
+  // abas = categorias (sem repetir), na ordem em que aparecem
+  const tabNames = items.map((x) => x.tab).filter((t, k, all) => all.indexOf(t) === k);
+  const activeTab = Math.max(0, tabNames.indexOf(items[i]?.tab ?? ""));
+
   // mantém a aba ativa visível na barra de abas (no celular ela rola)
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
-    const tab = tabs.current?.children[i] as HTMLElement | undefined;
+    const tab = tabs.current?.children[activeTab] as HTMLElement | undefined;
     const bar = tabs.current;
     if (tab && bar) bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.clientWidth) / 2, behavior: "smooth" });
-  }, [i]);
+  }, [activeTab]);
 
   const it = items[i];
   if (!it) return null;
   const many = items.length > 1;
+  const sameTab = items.filter((x) => x.tab === it.tab);
+  const posInTab = sameTab.findIndex((x) => x.slug === it.slug);
 
   const select = (k: number) => {
     if (k === i) return;
@@ -111,27 +119,31 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
   return (
     <section className="relative overflow-hidden bg-[#14161A] text-white">
       <div className="mx-auto max-w-[1200px] px-5 pb-12 pt-8 sm:pb-16">
-        {many && (
+        {tabNames.length > 1 && (
           <div
             ref={tabs}
             role="tablist"
             aria-label="Escolha a categoria"
             className="-mx-5 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {items.map((x, k) => (
-              <button
-                key={x.tab}
-                role="tab"
-                aria-selected={k === i}
-                onClick={() => select(k)}
-                className={`relative whitespace-nowrap px-4 py-3 text-[14px] font-medium transition ${
-                  k === i ? "text-white" : "text-white/50 hover:text-white/80"
-                }`}
-              >
-                {x.tab}
-                <span className={`absolute inset-x-4 bottom-1 h-[2px] rounded-full transition ${k === i ? "bg-brand" : "bg-transparent"}`} />
-              </button>
-            ))}
+            {tabNames.map((name, t) => {
+              const count = items.filter((x) => x.tab === name).length;
+              return (
+                <button
+                  key={name}
+                  role="tab"
+                  aria-selected={t === activeTab}
+                  onClick={() => select(items.findIndex((x) => x.tab === name))}
+                  className={`relative whitespace-nowrap px-4 py-3 text-[14px] font-medium transition ${
+                    t === activeTab ? "text-white" : "text-white/50 hover:text-white/80"
+                  }`}
+                >
+                  {name}
+                  {count > 1 && <span className="ml-1.5 text-[11px] text-white/40">{count}</span>}
+                  <span className={`absolute inset-x-4 bottom-1 h-[2px] rounded-full transition ${t === activeTab ? "bg-brand" : "bg-transparent"}`} />
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -147,6 +159,11 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
         >
           <div className="order-2 lg:order-1">
             <p className="text-[14px] text-white/55">
+              {sameTab.length > 1 && (
+                <span className="mr-2 rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-semibold text-white/75">
+                  {posInTab + 1} de {sameTab.length}
+                </span>
+              )}
               {it.brand ?? it.tab}
               {it.off > 0 && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] font-semibold text-[#14161A]">−{it.off}%</span>}
             </p>
@@ -181,15 +198,38 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
               )}
             </Link>
 
-            {/* bolinhas (só no celular): mostram que dá para arrastar e em qual categoria está */}
+            {/* bolinhas (uma por produto, agrupadas por categoria) + setas no computador */}
             {many && (
-              <div className="mt-4 flex justify-center gap-1.5 lg:hidden" aria-hidden>
-                {items.map((x, k) => (
-                  <span
-                    key={x.tab}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-5 bg-brand" : "w-1.5 bg-white/25"}`}
-                  />
-                ))}
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => step(-1)}
+                  aria-label="Produto anterior"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full text-[20px] text-white/70 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white lg:flex"
+                >
+                  ‹
+                </button>
+                <div className="flex items-center gap-1.5">
+                  {items.map((x, k) => (
+                    <button
+                      key={x.slug}
+                      type="button"
+                      onClick={() => select(k)}
+                      aria-label={`${x.tab}: ${x.name}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-5 bg-brand" : "w-1.5 bg-white/25 hover:bg-white/50"} ${
+                        k > 0 && items[k - 1].tab !== x.tab ? "ml-2" : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => step(1)}
+                  aria-label="Próximo produto"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full text-[20px] text-white/70 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white lg:flex"
+                >
+                  ›
+                </button>
               </div>
             )}
           </div>

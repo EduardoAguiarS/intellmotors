@@ -52,15 +52,15 @@ export default async function Home() {
   const latest = all.slice(0, 10);
   const picks = all.filter((p) => p.binhoPick).slice(0, 10);
 
-  // hero: uma aba por categoria, mostrando o destaque dela (ou o mais novo com foto)
+  // hero: uma aba por categoria com TODOS os destaques dela (na ordem de Home e destaques);
+  // categoria sem destaque mostra o produto mais novo com foto
   const heroPicks = categories
-    .map((c) => {
-      const p =
-        featured.find((x) => x.categorySlug === c.slug && x.cover) ?? all.find((x) => x.categorySlug === c.slug && x.cover);
-      return p ? { c, p } : null;
+    .flatMap((c) => {
+      const inCategory = featured.filter((x) => x.categorySlug === c.slug && x.cover);
+      const fallback = all.find((x) => x.categorySlug === c.slug && x.cover);
+      return (inCategory.length ? inCategory : fallback ? [fallback] : []).map((p) => ({ c, p }));
     })
-    .filter((x): x is NonNullable<typeof x> => !!x)
-    .slice(0, 5);
+    .slice(0, 12);
 
   // vídeo e descrição dos produtos da vitrine (para "▶ Ver em ação" e a gaveta da ficha técnica)
   const { data: heroExtra } = heroPicks.length

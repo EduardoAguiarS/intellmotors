@@ -128,12 +128,13 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
         onClick={share}
         aria-label="Compartilhar"
         aria-expanded={open}
-        className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-medium text-ink-2 transition hover:border-ink"
+        // no celular: só o ícone, redondo (cabe na linha da marca); no computador: ícone + texto
+        className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-line bg-white text-[13px] font-medium text-ink-2 transition hover:border-ink sm:w-auto sm:px-3"
       >
         <span className="text-[16px]">
           <ShareIcon />
         </span>
-        Compartilhar
+        <span className="hidden sm:inline">Compartilhar</span>
       </button>
 
       {open && (

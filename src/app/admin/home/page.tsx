@@ -220,7 +220,8 @@ export default async function HomeAdminPage({
       {/* DESTAQUES */}
       <h2 id="destaques" className="font-display mb-1 mt-10 scroll-mt-6 text-lg font-semibold">Destaques</h2>
       <p className="mb-4 text-sm text-muted">
-        Definem o produto de cada aba da vitrine do topo: em cada categoria, aparece o primeiro desta lista. Categoria sem destaque mostra o produto mais novo com foto.
+        Os produtos da vitrine do topo. Cada categoria vira uma aba, e uma aba pode ter vários destaques: eles aparecem um depois do
+        outro, na ordem desta lista (use ↑↓). Categoria sem destaque mostra o produto mais novo com foto.
       </p>
       <Card>
         {featured.length === 0 ? (
