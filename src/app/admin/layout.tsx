@@ -1,32 +1,51 @@
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NavLink } from "@/components/admin/nav-link";
 import { BrandLogo } from "@/components/brand";
+import { AdminMobileNav, type MobileNavItem } from "@/components/admin/mobile-nav";
+import { InstallApp } from "@/components/admin/install-app";
+
+/*
+ * App do painel no celular (PWA): manifesto em public/painel.webmanifest, ícones em /pwa/app-icon,
+ * service worker em public/painel-sw.js. No iPhone, "apple-mobile-web-app-capable" faz abrir em
+ * tela cheia e a barra de status fica translúcida sobre o topo escuro do painel.
+ */
+export const metadata: Metadata = {
+  manifest: "/painel.webmanifest",
+  appleWebApp: { capable: true, title: "Painel Intell", statusBarStyle: "black-translucent" },
+  icons: { apple: "/pwa/app-icon?size=180" },
+};
+export const viewport: Viewport = {
+  themeColor: "#14161A",
+  viewportFit: "cover", // ocupa a tela toda no iPhone (o topo e a barra de baixo respeitam o "risco")
+};
 
 type Item =
-  | { href: string; label: string; icon: string; module: string | null; soon?: boolean }
+  | { href: string; label: string; short: string; icon: string; module: string | null; soon?: boolean }
   | { group: string };
 
 // soon: true = tela ainda não construída; fica fora do menu até ficar pronta
+// short: nome curto da barra de baixo do celular
 const nav: Item[] = [
-  { href: "/admin", label: "Painel", icon: "📊", module: null },
+  { href: "/admin", label: "Painel", short: "Início", icon: "📊", module: null },
   { group: "Vendas" },
-  { href: "/admin/pedidos", label: "Pedidos", icon: "📦", module: "orders" },
-  { href: "/admin/liberacoes", label: "Liberação de vendas", icon: "📍", module: "releases" },
-  { href: "/admin/cupons", label: "Cupons", icon: "🏷️", module: "coupons" },
-  { href: "/admin/clientes", label: "Clientes", icon: "👤", module: "customers" },
+  { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders" },
+  { href: "/admin/liberacoes", label: "Liberação de vendas", short: "Liberações", icon: "📍", module: "releases" },
+  { href: "/admin/cupons", label: "Cupons", short: "Cupons", icon: "🏷️", module: "coupons" },
+  { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers" },
   { group: "Catálogo" },
-  { href: "/admin/produtos", label: "Produtos", icon: "🛴", module: "products" },
-  { href: "/admin/categorias", label: "Categorias", icon: "🗂️", module: "products" },
-  { href: "/admin/estoque", label: "Estoque", icon: "📋", module: "inventory" },
-  { href: "/admin/home", label: "Home e destaques", icon: "🖼️", module: "content" },
+  { href: "/admin/produtos", label: "Produtos", short: "Produtos", icon: "🛴", module: "products" },
+  { href: "/admin/categorias", label: "Categorias", short: "Categorias", icon: "🗂️", module: "products" },
+  { href: "/admin/estoque", label: "Estoque", short: "Estoque", icon: "📋", module: "inventory" },
+  { href: "/admin/home", label: "Home e destaques", short: "Home", icon: "🖼️", module: "content" },
   { group: "Operação" },
-  { href: "/admin/areas", label: "Áreas atendidas", icon: "🗺️", module: "areas" },
-  { href: "/admin/suporte", label: "Suporte", icon: "🛠️", module: "support" },
-  { href: "/admin/equipe", label: "Equipe e cargos", icon: "🔐", module: "staff" },
-  { href: "/admin/config", label: "Configurações", icon: "⚙️", module: "settings" },
+  { href: "/admin/areas", label: "Áreas atendidas", short: "Áreas", icon: "🗺️", module: "areas" },
+  { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support" },
+  { href: "/admin/equipe", label: "Equipe e cargos", short: "Equipe", icon: "🔐", module: "staff" },
+  { href: "/admin/config", label: "Configurações", short: "Ajustes", icon: "⚙️", module: "settings" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -55,7 +74,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const visible = nav.filter(
     (i) => "group" in i || (!i.soon && (!i.module || can(staff, i.module, "read")))
   );
-  const links = visible.filter((i): i is Extract<Item, { href: string }> => "href" in i);
+  // itens do celular, com o grupo de cada um (para a gaveta "Mais")
+  let group = "Geral";
+  const mobileItems: MobileNavItem[] = [];
+  for (const i of visible) {
+    if ("group" in i) group = i.group;
+    else mobileItems.push({ href: i.href, label: i.label, short: i.short, icon: i.icon, group: i.href === "/admin" ? "Geral" : group, badge: badges[i.href] ?? 0 });
+  }
 
   return (
     // theme-admin: no painel, a cor de marca é o azul do logo (ver globals.css)
@@ -94,16 +119,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
 
-      {/* celular */}
-      <nav className="flex gap-1.5 overflow-auto bg-ink px-4 py-2.5 lg:hidden">
-        {links.map((item) => (
-          <NavLink key={item.href} href={item.href} pill>
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      {/* celular: topo compacto (o menu fica embaixo, no alcance do polegar) */}
+      <header className="sticky top-0 z-40 bg-ink pt-[env(safe-area-inset-top)] lg:hidden">
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <Link href="/admin" aria-label="Painel Intell Solar & Motors">
+            <BrandLogo size="xs" priority />
+          </Link>
+          <span className="min-w-0 truncate text-right text-[12.5px] leading-tight text-[#aeb4c0]">
+            <b className="block truncate text-white">{staff.display_name ?? "Operador"}</b>
+            {staff.role.name}
+          </span>
+        </div>
+      </header>
 
-      <main className="min-w-0 p-4 sm:p-7">{children}</main>
+      {/* espaço embaixo no celular: a barra de menu fica por cima do fim da página */}
+      <main className="min-w-0 p-4 pb-[calc(96px+env(safe-area-inset-bottom))] sm:p-7 sm:pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-7">
+        {children}
+      </main>
+
+      <AdminMobileNav items={mobileItems} name={staff.display_name ?? "Operador"} role={staff.role.name} />
+      <InstallApp />
     </div>
   );
 }

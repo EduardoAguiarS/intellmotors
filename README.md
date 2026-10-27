@@ -47,9 +47,11 @@ src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, ped
 src/app/admin              painel (menu filtrado por permissão)
 src/app/entrar, auth       login, cadastro, recuperação de senha, callback OAuth, sair
 src/app/convite/[token]    aceitar convite de equipe
+src/app/pwa/app-icon       ícones do app do painel (gerados da logo)
 src/lib                    regras compartilhadas (auth, carrinho, pagamento, pedidos, convites…)
 src/components             componentes da loja (store/) e do painel (admin/); brand.tsx = logo Intell Solar & Motors
 public/brand               arquivo da logo (intellsolar.png)
+public/painel.*            app do painel no celular: manifesto e service worker
 docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
 ```
 

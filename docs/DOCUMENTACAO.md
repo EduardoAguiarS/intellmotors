@@ -137,6 +137,28 @@ dela permite.
 O menu mostra contadores vermelhos para o que precisa de atenção: liberações pendentes, pedidos
 "combinar com o vendedor" aguardando e chamados abertos.
 
+### Painel no celular (app)
+
+O painel funciona no celular como um aplicativo:
+
+- **Menu embaixo, no alcance do polegar**: as 4 telas mais usadas pelo cargo da pessoa (normalmente
+  Início, Pedidos, Liberações e Suporte), com os contadores vermelhos, e o botão **Mais** com o resto
+  do menu, "Ver loja", "Instalar o app" e "Sair".
+- **Pedidos em cartões**: no celular, cada pedido é um cartão (número, status, cliente, itens e total);
+  um toque abre o pedido. No computador continua a tabela.
+- **Instalar na tela inicial**: ao abrir o painel no celular, aparece o convite **"Instale o painel no
+  celular"**. Depois de instalado, o painel ganha ícone próprio (o sol da logo) e abre em tela cheia,
+  sem a barra do navegador.
+  - **Android** (Chrome, Edge, Samsung Internet): toque em **Instalar** no convite. Se o convite não
+    aparecer: menu **⋮** do navegador → **Instalar app** (ou **Adicionar à tela inicial**).
+  - **iPhone**: no Safari, toque em **Compartilhar** (quadrado com seta para cima) → **Adicionar à
+    Tela de Início** → **Adicionar**. O convite mostra esse passo a passo.
+  - Tocou em "Agora não"? O convite some por 7 dias; dá para abrir de novo em **Mais → Instalar o
+    app no celular**.
+- **Segurança**: o app não guarda pedidos nem dados de clientes no aparelho; tudo vem da internet na
+  hora. Sem conexão, aparece um aviso "Sem internet" com o botão "Tentar de novo". O login continua
+  valendo como no navegador (sair pelo **Mais → Sair**).
+
 Ações importantes (liberar venda, cancelar pedido, ajustar estoque, mudar a equipe) ficam gravadas
 num **registro de auditoria**: quem fez, o quê e quando.
 
@@ -275,6 +297,8 @@ Comparado ao PRD (documento de requisitos):
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
+| Outras telas do painel no celular | Pedidos já tem versão de celular. Telas com tabela (Produtos, Estoque, Clientes, Cupons) ainda usam tabela com rolagem para o lado; adaptar conforme o uso dos vendedores. |
+| Notificações no celular (push) para a equipe | Com o app instalado, dá para avisar "pedido novo" mesmo com o app fechado. Ainda não feito. |
 
 ---
 
@@ -329,6 +353,12 @@ Comparado ao PRD (documento de requisitos):
 - **Vitrine da home:** o selo com a foto do Binho ao lado de "Comprar" virou um botão verde de
   WhatsApp (mesmo formato dos outros botões), que abre a conversa já perguntando sobre o produto.
   Arquivo: `src/components/store/hero-actions.tsx`.
+- **Painel no celular e app instalável.** Menu fixo embaixo (4 telas principais + "Mais"), topo
+  compacto, pedidos em cartões no celular, e o painel instalável como app no Android e no iPhone,
+  com convite automático, ícone gerado do sol da logo e aviso de "sem internet". Arquivos:
+  `public/painel.webmanifest`, `public/painel-sw.js`, `src/app/pwa/app-icon/route.ts`,
+  `src/components/admin/install-app.tsx`, `src/components/admin/mobile-nav.tsx`, `src/app/admin/layout.tsx`,
+  `src/app/admin/pedidos/page.tsx`.
 
 ### Antes de 27/10/2026
 
@@ -400,3 +430,16 @@ A logo fica em `public/brand/intellsolar.png` (fundo transparente). Para trocar 
 salve o arquivo novo nessa pasta e ajuste `LOGO` em `src/components/brand.tsx` (caminho e medidas
 em pixels). Em teste local (`npm run dev`), se aparecer a logo antiga, recarregue a página: o
 servidor guarda cópias reduzidas das imagens e atualiza na segunda visita.
+
+### App do painel (PWA)
+
+- **Manifesto** (nome, ícone, cores do app): `public/painel.webmanifest`. Fica fora de `/admin`
+  porque o celular baixa esse arquivo sem login.
+- **Ícones**: gerados na hora a partir da logo em `/pwa/app-icon?size=192|512|180` (com
+  `&maskable=1` para o formato adaptável do Android). Trocou a logo, o ícone acompanha.
+- **Service worker**: `public/painel-sw.js`. Não guarda páginas (dados de clientes). Ao mudar o
+  arquivo, troque a constante `VERSAO` para os celulares pegarem a nova versão.
+- **Instalação só funciona em HTTPS** (a Vercel já é) ou em `localhost`. Pelo IP da rede local
+  (ex.: `http://192.168.0.10:3000`) o celular não oferece instalar.
+- Quem já instalou e o ícone mudou: no Android atualiza sozinho em alguns dias; no iPhone é preciso
+  remover e adicionar de novo.

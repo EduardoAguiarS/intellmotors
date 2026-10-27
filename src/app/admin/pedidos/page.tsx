@@ -87,9 +87,9 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
             );
           })}
         </div>
-        <form className="flex gap-2">
+        <form className="flex w-full gap-2 sm:w-auto">
           <input type="hidden" name="aba" value={tab.id} />
-          <input name="q" defaultValue={q} placeholder="Nº do pedido ou nome" className={`${inputCls} w-56`} />
+          <input name="q" defaultValue={q} placeholder="Nº do pedido ou nome" className={`${inputCls} min-w-0 flex-1 sm:w-56 sm:flex-none`} />
           <button className={btn("dark", "sm")}>Buscar</button>
         </form>
       </div>
@@ -101,7 +101,49 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
             <p className="mt-3 font-semibold text-ink">Nenhum pedido aqui.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* celular: um cartão por pedido, o cartão inteiro abre o pedido */}
+          <ul className="divide-y divide-line-2 md:hidden">
+            {orders.map((o) => {
+              const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
+              const items = o.items.map((i) => `${i.quantity > 1 ? `${i.quantity}x ` : ""}${i.product_name}`).join(", ");
+              const urgent = o.status === "awaiting_payment" && o.payment_method === "seller_direct";
+              return (
+                <li key={o.id}>
+                  <Link href={`/admin/pedidos/${o.id}`} className={`block px-4 py-3.5 active:bg-bg ${urgent ? "bg-amber/5" : ""}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[15px] font-bold">
+                        #{o.number}
+                        <span className="ml-2 text-xs font-normal text-muted">
+                          {fmt(o.created_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </span>
+                      <Chip tone={st.tone}>{st.label}</Chip>
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-[14px]">{o.customer?.name ?? "—"}</span>
+                      <b className="shrink-0 text-[15px]">{brl(o.total_cents)}</b>
+                    </div>
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">{items}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {o.delivery === "pickup" ? "Retirada na loja" : `Entrega · ${o.area?.name ?? o.address?.city ?? "—"}`}
+                      {" · "}
+                      {o.channel === "manual" ? "venda manual" : o.payment_method ? PAYMENT_LABEL[o.payment_method] : "—"}
+                    </p>
+                    {urgent && <p className="mt-1.5 text-[13px] font-semibold text-amber">⚠️ Confirmar pagamento com o cliente</p>}
+                    {o.status === "awaiting_payment" && !urgent && o.reserved_until && (
+                      <p className="mt-1 text-xs text-muted">
+                        Reserva expira {fmt(o.reserved_until, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* computador: tabela */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
@@ -160,6 +202,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
       <p className="mt-3 flex gap-1.5 text-xs text-muted">

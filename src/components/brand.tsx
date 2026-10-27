@@ -13,10 +13,11 @@ export const LOGO = { src: "/brand/intellsolar.png", width: 1944, height: 809, a
 /** Mesmo `sizes` em todo lugar: o navegador baixa a mesma versão reduzida e reaproveita do cache (o loading abre na hora). */
 const LOGO_SIZES = "(max-width: 640px) 200px, 280px";
 
-type Size = "sm" | "md" | "lg";
+type Size = "xs" | "sm" | "md" | "lg";
 
 /** Altura da logo (proporção ~2,4 : 1). */
 const HEIGHT: Record<Size, string> = {
+  xs: "h-9", // topo do painel no celular
   sm: "h-12", // lateral do painel
   md: "h-9 sm:h-11 lg:h-12", // topo da loja e rodapé (o topo cresce junto: h-12 no celular, h-14 a partir do tablet)
   lg: "h-16", // login e convite
