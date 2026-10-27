@@ -12,7 +12,7 @@ export function NavLink({ href, children, pill }: { href: string; children: Reac
       <Link
         href={href}
         className={`whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-medium ${
-          on ? "border-brand bg-brand text-white" : "border-[#2a2e37] text-[#c9cdd6]"
+          on ? "border-blue-600 bg-blue-600 text-white" : "border-[#2a2e37] text-[#c9cdd6]"
         }`}
       >
         {children}
@@ -25,7 +25,7 @@ export function NavLink({ href, children, pill }: { href: string; children: Reac
       href={href}
       className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
         on
-          ? "bg-brand text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.8)]"
+          ? "bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(0,166,237,.8)]"
           : "text-[#aeb4c0] hover:bg-white/5 hover:text-white"
       }`}
     >

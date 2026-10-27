@@ -3,6 +3,7 @@ import { getStaff, getUser } from "@/lib/auth";
 import { allAuthUsers } from "@/lib/customers";
 import { findInvite, inviteState } from "@/lib/invites";
 import { signInWithGoogle } from "@/app/entrar/actions";
+import { BrandLogo } from "@/components/brand";
 import { acceptWithCurrentAccount, createAccountAndAccept } from "./actions";
 
 export const metadata = { title: "Convite para a equipe", robots: { index: false, follow: false } };
@@ -14,9 +15,8 @@ const ghostBtn = "flex w-full items-center justify-center gap-2 rounded-xl borde
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="font-display mb-8 flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#ffb45c] text-lg">⚡</span>
-        <span>Intell<span className="text-brand">Motors</span></span>
+      <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mb-8 self-start">
+        <BrandLogo size="lg" priority />
       </Link>
       {children}
     </main>
@@ -67,8 +67,10 @@ export default async function ConvitePage({
   const sameEmail = !!user && (user.email ?? "").toLowerCase() === invite.email;
   const hasAccount = !user && (await allAuthUsers()).some((u) => u.email?.toLowerCase() === invite.email);
   const firstName = invite.display_name.split(/\s+/)[0];
+  // mesmo critério da tela /entrar: o botão do Google só aparece com o Google configurado no Supabase
+  const googleOn = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "on";
 
-  const googleButton = (label: string) => (
+  const googleButton = (label: string) => !googleOn ? null : (
     <form action={signInWithGoogle}>
       <input type="hidden" name="next" value={here} />
       <button className={ghostBtn}>
@@ -79,10 +81,10 @@ export default async function ConvitePage({
 
   return (
     <Shell>
-      <p className="text-sm font-semibold text-brand-700">Convite para a equipe</p>
+      <p className="text-sm font-semibold text-blue-700">Convite para a equipe</p>
       <h1 className="font-display mt-1 text-3xl font-bold">Oi, {firstName}!</h1>
       <p className="mt-2 text-sm text-ink-2">
-        Você foi convidado(a) para o painel da Intell Motors como <b>{invite.role?.name ?? "operador"}</b>.
+        Você foi convidado(a) para o painel da Intell Solar &amp; Motors como <b>{invite.role?.name ?? "operador"}</b>.
       </p>
       <p className="mt-1 text-xs text-muted">Convite para {invite.email}</p>
 
@@ -126,11 +128,15 @@ export default async function ConvitePage({
             <input name="password2" type="password" required minLength={8} autoComplete="new-password" placeholder="Repita a senha" className={inputCls} />
             <button className={primaryBtn}>Criar acesso e entrar</button>
           </form>
-          <div className="my-4 flex items-center gap-3 text-xs text-muted">
-            <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
-          </div>
-          {googleButton(`Continuar com o Google (${invite.email})`)}
-          <p className="mt-2 text-xs text-muted">No Google, escolha a conta {invite.email}. Outra conta não aceita o convite.</p>
+          {googleOn && (
+            <>
+              <div className="my-4 flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
+              </div>
+              {googleButton(`Continuar com o Google (${invite.email})`)}
+              <p className="mt-2 text-xs text-muted">No Google, escolha a conta {invite.email}. Outra conta não aceita o convite.</p>
+            </>
+          )}
         </>
       )}
     </Shell>

@@ -20,6 +20,7 @@ import { CardIcon, PinIcon, TruckIcon, WrenchIcon } from "@/components/store/ico
 import { BinhoNote } from "@/components/store/binho";
 import { ShareButton } from "@/components/store/share-button";
 import { brl } from "@/lib/format";
+import { STORE } from "@/lib/store";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -51,7 +52,7 @@ const getProduct = cache(async (slug: string) => {
   return data as unknown as Product | null;
 });
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ slug: string }>; searchParams?: Promise<{ v?: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await getProduct((await params).slug);
@@ -61,12 +62,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: p.name,
     description,
-    openGraph: { title: p.name, description, type: "website", siteName: "Intell Motors" },
+    openGraph: { title: p.name, description, type: "website", siteName: "Intell Solar & Motors" },
   };
 }
 
-export default async function ProdutoPage({ params }: Params) {
+export default async function ProdutoPage({ params, searchParams }: Params) {
   const { slug } = await params;
+  // ?v=<id da variação>: abre já na opção escolhida (usado no aviso "voltou ao estoque")
+  const { v: wantedVariant } = (await searchParams) ?? {};
   const supabase = await createClient();
   const [p, user, settings, { data: allSpecs }, origin] = await Promise.all([
     getProduct(slug),
@@ -91,7 +94,7 @@ export default async function ProdutoPage({ params }: Params) {
     off: discountPct(v),
     available: Math.max(0, v.stock - v.reserved),
   }));
-  const def = buyVariants.find((v) => v.available > 0) ?? buyVariants[0];
+  const def = buyVariants.find((v) => v.id === wantedVariant) ?? buyVariants.find((v) => v.available > 0) ?? buyVariants[0];
   const images = sortImages(p.images).map((i) => ({ src: publicImageUrl(i.storage_path), variantId: i.variant_id }));
 
   const specs = (p.specs ?? {}) as Specs;
@@ -138,7 +141,7 @@ export default async function ProdutoPage({ params }: Params) {
               <ShareButton
                 url={`${origin}/produto/${p.slug}`}
                 title={p.name}
-                text={`Olha esse ${p.name} na Intell Motors, por ${brl(def.price)}:`}
+                text={`Olha esse ${p.name} na ${STORE.name}, por ${brl(def.price)}:`}
               />
             </div>
           </div>
@@ -169,13 +172,14 @@ export default async function ProdutoPage({ params }: Params) {
 
           <hr className="my-5 border-line" />
           <ul className="space-y-2 text-[13px] text-muted">
-            <li className="flex items-center gap-2"><PinIcon className="text-[16px] text-ink-2" /> Retirada grátis na loja</li>
-            <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-ink-2" /> Pagamento seguro via Mercado Pago</li>
+            {/* garantias da loja: azul do logo (informação / confiança) */}
+            <li className="flex items-center gap-2"><PinIcon className="text-[16px] text-blue" /> Retirada grátis na loja</li>
+            <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>
             <li className="flex items-center gap-2">
-              <WrenchIcon className="text-[16px] text-ink-2" />
+              <WrenchIcon className="text-[16px] text-blue" />
               <span>
                 Assistência técnica própria e 12 meses de garantia ·{" "}
-                <Link href="/suporte?tipo=maintenance" className="font-semibold text-brand-700 hover:underline">
+                <Link href="/suporte?tipo=maintenance" className="font-semibold text-blue-700 hover:underline">
                   Abrir chamado
                 </Link>
               </span>

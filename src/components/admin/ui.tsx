@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 
-/* Classes no padrão do protótipo v3 */
+/*
+ * Classes no padrão do protótipo v3.
+ * Cor do painel: AZUL do logo (a loja usa o laranja para compra). Ver o comentário da paleta em globals.css.
+ */
 export const inputCls =
-  "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/15 disabled:bg-line-2 disabled:text-muted";
+  "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-blue focus:ring-4 focus:ring-blue/15 disabled:bg-line-2 disabled:text-muted";
 
 const variants = {
   default: "border-line bg-white text-ink hover:border-[#d9dce3] hover:shadow-md",
-  primary: "border-brand bg-brand text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] hover:bg-brand-600",
+  primary: "border-blue-600 bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(0,136,199,.7)] hover:border-blue-700 hover:bg-blue-700",
   dark: "border-ink bg-ink text-white hover:bg-[#262a33]",
-  soft: "border-brand-100 bg-brand-50 text-brand-700 hover:bg-brand-100",
+  soft: "border-blue-100 bg-blue-50 text-blue-700 hover:bg-blue-100",
   danger: "border-[#f5c2c4] bg-white text-red hover:bg-red/5",
   ghost: "border-transparent bg-transparent text-ink-2 hover:bg-line-2",
 };
@@ -75,7 +78,7 @@ export function Toggle({ name, defaultChecked, label, hint }: { name: string; de
   return (
     <label className="flex cursor-pointer items-start gap-3">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
-      <span className="relative mt-0.5 h-6 w-[42px] shrink-0 rounded-full bg-[#d7dae0] transition peer-checked:bg-green peer-focus-visible:ring-4 peer-focus-visible:ring-brand/25 after:absolute after:left-[3px] after:top-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-[18px]" />
+      <span className="relative mt-0.5 h-6 w-[42px] shrink-0 rounded-full bg-[#d7dae0] transition peer-checked:bg-green peer-focus-visible:ring-4 peer-focus-visible:ring-blue/25 after:absolute after:left-[3px] after:top-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-[18px]" />
       <span>
         <span className="block text-sm font-medium">{label}</span>
         {hint && <span className="block text-xs text-muted">{hint}</span>}
@@ -88,7 +91,7 @@ const tones = {
   ok: "bg-green/10 text-green",
   bad: "bg-red/10 text-red",
   warn: "bg-amber/10 text-amber",
-  info: "bg-blue/10 text-blue",
+  info: "bg-blue-50 text-blue-700",
   brand: "bg-brand-50 text-brand-700",
   dark: "bg-ink text-white",
   neutral: "bg-line-2 text-ink-2",

@@ -35,6 +35,20 @@ triciclos de drift, motos e bikes elétricas, acessórios e peças. Junto com a 
 administrativo** (chamado no projeto de CMS) onde a equipe cadastra produtos, acompanha pedidos e
 atende clientes.
 
+**Marca.** O site usa uma logo única, **Intell Solar & Motors** (sol laranja + "INTELL" azul). A
+venda de energia solar vai entrar no mesmo site no futuro. A logo fica num lugar só do código
+(`src/components/brand.tsx`), então trocar a imagem muda o site inteiro de uma vez.
+
+**Cores.** As duas cores vêm da logo, cada uma com um papel:
+
+| Cor | Onde aparece |
+|---|---|
+| **Laranja** do sol (#FC7A00) | Ação de compra na loja: Comprar, Adicionar à sacola, ofertas, contador da sacola. |
+| **Azul** do "INTELL" (#00A6F8) | Informação e navegação: faixa de aviso no topo da loja, sininho, ícones de garantia no produto, links de ajuda. E **todo o painel**: menu, botões principais, destaques, foco dos campos. |
+
+As cores ficam definidas num só lugar (`src/app/globals.css`). No painel, tudo o que era laranja vira
+azul automaticamente.
+
 Três ideias guiam tudo:
 
 - **A loja só entrega onde atende.** Não há transportadora. Se o CEP do cliente está fora da área,
@@ -70,7 +84,11 @@ uma **janela de abertura** no formato de story, com foto ou vídeo e botão.
 
 **Página do produto.** Galeria de fotos, vídeo vertical opcional, variações (ex.: cor), preço,
 preço no Pix, parcelamento, disponibilidade real e botões para comprar ou pedir pelo WhatsApp.
-Se uma variação está esgotada, aparece **Avise-me**: o cliente deixa o e-mail para saber quando voltar.
+Se uma variação está esgotada, aparece **Avise-me**. Quando a variação volta a ter estoque, o
+cliente recebe o aviso no **sininho** do site, com um link que abre o produto já na opção certa.
+O aviso chega para quem pediu logado ou para quem tem conta com o mesmo e-mail que deixou. Cada
+pedido de aviso é atendido uma vez só. Quem não tem conta fica guardado para quando o envio por
+e-mail existir.
 
 **Sacola (carrinho).** Guarda os itens mesmo sem login (no aparelho) e junta com a conta quando a
 pessoa entra. Não deixa colocar mais do que existe em estoque.
@@ -87,8 +105,8 @@ Pix, cartão (com parcelas) ou **Combinar com o vendedor**. Pode escolher retira
 **Suporte.** O cliente abre um chamado (dúvida, manutenção, garantia), conversa com a equipe dentro
 do chamado e pode mandar fotos. A loja tem 24 h como prazo de resposta (visível no painel).
 
-**Sininho de notificações.** Avisa o cliente na hora quando o pedido muda de status ou quando a
-equipe responde um chamado.
+**Sininho de notificações.** Avisa o cliente na hora quando o pedido muda de status, quando a
+equipe responde um chamado ou quando um produto do Avise-me volta ao estoque.
 
 **WhatsApp em todo lugar.** Botão flutuante em todas as páginas; mensagens já vêm escritas com o
 produto, o carrinho ou o CEP.
@@ -224,7 +242,7 @@ Regras do convite:
 |---|---|---|
 | Expirar pedidos | a cada 5 min | Pedido não pago no prazo vira "expirado" e a reserva volta ao estoque. Links de liberação vencidos também expiram. |
 | Verificar pagamentos no Mercado Pago | a cada 5 min | Pergunta ao Mercado Pago sobre os pagamentos em aberto dos últimos 3 dias e confirma os que já foram pagos. Só roda quando existe pagamento em aberto. *(novo em 27/10/2026)* |
-| Notificações do cliente | na hora | Pedido mudou de status ou equipe respondeu chamado → aviso no sininho. |
+| Notificações do cliente | na hora | Pedido mudou de status, equipe respondeu chamado ou produto do Avise-me voltou ao estoque → aviso no sininho. |
 
 ---
 
@@ -249,11 +267,14 @@ Comparado ao PRD (documento de requisitos):
 | Item | Situação |
 |---|---|
 | E-mails automáticos (confirmação de pedido, link de liberação, avise-me) | **Aguardando domínio próprio.** Sem domínio, os serviços de e-mail não entregam para clientes. Hoje os links seguem pelo WhatsApp. |
-| Avise-me: envio do aviso quando o estoque volta | Os cadastros são guardados e aparecem no painel (Clientes), mas o aviso ainda não é enviado. Possível próximo passo: avisar pelo sininho quem tem conta. |
+| Avise-me por e-mail | Quem tem conta já recebe pelo sininho. Quem deixou só o e-mail (sem conta) fica guardado esperando o envio por e-mail. |
+| Avise-me quando o **produto inteiro** é reativado | O aviso dispara quando a variação volta a ter estoque ou é reativada. Se o produto todo estava desativado e foi reativado, o aviso só sai na próxima mudança de estoque daquela variação. |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
+| Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
+| Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 
 ---
 
@@ -275,7 +296,39 @@ Comparado ao PRD (documento de requisitos):
   `src/app/convite/[token]`, `src/app/admin/equipe`.
   **Testado em produção** (convite criado, link aberto, conta criada e acesso ao painel liberado).
 - **Sair da conta** agora pode voltar para uma página específica (usado no convite).
+- **Avise-me pelo sininho.** Quando uma variação volta ao estoque, quem pediu aviso e tem conta
+  recebe a notificação na hora, com link para o produto já na opção certa (`?v=`). Textos do
+  Avise-me ajustados para não prometer e-mail. Arquivos: `supabase/migrations/0027_stock_alert_notify.sql`,
+  `src/components/store/product-buy.tsx`, `src/components/store/notifications-bell.tsx`,
+  `src/app/(loja)/produto/[slug]/page.tsx`.
+  **Testado em produção** (avise-me cadastrado, entrada de estoque no painel, aviso chegou no sininho na hora).
 - **Documentação** criada (este arquivo) e README atualizado.
+- **Marca IntellSolar + Intell Motors** (primeira versão, substituída no mesmo dia pela logo única abaixo).
+- **Logo única "Intell Solar & Motors".** Uma logo só no topo da loja, rodapé, login, convite e
+  lateral do painel. O topo da loja ficou um pouco mais alto em tablet e computador para a logo
+  caber legível. Nome do site na aba do navegador: "Intell Solar & Motors". Arquivo:
+  `public/brand/intellsolar.png` (o `intellmotors.png` não é mais usado e pode ser apagado).
+  Conferido no computador (1440 px) e no celular (360 px).
+- **Correção no convite:** o botão "Continuar com o Google" só aparece quando o Google está
+  configurado (mesmo critério da tela de login).
+- **Cores da logo.** O laranja do site foi ajustado para o tom exato do sol (#FC7A00) e entrou o
+  azul do "INTELL" (#00A6F8): faixa de aviso da loja, sininho, ícones de garantia do produto, e o
+  painel inteiro em azul (menu, botões, destaques, campos). Cores medidas direto do arquivo da logo.
+  Arquivos: `src/app/globals.css`, `src/components/admin/ui.tsx`, `src/components/admin/nav-link.tsx`,
+  `src/app/admin/layout.tsx`, `src/components/store/header.tsx`, `src/components/store/notifications-bell.tsx`.
+- **Gráficos do Painel em azul** (barras de receita e fatias), seguindo a cor do painel.
+  Arquivo: `src/components/admin/dashboard-charts.tsx`.
+- **Tela de carregamento com a logo.** A logo aparece em preto e branco e vai ficando colorida de
+  baixo para cima conforme a página carrega; ao completar, um brilho laranja e azul. Substitui o
+  ícone de raio. Arquivos: `src/components/brand.tsx` (`LogoFill`), `src/components/navigation-loader.tsx`,
+  `src/components/page-loader.tsx`.
+- **Assinatura "Intell Solar & Motors"** em todas as mensagens prontas de WhatsApp (pedidos,
+  liberação de venda, botão do Binho, rodapé, compartilhar produto, convite de equipe) e na
+  imagem de prévia de links dos produtos, que agora mostra a logo. Arquivos: `src/lib/store.ts`
+  (`STORE.name`), `src/app/(loja)/produto/[slug]/opengraph-image.tsx` e os textos citados.
+- **Vitrine da home:** o selo com a foto do Binho ao lado de "Comprar" virou um botão verde de
+  WhatsApp (mesmo formato dos outros botões), que abre a conversa já perguntando sobre o produto.
+  Arquivo: `src/components/store/hero-actions.tsx`.
 
 ### Antes de 27/10/2026
 
@@ -339,4 +392,11 @@ porque usa o login do operador.
 ### Variáveis do site (Vercel / `.env.local`)
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`.
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH` (`on` mostra o login com Google).
+
+### Logo
+
+A logo fica em `public/brand/intellsolar.png` (fundo transparente). Para trocar (ex.: por SVG),
+salve o arquivo novo nessa pasta e ajuste `LOGO` em `src/components/brand.tsx` (caminho e medidas
+em pixels). Em teste local (`npm run dev`), se aparecer a logo antiga, recarregue a página: o
+servidor guarda cópias reduzidas das imagens e atualiza na segunda visita.

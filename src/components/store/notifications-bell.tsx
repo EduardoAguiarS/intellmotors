@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Notification = {
   id: string;
-  kind: "order" | "support";
+  kind: "order" | "support" | "stock";
   title: string;
   body: string | null;
   link: string | null;
@@ -22,6 +22,12 @@ function BellIcon() {
   );
 }
 
+const KIND_ICON: Record<Notification["kind"], { icon: string; bg: string }> = {
+  order: { icon: "📦", bg: "bg-bg" },
+  support: { icon: "🛠️", bg: "bg-blue-50" },
+  stock: { icon: "⚡", bg: "bg-green/10" }, // avise-me: voltou ao estoque
+};
+
 function ago(iso: string) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (min < 1) return "agora";
@@ -33,7 +39,7 @@ function ago(iso: string) {
 }
 
 /**
- * Sininho do cliente: respostas de suporte e mudanças de status dos pedidos.
+ * Sininho do cliente: respostas de suporte, mudanças de status dos pedidos e avise-me (voltou ao estoque).
  * As notificações são criadas pelo banco; aqui elas chegam em tempo real (Realtime)
  * e, de reforço, são conferidas de novo quando a pessoa volta para a aba.
  */
@@ -133,7 +139,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
               <button
                 type="button"
                 onClick={() => void markRead(items.filter((n) => !n.read_at).map((n) => n.id))}
-                className="text-[12.5px] font-medium text-brand-700 hover:underline"
+                className="text-[12.5px] font-medium text-blue-700 hover:underline"
               >
                 Marcar todas como lidas
               </button>
@@ -144,7 +150,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
             <div className="px-6 py-10 text-center">
               <div className="text-3xl">🔔</div>
               <p className="mt-2 text-[14px] font-semibold">Nada por aqui ainda</p>
-              <p className="mt-1 text-[13px] text-muted">Avisamos aqui quando seu pedido mudar de status ou o suporte responder.</p>
+              <p className="mt-1 text-[13px] text-muted">Avisamos aqui quando seu pedido mudar de status, o suporte responder ou um produto que você pediu voltar ao estoque.</p>
             </div>
           ) : (
             <ul className="max-h-[min(420px,70vh)] overflow-y-auto overscroll-contain">
@@ -153,17 +159,17 @@ export function NotificationsBell({ userId }: { userId: string }) {
                   <button
                     type="button"
                     onClick={() => openItem(n)}
-                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-bg ${n.read_at ? "" : "bg-brand-50/60"}`}
+                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-bg ${n.read_at ? "" : "bg-blue-50/70"}`}
                   >
-                    <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[17px] ${n.kind === "order" ? "bg-bg" : "bg-brand-50"}`}>
-                      {n.kind === "order" ? "📦" : "🛠️"}
+                    <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[17px] ${(KIND_ICON[n.kind] ?? KIND_ICON.order).bg}`}>
+                      {(KIND_ICON[n.kind] ?? KIND_ICON.order).icon}
                     </span>
                     <span className="min-w-0 flex-1">
                       <b className={`block text-[14px] leading-snug ${n.read_at ? "font-medium" : ""}`}>{n.title}</b>
                       {n.body && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-muted">{n.body}</span>}
                       <span className="mt-1 block text-[11.5px] text-muted">{ago(n.created_at)}</span>
                     </span>
-                    {!n.read_at && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Não lida" />}
+                    {!n.read_at && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue" aria-label="Não lida" />}
                   </button>
                 </li>
               ))}

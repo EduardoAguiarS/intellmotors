@@ -4,7 +4,8 @@ import {
 } from "recharts";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-const PALETTE = ["#0F1115", "#F7931E", "#FFC46B", "#7C5CFF", "#14A05A", "#2F6BFF", "#D7DAE0"];
+// painel = azul da logo (ver globals.css); o laranja da logo entra como 4ª cor para separar bem as fatias
+const PALETTE = ["#0F1115", "#0088C7", "#7FD3FB", "#FC7A00", "#14A05A", "#7C5CFF", "#D7DAE0"];
 const tooltipStyle = { background: "#0F1115", border: "none", borderRadius: 10, color: "#fff", fontSize: 12 };
 
 export function RevenueChart({ data }: { data: { label: string; revenue: number; orders: number }[] }) {
@@ -14,8 +15,8 @@ export function RevenueChart({ data }: { data: { label: string; revenue: number;
         <ComposedChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
           <defs>
             <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#F7931E" />
-              <stop offset="100%" stopColor="#FFC46B" />
+              <stop offset="0%" stopColor="#0088C7" />
+              <stop offset="100%" stopColor="#7FD3FB" />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="#F1F2F5" vertical={false} />

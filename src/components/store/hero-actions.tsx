@@ -3,8 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { waLink } from "@/lib/store";
-import { OwnerSeal } from "./owner-seal";
-import { ChatIcon } from "./icons";
 
 export type HeroSpec = { label: string; value: string };
 
@@ -21,6 +19,18 @@ type Item = {
 };
 
 type Owner = { name: string; photo: string | null };
+
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden>
+      <path d="M12 2.8a9.2 9.2 0 0 0-7.9 13.9L3 21l4.4-1.1A9.2 9.2 0 1 0 12 2.8z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path
+        d="M9.3 7.6c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.2 5 4.4 2.5 1 3 .8 3.5.7.5 0 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.5-.3l-1.9-.9c-.3-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.6-1.5-1.8-.2-.3 0-.4.1-.5l.4-.5.3-.5c.1-.2 0-.3 0-.4l-.8-2z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 function PlayIcon() {
   return (
@@ -66,7 +76,7 @@ function Overlay({ onClose, children, className }: { onClose: () => void; childr
  * - Comprar: vai para a página do produto (escolher cor, calcular entrega).
  * - ▶ Ver em ação (se o produto tiver vídeo): vídeo em tela cheia, ali mesmo.
  * - Ficha técnica: gaveta com as especificações, sem sair da home.
- * - Selo do dono: WhatsApp já perguntando sobre aquele produto.
+ * - WhatsApp: conversa com o dono já perguntando sobre aquele produto.
  */
 export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
   const [sheet, setSheet] = useState(false);
@@ -106,14 +116,14 @@ export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
           href={ask}
           target="_blank"
           rel="noopener"
-          aria-label={`Perguntar ao ${owner.name} sobre este produto`}
+          aria-label={`Perguntar ao ${owner.name} sobre este produto pelo WhatsApp`}
           title={`Perguntar ao ${owner.name}`}
-          className="relative flex transition hover:-translate-y-0.5"
+          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-[15px] font-semibold text-white transition hover:bg-[#1DA851]"
         >
-          <OwnerSeal photo={owner.photo} name={owner.name} size={50} detailed={false} shadow="float" />
-          <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-[#25D366] text-[11px] text-white ring-2 ring-[#14161A]">
-            <ChatIcon />
+          <span className="text-[18px]">
+            <WhatsAppIcon />
           </span>
+          WhatsApp
         </a>
       </div>
       {item.video && item.specs.length > 0 && (

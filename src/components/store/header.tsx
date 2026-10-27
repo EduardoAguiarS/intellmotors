@@ -2,19 +2,16 @@ import Link from "next/link";
 import { getStaff, getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
-import { BagIcon, BoltIcon, SearchIcon, UserIcon } from "./icons";
+import { BrandLogo } from "@/components/brand";
+import { BagIcon, SearchIcon, UserIcon } from "./icons";
 import { MobileSearch } from "./mobile-search";
 import { NotificationsBell } from "./notifications-bell";
 
+/** Logo Intell Solar & Motors. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" aria-label="IntellMotors, página inicial" className={`font-display flex items-center gap-2 text-[18px] font-bold ${className}`}>
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-[16px] text-[#14161A]">
-        <BoltIcon />
-      </span>
-      <span>
-        Intell<span className="text-brand">Motors</span>
-      </span>
+    <Link href="/" aria-label="Intell Solar & Motors, página inicial" className={`shrink-0 ${className}`}>
+      <BrandLogo priority />
     </Link>
   );
 }
@@ -28,10 +25,10 @@ export async function StoreHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-black/[.07] bg-white">
-        <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-5 px-5 text-[13px]">
+        <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-3 px-4 text-[13px] sm:h-14 sm:gap-5 sm:px-5">
           <Logo />
 
-          <nav aria-label="Categorias" className="hidden flex-1 items-center justify-center gap-7 whitespace-nowrap lg:flex">
+          <nav aria-label="Categorias" className="hidden flex-1 items-center justify-center gap-5 whitespace-nowrap lg:flex xl:gap-7">
             {categories.slice(0, 6).map((c) => (
               <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} title={c.name} className="text-[13.5px] text-ink/75 transition hover:text-ink">
                 {shortName(c.name)}
@@ -87,9 +84,10 @@ export async function StoreHeader() {
         </nav>
       </header>
 
-      <div className="bg-white py-2.5 text-center text-[12.5px] text-ink-2">
+      {/* faixa informativa: azul do logo (azul = informação; laranja = compra) */}
+      <div className="bg-blue-50 px-4 py-2.5 text-center text-[12.5px] text-blue-800">
         Entrega com equipe própria em Presidente Venceslau e região.{" "}
-        <Link href="/catalogo" className="text-brand-700 hover:underline">Consulte seu CEP na página do produto</Link>
+        <Link href="/catalogo" className="font-semibold text-blue-700 underline-offset-2 hover:underline">Consulte seu CEP na página do produto</Link>
       </div>
     </>
   );

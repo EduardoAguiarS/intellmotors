@@ -81,7 +81,7 @@ export function WhatsAppFloat({ photo, name }: { photo: string | null; name: str
 
           <div className="p-2">
             <Option
-              href={waLink(`Olá, ${name}! Vim pelo site da Intell Motors.`)}
+              href={waLink(`Olá, ${name}! Vim pelo site da ${STORE.name}.`)}
               external
               icon={<span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-[18px] text-white"><ChatIcon /></span>}
               title="Conversar no WhatsApp"

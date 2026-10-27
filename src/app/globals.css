@@ -1,15 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Paleta: "vitrine" no estilo Apple/Samsung. Fundo cinza-claro, cards brancos, texto quase preto,
- * e o laranja da Intell só como acento (botões de compra, ofertas).
+ * Paleta: "vitrine" no estilo Apple/Samsung. Fundo cinza-claro, cards brancos, texto quase preto.
+ * As duas cores vêm da logo Intell Solar & Motors, cada uma com um papel:
+ *   LARANJA (o sol, #FC7A00)   → ação de compra: botões Comprar/Sacola, ofertas, preços em destaque.
+ *   AZUL (o "INTELL", #00A6F8) → informação e navegação: avisos, links de ajuda, ícones de confiança,
+ *                               e a identidade do painel (menu, botão principal, foco dos campos).
+ * O azul do logo é claro demais para texto pequeno ou para texto branco em cima dele:
+ * para texto use blue-700; para botão com texto branco use blue-600 (hover blue-700).
  */
 @theme {
-  --color-brand: #f7931e;
-  --color-brand-600: #e07f0f;
-  --color-brand-700: #a85a05; /* links em texto: contraste AA sobre branco */
-  --color-brand-50: #fff6ea;
-  --color-brand-100: #ffe8cc;
+  --color-brand: #fc7a00; /* laranja do sol da logo */
+  --color-brand-600: #e46d00;
+  --color-brand-700: #a24b04; /* links em texto: contraste AA sobre branco */
+  --color-brand-50: #fff3e8;
+  --color-brand-100: #ffe2c7;
+
+  --color-blue: #00a6f8; /* azul do "INTELL" na logo: ícones, detalhes, fundos claros */
+  --color-blue-50: #e8f7fe;
+  --color-blue-100: #c9ecfc;
+  --color-blue-600: #0088c7; /* botões com texto branco */
+  --color-blue-700: #0072a8; /* texto e links: contraste AA sobre branco */
+  --color-blue-800: #005a85;
+
   --color-ink: #1d1d1f;
   --color-ink-2: #424245;
   --color-muted: #6e6e73;
@@ -19,9 +32,22 @@
   --color-green: #14a05a;
   --color-red: #e5484d;
   --color-amber: #d98a00;
-  --color-blue: #2f6bff;
   --font-sans: Inter, system-ui, sans-serif;
   --font-display: "Inter Tight", Inter, system-ui, sans-serif;
+}
+
+/*
+ * Painel administrativo: a "cor de marca" vira o AZUL do logo.
+ * Tudo no painel que usa bg-brand, text-brand-700, ring-brand/15 etc. fica azul sem precisar trocar
+ * tela por tela. O :has() estende para as janelas de confirmação, que ficam fora do layout do painel.
+ */
+body:has(.theme-admin),
+.theme-admin {
+  --color-brand: #0088c7;
+  --color-brand-600: #0072a8;
+  --color-brand-700: #0072a8;
+  --color-brand-50: #e8f7fe;
+  --color-brand-100: #c9ecfc;
 }
 
 /* títulos grandes: semibold com espaçamento apertado (sem o peso 800 de antes) */
@@ -89,8 +115,9 @@ body {
 }
 
 /*
- * Carregamento entre páginas: o ícone em preto e branco "carrega" de baixo para cima com a cor da marca,
+ * Carregamento (PageLoader): a logo em preto e branco "carrega" de baixo para cima com as cores,
  * dá um pulso ao completar e some para recomeçar (o recomeço fica invisível: a cor volta já recortada).
+ * Os nomes boltCharge/boltGlow ficaram da época do ícone de raio.
  */
 @keyframes boltCharge {
   0% { clip-path: inset(100% 0 0 0); opacity: 1; transform: none; }
@@ -99,7 +126,7 @@ body {
   84% { clip-path: inset(0 0 0 0); opacity: 1; transform: none; }
   100% { clip-path: inset(0 0 0 0); opacity: 0; transform: none; }
 }
-/* brilho laranja atrás do ícone no momento em que completa a carga */
+/* brilho atrás da logo no momento em que completa a carga */
 @keyframes boltGlow {
   0%, 55%, 100% { opacity: 0; transform: scale(.8); }
   72% { opacity: .55; transform: scale(1.35); }

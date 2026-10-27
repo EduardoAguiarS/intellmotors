@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { getCategories } from "@/lib/catalog";
+import { BrandLogo } from "@/components/brand";
 
 export async function StoreFooter() {
   const categories = await getCategories();
@@ -11,6 +12,10 @@ export async function StoreFooter() {
           Preços e condições válidos para compras no site. Parcelamento sem juros conforme o valor e o produto. Entrega pela equipe da
           loja nas áreas atendidas; fora delas, consulte pelo WhatsApp.
         </p>
+
+        <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mt-8 inline-flex">
+          <BrandLogo />
+        </Link>
 
         <div className="grid gap-8 py-8 sm:grid-cols-2 md:grid-cols-4">
           <div>
@@ -28,7 +33,7 @@ export async function StoreFooter() {
           </div>
           <div>
             <h4 className="mb-2.5 font-semibold text-ink">Atendimento</h4>
-            <a href={waLink("Olá! Vim pelo site da Intell Motors.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+            <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`)} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
               WhatsApp {STORE.whatsappDisplay}
             </a>
             <a href={waLink("Olá! Quero agendar um test drive.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
@@ -47,7 +52,7 @@ export async function StoreFooter() {
         </div>
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">
-          <span>Copyright © {new Date().getFullYear()} {STORE.name}. Parte do grupo Intell Solar.</span>
+          <span>Copyright © {new Date().getFullYear()} Intell Solar &amp; Motors.</span>
           <span>Presidente Venceslau, SP</span>
         </div>
       </div>

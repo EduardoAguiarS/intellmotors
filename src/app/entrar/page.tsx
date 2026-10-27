@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signInWithEmail, signInWithGoogle } from "./actions";
 import { SignupForm } from "@/components/store/signup-form";
+import { BrandLogo } from "@/components/brand";
 
 type Props = { searchParams: Promise<{ erro?: string; ok?: string; next?: string; modo?: string }> };
 
@@ -14,9 +15,8 @@ export default async function EntrarPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="font-display mb-8 flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#ffb45c] text-lg text-white">⚡</span>
-        <span>Intell<span className="text-brand">Motors</span></span>
+      <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mb-8 self-start">
+        <BrandLogo size="lg" priority />
       </Link>
 
       <div className="flex rounded-full border border-line bg-white p-1 text-sm font-semibold">

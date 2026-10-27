@@ -10,8 +10,8 @@ Next.js 15 (App Router) + Supabase (Postgres, Auth, Storage, Edge Functions) + M
 
 As fases 1 a 3 do PRD estão construídas: loja completa, checkout com CEP e Mercado Pago, painel com
 pedidos, liberação de vendas, cupons, clientes, produtos, estoque, home, áreas, suporte, equipe e
-configurações. Mais recentes: verificação automática de pagamentos no Mercado Pago e convite de
-equipe por link. Pendente principal: e-mails transacionais (aguardando domínio). Detalhes na seção
+configurações. Mais recentes: verificação automática de pagamentos no Mercado Pago, convite de
+equipe por link e Avise-me pelo sininho. Pendente principal: e-mails transacionais (aguardando domínio). Detalhes na seção
 "O que ainda falta" da documentação.
 
 ## Rodar localmente
@@ -40,7 +40,7 @@ não tem conta recebe um link de convite.
 ## Estrutura
 
 ```
-supabase/migrations        0001–0026 (cada arquivo começa com um comentário explicando o que faz)
+supabase/migrations        0001–0027 (cada arquivo começa com um comentário explicando o que faz)
 supabase/functions         mp-create-payment · mp-webhook · mp-reconcile · _shared/mp.ts
 supabase/seed.sql          cargos, permissões, categorias, áreas atendidas
 src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, pedido, conta, suporte
@@ -48,14 +48,15 @@ src/app/admin              painel (menu filtrado por permissão)
 src/app/entrar, auth       login, cadastro, recuperação de senha, callback OAuth, sair
 src/app/convite/[token]    aceitar convite de equipe
 src/lib                    regras compartilhadas (auth, carrinho, pagamento, pedidos, convites…)
-src/components             componentes da loja (store/) e do painel (admin/)
+src/components             componentes da loja (store/) e do painel (admin/); brand.tsx = logo Intell Solar & Motors
+public/brand               arquivo da logo (intellsolar.png)
 docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
 ```
 
 ## Publicar
 
 **Site (Vercel):** variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`.
+`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH`.
 
 **Banco:**
 ```bash

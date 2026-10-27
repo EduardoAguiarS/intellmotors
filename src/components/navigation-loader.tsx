@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BoltIcon } from "@/components/store/icons";
+import { LogoFill } from "@/components/brand";
 
 /*
  * Carregamento entre páginas, controlado por nós (e não pelo loading.tsx do Next, que some no
@@ -9,7 +9,8 @@ import { BoltIcon } from "@/components/store/icons";
  *
  * - Carregou em menos de SHOW_AFTER: não aparece nada (a página atual fica até a próxima chegar).
  * - Se apareceu, fica no mínimo MIN_VISIBLE (sem piscar).
- * - A carga do raio acompanha o carregamento: sobe enquanto espera (desacelerando perto do fim),
+ * - A logo começa em preto e branco e a cor sobe de baixo para cima acompanhando o carregamento:
+ *   sobe enquanto espera (desacelerando perto do fim),
  *   e quando a página chega completa até o topo, no tempo que faltar para o mínimo. Rápido = enche
  *   rápido; demorado = sobe devagar. Ao completar, pulso de energia e some.
  */
@@ -43,7 +44,7 @@ export function NavigationLoader() {
   const [visible, setVisible] = useState(false);
   const [fading, setFading] = useState(false);
   const [charged, setCharged] = useState(false);
-  const [p, setP] = useState(0); // 0..1, quanto do raio está colorido
+  const [p, setP] = useState(0); // 0..1, quanto da logo está colorido
   const [dur, setDur] = useState(200); // duração da transição da carga (ms)
 
   const phase = useRef<Phase>("idle");
@@ -174,31 +175,21 @@ export function NavigationLoader() {
         fading ? "opacity-0" : "opacity-100 motion-safe:animate-[loaderIn_.2s_ease-out]"
       }`}
     >
-      <div className={`relative h-[72px] w-[72px] transition-transform duration-200 ${charged ? "scale-[1.08]" : ""}`}>
-        {/* brilho no momento em que completa */}
+      <div className={`relative transition-transform duration-200 ${charged ? "scale-[1.06]" : ""}`}>
+        {/* brilho laranja e azul (as cores da logo) no momento em que completa */}
         <span
           aria-hidden
-          className={`absolute inset-0 rounded-[22px] bg-brand blur-xl transition-all duration-300 ${charged ? "scale-125 opacity-60" : "scale-75 opacity-0"}`}
+          className={`absolute inset-x-4 inset-y-2 rounded-full bg-gradient-to-r from-brand to-blue blur-2xl transition-all duration-300 ${
+            charged ? "scale-110 opacity-50" : "scale-75 opacity-0"
+          }`}
         />
-        {/* preto e branco (embaixo) */}
-        <span aria-hidden className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#1D1D1F] text-[38px] text-white">
-          <BoltIcon fill="currentColor" />
-        </span>
-        {/* colorido: sobe conforme o carregamento */}
-        <span
-          aria-hidden
-          className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-brand text-[38px] text-[#14161A]"
-          style={{
+        <LogoFill
+          colorStyle={{
             clipPath: `inset(${((1 - p) * 100).toFixed(1)}% 0 0 0)`,
             transition: `clip-path ${dur}ms ${dur > 250 ? "cubic-bezier(.3,.7,.3,1)" : "linear"}`,
           }}
-        >
-          <BoltIcon fill="currentColor" />
-        </span>
+        />
       </div>
-      <span className="font-display text-[17px] font-bold tracking-tight text-ink">
-        Intell<span className="text-brand">Motors</span>
-      </span>
       <span className="sr-only">Carregando…</span>
     </div>
   );

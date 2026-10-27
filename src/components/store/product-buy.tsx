@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { addToCart, subscribeStockAlert } from "@/app/(loja)/actions";
 import { brl } from "@/lib/format";
@@ -192,7 +192,13 @@ export function ProductBuy({
   );
 }
 
+/*
+ * Avise-me. O aviso chega pelo sininho do site para quem tem conta (cadastro logado ou com o mesmo
+ * e-mail de uma conta). Envio por e-mail ainda não existe: os textos não prometem e-mail.
+ */
 function StockAlert({ variantId, variantName, defaultEmail }: { variantId: string; variantName: string | null; defaultEmail: string | null }) {
+  const loggedIn = !!defaultEmail;
+  const pathname = usePathname();
   const [email, setEmail] = useState(defaultEmail ?? "");
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -200,14 +206,21 @@ function StockAlert({ variantId, variantName, defaultEmail }: { variantId: strin
   if (state?.ok) {
     return (
       <div className="rounded-2xl bg-green/10 px-4 py-3 text-sm text-[#0f5132]">
-        ✔ Pronto! Avisamos em <b>{email}</b> assim que chegar.
+        {loggedIn ? (
+          <>✔ Pronto! Assim que chegar, avisamos no sininho 🔔 aqui do site.</>
+        ) : (
+          <>
+            ✔ Anotado! Se você tiver (ou criar) conta na loja com <b>{email}</b>, o aviso aparece no sininho 🔔 do site assim que chegar.
+          </>
+        )}
       </div>
     );
   }
 
   return (
     <div className="rounded-2xl bg-red/10 px-4 py-3.5 text-sm text-[#7a1f23]">
-      🔔 <b>Esgotado{variantName ? ` na opção ${variantName}` : ""}.</b> Deixe seu e-mail e avisamos quando chegar.
+      🔔 <b>Esgotado{variantName ? ` na opção ${variantName}` : ""}.</b>{" "}
+      {loggedIn ? "Toque em Avise-me e avisamos aqui no site quando chegar." : "Deixe seu e-mail para ser avisado quando chegar."}
       <form
         className="mt-2.5 flex gap-2"
         onSubmit={(e) => {
@@ -231,6 +244,14 @@ function StockAlert({ variantId, variantName, defaultEmail }: { variantId: strin
         </button>
       </form>
       {state && !state.ok && <p className="mt-1.5 text-xs font-medium text-red">{state.text}</p>}
+      {!loggedIn && (
+        <p className="mt-2 text-xs">
+          Com conta na loja, o aviso chega na hora pelo sininho.{" "}
+          <Link href={`/entrar?next=${encodeURIComponent(pathname)}`} className="font-semibold underline">
+            Entrar
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

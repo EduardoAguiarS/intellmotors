@@ -8,7 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   // endereço base: as prévias de link (og:image) precisam de URL completa
   metadataBase: new URL(siteUrl()),
-  title: { default: "Intell Motors", template: "%s · Intell Motors" },
+  title: { default: "Intell Solar & Motors", template: "%s · Intell Solar & Motors" },
   description: "Patinetes, motos e triciclos elétricos em Presidente Venceslau e região.",
 };
 

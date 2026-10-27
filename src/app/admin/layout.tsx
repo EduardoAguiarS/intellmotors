@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NavLink } from "@/components/admin/nav-link";
+import { BrandLogo } from "@/components/brand";
 
 type Item =
   | { href: string; label: string; icon: string; module: string | null; soon?: boolean }
@@ -57,12 +58,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const links = visible.filter((i): i is Extract<Item, { href: string }> => "href" in i);
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
+    // theme-admin: no painel, a cor de marca é o azul do logo (ver globals.css)
+    <div className="theme-admin min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
       {/* desktop */}
       <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
-        <Link href="/admin" className="font-display flex items-center gap-2.5 px-2.5 pb-5 text-lg font-extrabold tracking-tight text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#ffb45c] text-lg">⚡</span>
-          <span>Intell<span className="text-brand">Motors</span></span>
+        <Link href="/admin" aria-label="Painel Intell Solar & Motors" className="px-2.5 pb-5">
+          <BrandLogo size="sm" />
         </Link>
         {visible.map((item, i) =>
           "group" in item ? (

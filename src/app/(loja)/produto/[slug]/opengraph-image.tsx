@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
 import { cheapestVariant, effectivePrice, bannerImageUrl, publicImageUrl, sortImages, type VariantRow } from "@/lib/products";
 import { brl } from "@/lib/format";
+import { STORE, siteUrl } from "@/lib/store";
+import { LOGO } from "@/components/brand";
 
 /*
  * Prévia do link do produto (WhatsApp, Instagram, Facebook): foto, nome, preço e,
@@ -12,7 +14,7 @@ import { brl } from "@/lib/format";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Produto Intell Motors";
+export const alt = `Produto ${STORE.name}`;
 
 type Row = {
   name: string;
@@ -67,9 +69,11 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const v = p ? cheapestVariant(p.variants) : null;
   const price = v ? effectivePrice(v) : null;
   const cover = p ? sortImages(p.images.filter((i) => !i.variant_id))[0] ?? sortImages(p.images)[0] : null;
-  const [photo, ownerPhoto] = await Promise.all([
+  const [photo, ownerPhoto, logo] = await Promise.all([
     cover ? pngDataUri(publicImageUrl(cover.storage_path), 900, 900, "inside") : null,
     p?.binho_pick && owner?.owner_photo_path ? pngDataUri(bannerImageUrl(owner.owner_photo_path), 240, 240, "cover") : null,
+    // logo Intell Solar & Motors (se não carregar, cai no nome escrito)
+    pngDataUri(new URL(LOGO.src, siteUrl()).toString(), 460, 190, "inside"),
   ]);
   const ownerName = owner?.owner_name || "Binho";
 
@@ -98,23 +102,14 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
         {/* texto */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", paddingLeft: 48, paddingTop: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", fontSize: 30, fontWeight: 800, color: "#1D1D1F" }}>
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 14,
-                background: "#F7931E",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginRight: 14,
-              }}
-            >
-              <Bolt size={30} color="#14161A" />
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="" width={202} height={84} style={{ width: 202, height: 84 }} />
+          ) : (
+            <div style={{ display: "flex", fontSize: 30, fontWeight: 800, color: "#00A6F8" }}>
+              INTELL<span style={{ color: "#FC7A00", marginLeft: 10 }}>Solar &amp; Motors</span>
             </div>
-            Intell<span style={{ color: "#F7931E" }}>Motors</span>
-          </div>
+          )}
 
           {p?.brand && <div style={{ marginTop: 44, fontSize: 26, color: "#86868B", display: "flex" }}>{p.brand}</div>}
           <div

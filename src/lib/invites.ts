@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/server";
+import { STORE } from "@/lib/store";
 
 /*
  * Convite de equipe por link (tabela staff_invites, migration 0026).
@@ -61,7 +62,7 @@ export async function listOpenInvites(): Promise<Invite[]> {
 export function inviteMessage(i: Pick<Invite, "display_name" | "expires_at" | "role">, link: string) {
   const first = i.display_name.split(/\s+/)[0];
   const until = new Date(i.expires_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
-  return `Oi, ${first}! Você foi convidado(a) para a equipe da Intell Motors${i.role ? ` como ${i.role.name}` : ""}. Abra este link para criar seu acesso ao painel (vale até ${until}): ${link}`;
+  return `Oi, ${first}! Você foi convidado(a) para a equipe da ${STORE.name}${i.role ? ` como ${i.role.name}` : ""}. Abra este link para criar seu acesso ao painel (vale até ${until}): ${link}`;
 }
 
 /**
