@@ -28,13 +28,13 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
       <PageHeader
         title="Categorias"
         desc="Organizam o menu da loja, os filtros do catálogo e os cupons por categoria."
-        actions={canWrite && editing && <Link href="/admin/categorias" className={btn("primary", "sm")}>+ Nova categoria</Link>}
+        actions={canWrite && <Link href="/admin/categorias#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova categoria</Link>}
       />
       <Flash ok={ok} erro={erro} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <Card>
-          <table className="w-full text-sm">
+          <table className="rtable w-full text-sm">
             <thead>
               <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                 <th className="px-4 py-3 font-semibold">Ordem</th>
@@ -49,19 +49,19 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                 const ps = count(c.id);
                 return (
                   <tr key={c.id} className={`border-t border-line-2 ${c.id === editar ? "bg-brand-50" : ""} ${c.active ? "" : "text-muted"}`}>
-                    <td className="px-4 py-3">
+                    <td data-label="Posição no menu" className="px-4 py-3">
                       {canWrite && (
                         <div className="flex gap-1">
                           <form action={moveCategory.bind(null, c.id, "up")}>
-                            <button disabled={i === 0} aria-label="Subir" className="h-7 w-7 rounded-lg border border-line bg-white text-xs disabled:opacity-30">↑</button>
+                            <button disabled={i === 0} aria-label="Subir" className="h-10 w-10 rounded-lg border border-line bg-white text-sm disabled:opacity-30 lg:h-7 lg:w-7 lg:text-xs">↑</button>
                           </form>
                           <form action={moveCategory.bind(null, c.id, "down")}>
-                            <button disabled={i === cats.length - 1} aria-label="Descer" className="h-7 w-7 rounded-lg border border-line bg-white text-xs disabled:opacity-30">↓</button>
+                            <button disabled={i === cats.length - 1} aria-label="Descer" className="h-10 w-10 rounded-lg border border-line bg-white text-sm disabled:opacity-30 lg:h-7 lg:w-7 lg:text-xs">↓</button>
                           </form>
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-main className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg text-xl">{c.icon ?? "⚡"}</span>
                         <span>
@@ -70,15 +70,15 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Produtos" className="px-4 py-3">
                       {ps.length}
                       {ps.some((p) => !p.active) && <span className="text-xs text-muted"> ({ps.filter((p) => p.active).length} ativos)</span>}
                     </td>
-                    <td className="px-4 py-3"><Chip tone={c.active ? "ok" : "neutral"}>{c.active ? "Ativa" : "Inativa"}</Chip></td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="Status" className="px-4 py-3"><Chip tone={c.active ? "ok" : "neutral"}>{c.active ? "Ativa" : "Inativa"}</Chip></td>
+                    <td data-actions className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1.5">
                         <Link href={`/admin/produtos?cat=${c.id}&status=todos`} className={btn("ghost", "sm")}>Ver produtos</Link>
-                        <Link href={`/admin/categorias?editar=${c.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                        <Link href={`/admin/categorias?editar=${c.id}#formulario`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
                       </div>
                     </td>
                   </tr>
@@ -88,8 +88,8 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
           </table>
         </Card>
 
-        <div className="space-y-5 xl:sticky xl:top-6">
-          <Card className="p-6">
+        <div id="formulario" className="scroll-mt-24 space-y-5 xl:sticky xl:top-6">
+          <Card className="p-5 sm:p-6">
             <form action={saveCategory.bind(null, editing?.id ?? null)} key={editing?.id ?? "nova"}>
               <fieldset disabled={!canWrite}>
                 <Section first title={editing ? `Editar: ${editing.name}` : "Nova categoria"}>

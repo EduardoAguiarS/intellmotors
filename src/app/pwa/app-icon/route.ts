@@ -11,13 +11,14 @@ import { LOGO } from "@/components/brand";
  *   /pwa/app-icon?size=512&maskable=1  Android "adaptável": o sistema corta em círculo/gota,
  *                                      então o sol fica menor, dentro da área segura
  *   /pwa/app-icon?size=180             iPhone (apple-touch-icon; o iPhone arredonda sozinho)
+ *   /pwa/app-icon?size=96&badge=1      Android, barra de status das notificações: sol em branco, fundo transparente
  *
  * Trocou a logo? O ícone acompanha: o recorte do sol é calculado pela imagem, não por medidas fixas.
  */
 
 export const runtime = "nodejs";
 
-const ALLOWED = new Set([180, 192, 512]);
+const ALLOWED = new Set([96, 180, 192, 512]);
 
 /** Onde está o sol: da 1ª coluna com desenho até a 1ª coluna vazia depois do sol (antes do texto). */
 async function sunBox(png: Buffer) {
@@ -52,6 +53,7 @@ export async function GET(req: Request) {
   const size = Number(url.searchParams.get("size") ?? 512);
   if (!ALLOWED.has(size)) return new Response("tamanho inválido", { status: 400 });
   const maskable = url.searchParams.get("maskable") === "1";
+  const badge = url.searchParams.get("badge") === "1";
 
   const res = await fetch(new URL(LOGO.src, url.origin));
   if (!res.ok) return new Response("logo não encontrada", { status: 502 });
@@ -66,12 +68,25 @@ export async function GET(req: Request) {
     .png()
     .toBuffer();
 
-  const icon = await sharp({
-    create: { width: size, height: size, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } },
-  })
-    .composite([{ input: sun, gravity: "center" }])
-    .png()
-    .toBuffer();
+  const icon = badge
+    ? // silhueta: branco onde o sol tem desenho, transparente no resto (o Android pinta a barra assim)
+      await sharp({ create: { width: inner, height: inner, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } })
+        .composite([{ input: sun, blend: "dest-in" }])
+        .extend({
+          top: Math.floor((size - inner) / 2),
+          bottom: Math.ceil((size - inner) / 2),
+          left: Math.floor((size - inner) / 2),
+          right: Math.ceil((size - inner) / 2),
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        })
+        .png()
+        .toBuffer()
+    : await sharp({
+        create: { width: size, height: size, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } },
+      })
+        .composite([{ input: sun, gravity: "center" }])
+        .png()
+        .toBuffer();
 
   return new Response(new Uint8Array(icon), {
     headers: {

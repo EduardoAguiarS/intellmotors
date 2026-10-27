@@ -19,13 +19,15 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "latest",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
     "supabase": "^2.0.0",

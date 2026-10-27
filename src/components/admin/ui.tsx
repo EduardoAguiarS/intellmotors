@@ -17,7 +17,13 @@ const variants = {
 };
 
 export function btn(variant: keyof typeof variants = "default", size: "sm" | "md" | "lg" = "md") {
-  const s = size === "sm" ? "px-3 py-1.5 text-[13px]" : size === "lg" ? "px-6 py-3 text-[15px]" : "px-4 py-2 text-sm";
+  // no celular os botões pequenos ganham altura mínima de 40 px (área de toque confortável); no computador ficam compactos
+  const s =
+    size === "sm"
+      ? "min-h-10 px-3.5 py-2 text-[13px] lg:min-h-0 lg:px-3 lg:py-1.5"
+      : size === "lg"
+        ? "px-6 py-3 text-[15px]"
+        : "min-h-11 px-4 py-2 text-sm lg:min-h-0";
   return `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${s} ${variants[variant]}`;
 }
 

@@ -5,7 +5,7 @@
   "description": "Pedidos, liberações, estoque e atendimento da Intell Solar & Motors na palma da mão.",
   "lang": "pt-BR",
   "start_url": "/admin?app=1",
-  "scope": "/",
+  "scope": "/admin",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#14161A",

@@ -88,7 +88,13 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Cupons"
         desc="Usos contados em pedidos pagos. Pedido expirado ou cancelado devolve o uso."
-        actions={canWrite && editing && <Link href="/admin/cupons" className={btn("primary", "sm")}>+ Novo cupom</Link>}
+        actions={
+          canWrite && (
+            <Link href="/admin/cupons#formulario" className={btn(editing ? "primary" : "default", "sm")}>
+              + Novo cupom
+            </Link>
+          )
+        }
       />
       <Flash ok={ok} erro={erro} />
 
@@ -101,7 +107,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="rtable w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                     <th className="px-4 py-3 font-semibold">Código</th>
@@ -119,38 +125,38 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                     const pct = c.max_uses ? Math.min(100, ((u.paid + u.pending) / c.max_uses) * 100) : 0;
                     return (
                       <tr key={c.id} className={`border-t border-line-2 align-middle ${c.id === editar ? "bg-brand-50" : ""}`}>
-                        <td className="px-4 py-3">
+                        <td data-main className="px-4 py-3">
                           <b className="font-mono">{c.code}</b>
                           {c.description && <span className="block text-xs text-muted">{c.description}</span>}
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Desconto" className="px-4 py-3">
                           <b>{discountLabel(c)}</b>
                           <span className="block text-xs text-muted">{scopeLabel(c)}</span>
                           {!!c.min_subtotal_cents && <span className="block text-xs text-muted">mín. {brl(c.min_subtotal_cents)}</span>}
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td data-label="Usos" className="px-4 py-3 whitespace-nowrap">
                           {u.paid}
                           {c.max_uses ? ` / ${c.max_uses}` : " / ∞"}
                           {u.pending > 0 && <span className="block text-xs text-amber">+{u.pending} aguardando</span>}
                           {c.max_uses && (
-                            <span className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-line-2">
+                            <span className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-line-2 max-md:ml-auto">
                               <i className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs text-muted">
+                        <td data-label="Validade" className="px-4 py-3 text-xs text-muted">
                           {c.ends_at ? `até ${brDate(c.ends_at)}` : "sem fim"}
                           {c.max_uses_per_user && <span className="block">{c.max_uses_per_user}x por cliente</span>}
                         </td>
-                        <td className="px-4 py-3"><Chip tone={st.tone}>{st.label}</Chip></td>
-                        <td className="px-4 py-3 text-right">
+                        <td data-label="Status" className="px-4 py-3"><Chip tone={st.tone}>{st.label}</Chip></td>
+                        <td data-actions className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-1.5">
                             {canWrite && (
                               <form action={toggleCoupon.bind(null, c.id, !c.active)}>
                                 <SubmitButton pendingText="…" className={btn("ghost", "sm")}>{c.active ? "Desativar" : "Ativar"}</SubmitButton>
                               </form>
                             )}
-                            <Link href={`/admin/cupons?editar=${c.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                            <Link href={`/admin/cupons?editar=${c.id}#formulario`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
                           </div>
                         </td>
                       </tr>
@@ -162,7 +168,8 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
           )}
         </Card>
 
-        <Card className="p-6 xl:sticky xl:top-6">
+        <Card className="scroll-mt-24 p-5 sm:p-6 xl:sticky xl:top-6">
+          <span id="formulario" className="block scroll-mt-24" />
           <form action={saveCoupon.bind(null, editing?.id ?? null)} key={editing?.id ?? "novo"}>
             <fieldset disabled={!canWrite}>
               <Section first title={editing ? `Editar ${editing.code}` : "Novo cupom"}>

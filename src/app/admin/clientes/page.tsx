@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { filterSortCustomers, fmtPhone, listCustomers, listStockAlerts } from "@/lib/customers";
 import { brl } from "@/lib/format";
-import { waTo } from "@/lib/store";
+import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
 
 export const metadata = { title: "Clientes" };
@@ -49,8 +49,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      {/* números rápidos */}
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* números rápidos (dois por linha no celular) */}
+      <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           { label: "Clientes cadastrados", value: customers.length.toLocaleString("pt-BR") },
           {
@@ -80,13 +80,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
       {aba === "clientes" ? (
         <Card>
           <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
-            <input name="q" defaultValue={sp.q} placeholder="Nome, e-mail, WhatsApp, CPF ou cidade…" className={`${inputCls} max-w-sm`} />
-            <select name="filtro" defaultValue={sp.filtro ?? "todos"} className={`${inputCls} w-auto`}>
+            <input name="q" defaultValue={sp.q} placeholder="Nome, e-mail, WhatsApp, CPF ou cidade…" className={`${inputCls} sm:max-w-sm`} />
+            <select name="filtro" defaultValue={sp.filtro ?? "todos"} className={`${inputCls} min-w-[150px] flex-1 sm:w-auto sm:flex-none`}>
               {FILTERS.map((f) => (
                 <option key={f.id} value={f.id}>{f.label}</option>
               ))}
             </select>
-            <select name="ordem" defaultValue={sp.ordem ?? "recentes"} className={`${inputCls} w-auto`}>
+            <select name="ordem" defaultValue={sp.ordem ?? "recentes"} className={`${inputCls} min-w-[150px] flex-1 sm:w-auto sm:flex-none`}>
               {SORTS.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
               ))}
@@ -104,7 +104,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="rtable w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                     <th className="px-4 py-3 font-semibold">Cliente</th>
@@ -119,7 +119,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 <tbody>
                   {list.map((c) => (
                     <tr key={c.id} className="border-t border-line-2 align-middle">
-                      <td className="px-4 py-3">
+                      <td data-main className="px-4 py-3">
                         <Link href={`/admin/clientes/${c.id}`} className="font-semibold hover:text-brand-700">
                           {c.name || <span className="font-normal text-muted">Sem nome</span>}
                         </Link>
@@ -129,29 +129,29 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           {c.isStaff && " · Equipe"}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="block max-w-[220px] truncate text-[13px]">{c.email}</span>
+                      <td data-label="Contato" className="px-4 py-3">
+                        <span className="block max-w-[220px] truncate text-[13px] max-md:ml-auto">{c.email}</span>
                         {c.whatsapp && <span className="block text-xs text-muted">{fmtPhone(c.whatsapp)}</span>}
                       </td>
-                      <td className="px-4 py-3 text-[13px]">
+                      <td data-label="Cidade" className="px-4 py-3 text-[13px]">
                         {c.city ? `${c.city}${c.state ? `/${c.state}` : ""}` : <span className="text-muted">—</span>}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-label="Pedidos pagos" className="px-4 py-3 text-right">
                         {c.orders || <span className="text-muted">0</span>}
                         {c.pendingOrders > 0 && <span className="block text-xs text-amber">+{c.pendingOrders} aguardando</span>}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold">
+                      <td data-label="Total gasto" className="px-4 py-3 text-right font-semibold">
                         {c.spent ? brl(c.spent) : <span className="font-normal text-muted">—</span>}
                       </td>
-                      <td className="px-4 py-3 text-[13px]">{c.lastOrder ? date(c.lastOrder) : <Chip tone="neutral">Nunca comprou</Chip>}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-label="Última compra" className="px-4 py-3 text-[13px]">{c.lastOrder ? date(c.lastOrder) : <Chip tone="neutral">Nunca comprou</Chip>}</td>
+                      <td data-actions className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1.5">
                           {c.whatsapp && (
                             <a
-                              href={waTo(c.whatsapp, `Olá, ${c.name?.split(" ")[0] ?? "tudo bem"}! Aqui é da Intell Motors.`)}
+                              href={waTo(c.whatsapp, `Olá, ${c.name?.split(" ")[0] ?? "tudo bem"}! Aqui é da ${STORE.name}.`)}
                               target="_blank"
                               rel="noopener"
-                              className="rounded-full bg-[#25D366] px-3 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-[#1DA851]"
+                              className="inline-flex min-h-10 items-center rounded-full bg-[#25D366] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-[#1DA851] lg:min-h-0 lg:px-3"
                             >
                               WhatsApp
                             </a>

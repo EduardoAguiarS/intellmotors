@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ type Item =
 // short: nome curto da barra de baixo do celular
 const nav: Item[] = [
   { href: "/admin", label: "Painel", short: "Início", icon: "📊", module: null },
+  { href: "/admin/notificacoes", label: "Notificações", short: "Avisos", icon: "🔔", module: null },
   { group: "Vendas" },
   { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders" },
   { href: "/admin/liberacoes", label: "Liberação de vendas", short: "Liberações", icon: "📍", module: "releases" },
@@ -49,9 +51,20 @@ const nav: Item[] = [
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Login do painel (/admin/entrar): sem menu e sem exigir cargo. O caminho vem do middleware.
+  const pathname = (await headers()).get("x-pathname") ?? "";
+  if (pathname === "/admin/entrar") {
+    return (
+      <div className="theme-admin min-h-screen">
+        {children}
+        <InstallApp aboveNav={false} />
+      </div>
+    );
+  }
+
   const staff = await getStaff();
-  // Logado mas sem cargo: não é operador. Não revela que /admin existe.
-  if (!staff) redirect("/");
+  // Logado mas sem cargo: volta para o login do painel com o aviso (sem sair do app instalado).
+  if (!staff) redirect("/admin/entrar?sem_acesso=1");
 
   // contadores do menu (RLS: cada cargo só conta o que pode ver)
   const supabase = await createClient();
@@ -110,8 +123,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <b className="block text-sm text-white">{staff.display_name ?? "Operador"}</b>
             {staff.role.name}
             <div className="mt-2 flex gap-3">
-              <Link href="/" className="text-[#aeb4c0] hover:text-white">Ver loja ↗</Link>
-              <form action="/auth/sair" method="post">
+              <a href="/" target="_blank" rel="noopener" className="text-[#aeb4c0] hover:text-white">Ver loja ↗</a>
+              <form action="/admin/sair" method="post">
                 <button className="text-[#aeb4c0] hover:text-white">Sair</button>
               </form>
             </div>

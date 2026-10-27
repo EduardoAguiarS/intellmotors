@@ -47,7 +47,8 @@ function ShareGlyph() {
   );
 }
 
-export function InstallApp() {
+/** aboveNav: o convite fica acima da barra de menu do celular; na tela de login (sem menu) desce até o rodapé. */
+export function InstallApp({ aboveNav = true }: { aboveNav?: boolean }) {
   const [os, setOs] = useState<Os>("other");
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
   const [show, setShow] = useState(false);
@@ -106,7 +107,7 @@ export function InstallApp() {
     <div
       role="dialog"
       aria-label="Instalar o painel no celular"
-      className="fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-[60] rounded-[22px] bg-white p-4 shadow-[0_24px_60px_-18px_rgba(20,22,26,.55)] ring-1 ring-black/5 motion-safe:animate-[sheetUp_.3s_cubic-bezier(.2,.8,.2,1)] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[380px]"
+      className={`fixed inset-x-3 ${aboveNav ? "bottom-[calc(80px+env(safe-area-inset-bottom))]" : "bottom-[calc(12px+env(safe-area-inset-bottom))]"} z-[60] rounded-[22px] bg-white p-4 shadow-[0_24px_60px_-18px_rgba(20,22,26,.55)] ring-1 ring-black/5 motion-safe:animate-[sheetUp_.3s_cubic-bezier(.2,.8,.2,1)] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[380px]`}
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,13 +1,18 @@
 /*
  * Service worker do app do painel (instalado no celular).
  *
- * Existe para o Android reconhecer o painel como app instalável e para mostrar um aviso
- * amigável quando o celular está sem internet. De propósito, NÃO guarda páginas nem dados:
- * o painel tem dados de clientes e pedidos, que não devem ficar salvos no aparelho.
+ * - Faz o Android reconhecer o painel como app instalável.
+ * - Mostra um aviso amigável quando o celular está sem internet.
+ * - Recebe as notificações push da equipe (pedido pago, chamado novo, estoque…) e, ao tocar,
+ *   abre o painel na tela certa.
+ * De propósito, NÃO guarda páginas nem dados: o painel tem dados de clientes e pedidos,
+ * que não devem ficar salvos no aparelho.
  *
  * Mudou este arquivo? Troque a VERSAO para os celulares pegarem a versão nova.
  */
-const VERSAO = "painel-v1";
+const VERSAO = "painel-v2";
+const ICONE = "/pwa/app-icon?size=192";
+const ICONE_BARRA = "/pwa/app-icon?size=96&badge=1"; // silhueta branca para a barra de status do Android
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="pt-BR">
@@ -46,6 +51,45 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k !== VERSAO).map((k) => caches.delete(k)));
       await self.clients.claim();
+    })()
+  );
+});
+
+// ---------- notificações push ----------
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "Painel Intell", body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "Painel Intell";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: ICONE,
+      badge: ICONE_BARRA,
+      tag: data.tag, // o mesmo aviso nunca aparece duas vezes
+      data: { url: data.url || "/admin" },
+      vibrate: [80, 40, 80],
+    })
+  );
+});
+
+// tocou na notificação: usa a janela do painel que já estiver aberta; senão, abre uma
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = (event.notification.data && event.notification.data.url) || "/admin";
+  const target = new URL(path.startsWith("/admin") ? path : "/admin", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const painel = wins.find((w) => new URL(w.url).pathname.startsWith("/admin"));
+      if (painel) {
+        await painel.focus();
+        if ("navigate" in painel) return painel.navigate(target);
+      }
+      return self.clients.openWindow(target);
     })()
   );
 });

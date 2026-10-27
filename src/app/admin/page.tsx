@@ -6,6 +6,7 @@ import { brl } from "@/lib/format";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { Card } from "@/components/admin/ui";
 import { Donut, RevenueChart } from "@/components/admin/dashboard-charts";
+import { PushNudge } from "@/components/admin/push-settings";
 
 export const metadata = { title: "Painel" };
 
@@ -142,7 +143,37 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     low ? { tone: "warn", icon: "📉", text: <><b>{low} item(ns)</b> no estoque mínimo</>, href: "/admin/estoque?filtro=baixo" } : null,
     waitingAlerts ? { tone: "info", icon: "🔔", text: <><b>{waitingAlerts} cliente(s)</b> no avise-me</>, href: "/admin/estoque?filtro=esgotado" } : null,
   ].filter(Boolean) as { tone: string; icon: string; text: ReactNode; href: string }[];
-  const toneCls: Record<string, string> = { bad: "bg-red/10 text-[#7a1f23]", warn: "bg-amber/10 text-[#6b4300]", info: "bg-blue/10 text-[#1a3d99]" };
+  const toneCls: Record<string, string> = { bad: "bg-red/10 text-[#7a1f23]", warn: "bg-amber/10 text-[#6b4300]", info: "bg-blue-50 text-blue-800" };
+
+  // "Precisa de ação": no celular vai para o topo (é o que o vendedor quer ver ao abrir o app);
+  // no computador fica na coluna da direita, embaixo
+  const actionsBlock = (
+    <>
+      <h3 className="font-display text-base font-bold">Precisa de ação</h3>
+      <div className="mt-3 space-y-2">
+        {actions.length === 0 && <p className="rounded-xl bg-green/10 px-3.5 py-3 text-sm text-[#0f5132]">✔ Tudo em dia.</p>}
+        {actions.map((a, i) => (
+          <Link key={i} href={a.href} className={`flex min-h-12 items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm transition hover:opacity-80 active:opacity-70 ${toneCls[a.tone]}`}>
+            <span>{a.icon}</span>
+            <span className="flex-1">{a.text}</span>
+            <span aria-hidden className="opacity-50">›</span>
+          </Link>
+        ))}
+      </div>
+      {topCities.length > 0 && (
+        <>
+          <h4 className="mt-5 text-[13px] font-semibold">Cidades que mais pedem liberação</h4>
+          <table className="mt-1.5 w-full text-sm">
+            <tbody>
+              {topCities.map(([c, n]) => (
+                <tr key={c}><td className="py-1">{c}</td><td className="py-1 text-right font-semibold">{n}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </>
+  );
 
   const delta = pct(revenue, prevRevenue);
   const greeting = (() => {
@@ -159,12 +190,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             {now.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" })} · resumo da loja
           </p>
         </div>
-        <div className="flex gap-1 rounded-full border border-line bg-white p-1">
+        <div className="flex w-full gap-1 rounded-full border border-line bg-white p-1 sm:w-auto">
           {PERIODS.map((p) => (
             <Link
               key={p.id}
               href={`/admin?periodo=${p.id}`}
-              className={`rounded-full px-4 py-2 text-[13.5px] font-medium ${p.id === period.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+              className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-[13.5px] font-medium sm:flex-none sm:px-4 ${p.id === period.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
             >
               {p.label}
             </Link>
@@ -172,39 +203,46 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* convite para ativar as notificações (só aparece quando dá para ativar e ainda não foi ativado) */}
+      <PushNudge />
+
+      {/* celular: o que precisa de ação vem primeiro */}
+      <Card className="mb-4 p-4 lg:hidden">{actionsBlock}</Card>
+
+      {/* números: dois por linha no celular, receita ocupando a linha toda */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {/* card escuro próprio: o Card padrão tem bg-white, que brigava com o fundo escuro */}
-        <div className="rounded-2xl bg-ink p-5 text-white shadow-[0_10px_30px_-10px_rgba(15,17,21,.35)]">
+        <div className="col-span-2 rounded-2xl bg-ink p-4 text-white shadow-[0_10px_30px_-10px_rgba(15,17,21,.35)] sm:col-span-1 sm:p-5">
           <div className="text-[13px] text-[#9aa0ad]">Receita · {period.label.toLowerCase()}</div>
           <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight text-white">{brl(revenue)}</div>
           <div className={`text-[12.5px] font-medium ${delta >= 0 ? "text-[#5ee29a]" : "text-[#ff8d91]"}`}>
             {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs. período anterior
           </div>
         </div>
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="text-[13px] text-muted">Pedidos pagos</div>
-          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{cur.length}</div>
+          <div className="font-display mt-1.5 text-[24px] font-extrabold tracking-tight sm:text-[28px]">{cur.length}</div>
           <div className="text-[12.5px] text-muted">ticket médio {brl(ticket)}</div>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="text-[13px] text-muted">Aguardando pagamento</div>
-          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{awaiting.length}</div>
+          <div className="font-display mt-1.5 text-[24px] font-extrabold tracking-tight sm:text-[28px]">{awaiting.length}</div>
           <div className="text-[12.5px] text-muted">{brl(awaiting.reduce((s, o) => s + o.total_cents, 0))} em reserva</div>
         </Card>
-        <Card className="p-5">
+        <Card className="col-span-2 p-4 sm:col-span-1 sm:p-5">
           <div className="text-[13px] text-muted">Não concluídos no período</div>
-          <div className="font-display mt-1.5 text-[28px] font-extrabold tracking-tight">{lost}</div>
+          <div className="font-display mt-1.5 text-[24px] font-extrabold tracking-tight sm:text-[28px]">{lost}</div>
           <div className="text-[12.5px] text-muted">expirados ou cancelados de {created.length} criados</div>
         </Card>
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[2fr_1fr]">
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h3 className="font-display text-base font-bold">Receita e pedidos</h3>
           <p className="mb-3 text-[13px] text-muted">Pedidos pagos · {period.label.toLowerCase()}</p>
           <RevenueChart data={buckets.map(({ label, revenue, orders }) => ({ label, revenue, orders }))} />
         </Card>
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h3 className="font-display text-base font-bold">Receita por categoria</h3>
           <p className="mb-1 text-[13px] text-muted">{period.label}</p>
           <Donut money data={[...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))} />
@@ -212,7 +250,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-3">
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h3 className="font-display text-base font-bold">Top produtos</h3>
           <p className="mb-3 text-[13px] text-muted">Receita · {period.label.toLowerCase()}</p>
           {top.length === 0 && <p className="text-sm text-muted">Sem vendas no período.</p>}
@@ -231,35 +269,13 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             </div>
           ))}
         </Card>
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h3 className="font-display text-base font-bold">Formas de pagamento</h3>
           <p className="mb-1 text-[13px] text-muted">Nº de pedidos pagos</p>
           <Donut data={[...byPay.entries()].map(([name, value]) => ({ name, value }))} />
         </Card>
-        <Card className="p-6">
-          <h3 className="font-display text-base font-bold">Precisa de ação</h3>
-          <div className="mt-3 space-y-2">
-            {actions.length === 0 && <p className="rounded-xl bg-green/10 px-3.5 py-3 text-sm text-[#0f5132]">✔ Tudo em dia.</p>}
-            {actions.map((a, i) => (
-              <Link key={i} href={a.href} className={`flex gap-2.5 rounded-xl px-3.5 py-3 text-sm transition hover:opacity-80 ${toneCls[a.tone]}`}>
-                <span>{a.icon}</span>
-                <span>{a.text}</span>
-              </Link>
-            ))}
-          </div>
-          {topCities.length > 0 && (
-            <>
-              <h4 className="mt-5 text-[13px] font-semibold">Cidades que mais pedem liberação</h4>
-              <table className="mt-1.5 w-full text-sm">
-                <tbody>
-                  {topCities.map(([c, n]) => (
-                    <tr key={c}><td className="py-1">{c}</td><td className="py-1 text-right font-semibold">{n}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-        </Card>
+        {/* computador: "Precisa de ação" na coluna da direita (no celular ele já apareceu no topo) */}
+        <Card className="hidden p-6 lg:block">{actionsBlock}</Card>
       </div>
       <p className="mt-4 text-xs text-muted">
         💡 Visitas, conversão do site e origem dos clientes (Instagram, Google…) precisam de uma ferramenta de analytics, como PostHog ou Google

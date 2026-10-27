@@ -25,6 +25,7 @@
 11. [O que ainda falta](#11-o-que-ainda-falta)
 12. [Histórico de mudanças](#12-histórico-de-mudanças)
 13. [Anexo técnico: configurar e publicar](#13-anexo-técnico-configurar-e-publicar)
+14. [Checklist de entrega (go-live e domínio próprio)](#14-checklist-de-entrega-go-live-e-domínio-próprio)
 
 ---
 
@@ -111,6 +112,10 @@ equipe responde um chamado ou quando um produto do Avise-me volta ao estoque.
 **WhatsApp em todo lugar.** Botão flutuante em todas as páginas; mensagens já vêm escritas com o
 produto, o carrinho ou o CEP.
 
+**Menu no celular.** O botão ☰ no topo abre um menu em tela cheia (no estilo do site da Apple): as
+categorias em letras grandes, Ofertas e Todos os produtos, e embaixo conta, sacola, suporte e WhatsApp.
+Para quem é da equipe aparece também o botão **Painel da loja**.
+
 ---
 
 ## 4. O painel (o que a equipe usa)
@@ -125,7 +130,7 @@ dela permite.
 | **Liberação de vendas** | Fila de clientes fora da área que pediram entrega. "Liberar" gera um link único com o frete combinado; "Recusar" fecha a solicitação. |
 | **Cupons** | Cupom de % ou valor fixo, com validade, limite de usos, limite por cliente, valor mínimo e alcance (loja toda, categoria, produto/variação ou produtos "Escolha do Binho"). |
 | **Clientes** | Lista com busca e filtros, detalhe de cada cliente (pedidos, chamados, avise-me) e exportação em planilha (CSV). |
-| **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. |
+| **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. Na lista, a etiqueta dourada ⭐ mostra quem tem o selo, e o filtro **Vitrine** separa: só destaques, só Escolha do Binho, os dois, ou nenhum. |
 | **Categorias** | Nome, ícone, descrição e ordem. |
 | **Estoque** | Saldo por variação, histórico de entradas e saídas e ajustes manuais. |
 | **Home e destaques** | Banners, produtos em destaque e a janela de abertura (story). |
@@ -146,6 +151,11 @@ O painel funciona no celular como um aplicativo:
   do menu, "Ver loja", "Instalar o app" e "Sair".
 - **Pedidos em cartões**: no celular, cada pedido é um cartão (número, status, cliente, itens e total);
   um toque abre o pedido. No computador continua a tabela.
+- **Todas as tabelas viram cartões no celular** (Produtos, Estoque, Clientes, Cupons, Categorias, Áreas):
+  o item principal em cima e os outros campos como "rótulo: valor", com os botões embaixo. Botões com
+  área de toque maior, filtros ocupando a largura da tela, e os botões "Editar"/"Entrada"/"Ajustar"
+  levam direto ao formulário (que no celular fica abaixo da lista).
+- **Painel inicial no celular**: "Precisa de ação" aparece primeiro, e os números ficam dois por linha.
 - **Instalar na tela inicial**: ao abrir o painel no celular, aparece o convite **"Instale o painel no
   celular"**. Depois de instalado, o painel ganha ícone próprio (o sol da logo) e abre em tela cheia,
   sem a barra do navegador.
@@ -158,6 +168,31 @@ O painel funciona no celular como um aplicativo:
 - **Segurança**: o app não guarda pedidos nem dados de clientes no aparelho; tudo vem da internet na
   hora. Sem conexão, aparece um aviso "Sem internet" com o botão "Tentar de novo". O login continua
   valendo como no navegador (sair pelo **Mais → Sair**).
+- **O app fica só no painel.** Ele tem login próprio (`/admin/entrar`) e nunca mostra a loja por dentro:
+  "Ver loja" e outros links da loja abrem no navegador do celular. Sair leva de volta ao login do painel.
+  Quem entra com conta que não é da equipe vê o aviso "esta conta não tem acesso ao painel".
+
+### Notificações no celular (push)
+
+A equipe recebe avisos no celular **mesmo com o painel fechado**, e ao tocar o painel abre direto na
+tela certa (o pedido, o chamado, o item do estoque).
+
+| Aviso | Quando chega | Quem recebe |
+|---|---|---|
+| 💰 Pedido pago | Pix/cartão aprovado ou pagamento confirmado no painel | Quem vê **Pedidos** |
+| 💬 Novo pedido para combinar | Cliente escolheu "combinar com o vendedor" | Quem vê **Pedidos** |
+| ⚠️ Pagamento precisa de atenção | Pagou depois de expirar, ou valor diferente | Quem vê **Pedidos** |
+| 🛠️ Novo chamado | Cliente abriu chamado no suporte | Quem vê **Suporte** |
+| 💬 Cliente respondeu | Nova mensagem do cliente num chamado | Quem vê **Suporte** |
+| 🚫 Esgotou / 📉 Estoque baixo | Variação ficou sem disponível ou chegou no mínimo | Quem vê **Estoque** |
+| 📍 Entrega fora da área | Cliente fora da área pediu entrega | Quem vê **Liberação de vendas** |
+
+Como ativar: **Mais → Notificações → Ativar notificações** (o Painel inicial também lembra). Na mesma tela
+dá para **escolher o que receber**, **enviar um teste** e ver o **histórico** dos últimos avisos.
+
+- **Android**: funciona no app instalado (e até no navegador).
+- **iPhone**: só com o **painel instalado na tela de início** e iOS 16.4 ou mais novo (regra da Apple).
+- Cada pessoa só recebe avisos das áreas que o cargo dela enxerga.
 
 Ações importantes (liberar venda, cancelar pedido, ajustar estoque, mudar a equipe) ficam gravadas
 num **registro de auditoria**: quem fez, o quê e quando.
@@ -297,8 +332,8 @@ Comparado ao PRD (documento de requisitos):
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
-| Outras telas do painel no celular | Pedidos já tem versão de celular. Telas com tabela (Produtos, Estoque, Clientes, Cupons) ainda usam tabela com rolagem para o lado; adaptar conforme o uso dos vendedores. |
-| Notificações no celular (push) para a equipe | Com o app instalado, dá para avisar "pedido novo" mesmo com o app fechado. Ainda não feito. |
+| Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
+| Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
 
 ---
 
@@ -359,6 +394,34 @@ Comparado ao PRD (documento de requisitos):
   `public/painel.webmanifest`, `public/painel-sw.js`, `src/app/pwa/app-icon/route.ts`,
   `src/components/admin/install-app.tsx`, `src/components/admin/mobile-nav.tsx`, `src/app/admin/layout.tsx`,
   `src/app/admin/pedidos/page.tsx`.
+- **Selo "Escolha do Binho" visível na lista de produtos do painel.** Etiqueta dourada ⭐ ao lado de
+  "Ativo"/"Destaque", filtro "com selo / sem selo" e contador de quantos produtos ativos têm o selo
+  (clicável, abre a lista filtrada). Arquivo: `src/app/admin/produtos/page.tsx`.
+- **Filtro "Vitrine" nos Produtos** (só destaques, só Escolha do Binho, os dois, nenhum) e contador de
+  destaques da home no topo.
+- **Painel inteiro responsivo.** Padrão único de tabela responsiva (`rtable` em `src/app/globals.css`):
+  no celular cada linha vira cartão. Aplicado em Produtos, Estoque (saldos e movimentações), Clientes,
+  Cupons, Categorias e Áreas. Botões com 40 px de altura no celular, filtros em largura total, links
+  "Editar" levando ao formulário, Painel inicial com "Precisa de ação" no topo, Suporte e Venda manual
+  reorganizados para o celular. Corrigidos: assinatura antiga "Intell Motors" no WhatsApp de Clientes e o
+  aviso do avise-me no Estoque (agora sai pelo sininho).
+- **Notificações push para a equipe.** Pedido pago, pedido para combinar, pagamento com problema, chamado
+  novo, cliente respondeu, estoque baixo/esgotado e entrega fora da área. Tela Notificações (ativar,
+  escolher tipos, teste, histórico) e lembrete no Painel inicial. Arquivos: `supabase/migrations/0028_staff_push.sql`,
+  `src/app/api/push/dispatch/route.ts`, `src/lib/push.ts`, `src/lib/push-topics.ts`, `src/app/admin/notificacoes`,
+  `src/components/admin/push-settings.tsx`, `public/painel-sw.js`.
+- **App do painel preso ao painel.** Escopo do app em `/admin`, login próprio em `/admin/entrar` (entrada e
+  saída com recarga completa, para o menu aparecer certo), links da loja abrem no navegador. Arquivos:
+  `src/app/admin/entrar`, `src/app/admin/sessao/route.ts`, `src/app/admin/sair/route.ts`,
+  `src/lib/supabase/middleware.ts`, `public/painel.webmanifest`.
+- **Menu da loja no celular em tela cheia** com botão "Painel da loja" para a equipe. Arquivos:
+  `src/components/store/store-menu.tsx`, `src/components/store/header.tsx`.
+- **Corrigidos nos testes no navegador:** logo esticada no login do painel; convite de instalação cobrindo
+  o "Esqueceu a senha"; balão do Binho aparecendo por cima do menu da loja; "Ofertas" sem a cor laranja no
+  menu; subtítulo antigo "Intell Motors" na janela de abertura (story) da home.
+  Testado: login do painel (redireciona e mostra erro de senha), manifesto com escopo `/admin`, ícones
+  (normal, adaptável, iPhone e silhueta da barra), rota de envio de push recusando acesso sem senha,
+  menu da loja abrindo, navegando e fechando.
 
 ### Antes de 27/10/2026
 
@@ -422,7 +485,8 @@ porque usa o login do operador.
 ### Variáveis do site (Vercel / `.env.local`)
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH` (`on` mostra o login com Google).
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH` (`on` mostra o login com Google),
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (notificações push).
 
 ### Logo
 
@@ -443,3 +507,97 @@ servidor guarda cópias reduzidas das imagens e atualiza na segunda visita.
   (ex.: `http://192.168.0.10:3000`) o celular não oferece instalar.
 - Quem já instalou e o ícone mudou: no Android atualiza sozinho em alguns dias; no iPhone é preciso
   remover e adicionar de novo.
+- **Quem instalou o app antes de 27/10 à noite** (quando o app passou a ficar só em `/admin`): remova e
+  instale de novo para pegar o escopo novo.
+
+### Notificações push (fazer uma vez por ambiente)
+
+1. Instale a biblioteca: `npm install`.
+2. Gere as chaves (uma vez só; guarde em lugar seguro):
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+3. Na Vercel (e no `.env.local` para testar): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Public Key),
+   `VAPID_PRIVATE_KEY` (Private Key), `VAPID_SUBJECT` (ex.: `mailto:contato@seudominio.com.br`) e
+   `PUSH_DISPATCH_SECRET` (um texto aleatório longo, ex.: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+4. Banco: `npx supabase db push` (aplica a 0028).
+5. No SQL Editor do Supabase (com o endereço público do site, **não** localhost):
+   ```sql
+   select vault.create_secret('https://SEU_DOMINIO', 'site_url');
+   select vault.create_secret('MESMO_VALOR_DO_PUSH_DISPATCH_SECRET', 'push_dispatch_secret');
+   ```
+6. Publique o site, abra o painel no celular, **Mais → Notificações → Ativar** e toque em **Enviar teste**.
+
+Sem os passos 3 e 5 os avisos só aparecem no histórico da tela Notificações. Trocar as chaves VAPID
+invalida as inscrições: cada pessoa precisa ativar de novo.
+
+---
+
+## 14. Checklist de entrega (go-live e domínio próprio)
+
+> Tudo o que precisa ser trocado ou conferido no dia de colocar a loja no ar para valer.
+> **Mantenha esta lista atualizada:** toda configuração nova que dependa de domínio, chave de produção ou
+> dado real da loja entra aqui.
+
+### A. Domínio próprio
+
+- [ ] **Vercel:** ligar o domínio ao projeto (Settings → Domains) e trocar `NEXT_PUBLIC_SITE_URL` para
+      `https://dominio` (Production). Publicar de novo depois de trocar.
+- [ ] **Supabase → Authentication → URL Configuration:** *Site URL* = `https://dominio` e incluir
+      `https://dominio/**` em *Redirect URLs*. Sem isso, login, confirmação de e-mail e "esqueci a senha"
+      voltam para o endereço antigo.
+- [ ] **Google Cloud** (se o login com Google estiver ligado): incluir `https://dominio` nas origens
+      autorizadas do cliente OAuth. O redirect continua sendo `https://bhmorbmeiedtaltiabyy.supabase.co/auth/v1/callback`.
+- [ ] **Cofre do Supabase (`site_url`)**, usado pelas notificações push:
+      ```sql
+      select vault.update_secret((select id from vault.secrets where name = 'site_url'), 'https://dominio');
+      ```
+      O `project_url` e os segredos (`push_dispatch_secret`, `mp_reconcile_secret`) **não** mudam.
+- [ ] **App do painel na equipe:** cada pessoa remove o app antigo, instala de novo por `https://dominio/admin`
+      e ativa as notificações de novo (app e notificações ficam ligados ao endereço onde foram instalados).
+      Avisar a equipe no dia.
+- [ ] Links já divulgados com o endereço antigo (Instagram, WhatsApp, Google): atualizar para o domínio novo.
+
+### B. E-mails da loja (só dá com domínio)
+
+- [ ] Criar conta no serviço de e-mail (ex.: Resend) e **verificar o domínio** (registros DNS que ele pede).
+- [ ] **Supabase → Authentication → SMTP:** usar esse serviço. O SMTP padrão do Supabase só entrega para
+      a equipe do projeto e tem limite baixíssimo: cadastro, confirmação e "esqueci a senha" dos clientes
+      dependem disso.
+- [ ] Implementar os e-mails transacionais pendentes (confirmação de pedido, link de liberação, avise-me
+      para quem não tem conta). Ver "O que ainda falta".
+- [ ] **Vercel:** trocar `VAPID_SUBJECT` para o e-mail da loja (`mailto:contato@dominio`). Hoje pode estar com
+      um e-mail pessoal ou o endereço do site; trocar não obriga ninguém a reativar as notificações.
+
+### C. Mercado Pago em produção
+
+- [ ] Trocar as credenciais de teste pelas de **produção** (conta da loja):
+      `npx supabase secrets set MP_ACCESS_TOKEN=APP_USR-...` e, na Vercel, `NEXT_PUBLIC_MP_PUBLIC_KEY=APP_USR-...`.
+- [ ] Desligar o modo teste: `npx supabase secrets set MP_TEST_MODE=false` (ou remover o segredo).
+- [ ] No painel do Mercado Pago (Suas integrações → Webhooks, modo **produção**): URL
+      `https://bhmorbmeiedtaltiabyy.supabase.co/functions/v1/mp-webhook`, evento **Order**. Copiar a
+      assinatura secreta e salvar: `npx supabase secrets set MP_WEBHOOK_SECRET=...`.
+- [ ] Fazer uma **compra real de valor baixo** (Pix) e conferir: pedido vira "Pago", estoque baixa, push chega.
+      Depois cancelar/estornar.
+
+### D. Dados reais da loja
+
+- [ ] **Contato da loja** em `src/lib/store.ts`: WhatsApp, endereço e horário (aparecem no site e nas mensagens).
+- [ ] **Painel → Configurações:** desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazo do link
+      de liberação, dados do dono (selo Escolha do Binho).
+- [ ] **Painel → Áreas atendidas:** CEPs/faixas reais e valores de entrega.
+- [ ] **Catálogo:** produtos com fotos, preços e estoque reais; categorias na ordem certa; destaques e banners.
+- [ ] **Apagar dados de teste:** pedidos, clientes, chamados, cupons e movimentações criados durante os testes.
+- [ ] **Equipe:** cargos revisados, cada pessoa convidada pelo painel, pelo menos 2 superadmins ativos
+      (para não ficar trancado se um perder o acesso).
+
+### E. Conferir antes de anunciar
+
+- [ ] Rotinas automáticas ativas: `select jobname, schedule, active from cron.job;` deve listar
+      `expire-stale-orders`, `mp-reconcile` e `staff-push-retry`.
+- [ ] Compra de ponta a ponta no celular (CEP atendido, CEP fora da área com liberação, retirada).
+- [ ] Notificações chegando nos celulares da equipe (Mais → Notificações → Enviar teste).
+- [ ] Ícone da aba do navegador com o sol da logo (ainda é o raio antigo; ver "O que ainda falta").
+- [ ] Plano do Supabase adequado (backups automáticos só nos planos pagos) e plano da Vercel.
+- [ ] Política de privacidade / termos (LGPD): o site coleta CPF, nascimento e endereço. Ainda não há página
+      com esses textos; providenciar com quem cuida da parte jurídica da loja.

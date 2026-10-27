@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand";
 import { BagIcon, SearchIcon, UserIcon } from "./icons";
 import { MobileSearch } from "./mobile-search";
 import { NotificationsBell } from "./notifications-bell";
+import { StoreMenu } from "./store-menu";
 
 /** Logo Intell Solar & Motors. */
 export function Logo({ className = "" }: { className?: string }) {
@@ -72,16 +73,10 @@ export async function StoreHeader() {
                 </span>
               )}
             </Link>
+            {/* celular e tablet: menu em tela cheia (categorias, conta, suporte e, para a equipe, o painel) */}
+            <StoreMenu categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} isStaff={!!staff} loggedIn={!!user} />
           </div>
         </div>
-
-        {/* celular: categorias em uma linha que rola */}
-        <nav aria-label="Categorias" className="flex gap-5 overflow-x-auto px-5 pb-2.5 text-[13px] lg:hidden">
-          {categories.map((c) => (
-            <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className="whitespace-nowrap text-ink/80">{shortName(c.name)}</Link>
-          ))}
-          <Link href="/catalogo?ofertas=1" className="whitespace-nowrap text-ink/80">Ofertas</Link>
-        </nav>
       </header>
 
       {/* faixa informativa: azul do logo (azul = informação; laranja = compra) */}

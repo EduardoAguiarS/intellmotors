@@ -20,6 +20,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // o layout do painel precisa saber a página atual (para não exigir cargo na tela de login do painel)
+  request.headers.set("x-pathname", request.nextUrl.pathname);
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -44,7 +47,17 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const protectedPrefixes = ["/admin", "/conta", "/checkout", "/pedido"];
 
-  if (!user && protectedPrefixes.some((p) => pathname.startsWith(p))) {
+  // painel: login próprio dentro de /admin (o app instalado do painel não sai de /admin)
+  const panelPublic = pathname === "/admin/entrar" || pathname === "/admin/sessao" || pathname === "/admin/sair";
+  if (!user && pathname.startsWith("/admin") && !panelPublic) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/entrar";
+    url.search = "";
+    url.searchParams.set("next", pathname + request.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
+
+  if (!user && !pathname.startsWith("/admin") && protectedPrefixes.some((p) => pathname.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
     url.search = "";

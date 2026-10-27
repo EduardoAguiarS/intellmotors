@@ -52,15 +52,16 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
       <div className="space-y-5">
-        <section className="rounded-2xl border border-line bg-white p-6">
+        <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
           <h2 className="font-display text-[15px] font-semibold">Produtos</h2>
           <p className="mt-0.5 text-[13px] text-muted">O preço vem do cadastro, mas pode ser ajustado (desconto negociado).</p>
           {lines.map((l) => {
             const v = byId.get(l.variantId);
             const over = v && qtyOf(l) > v.available;
             return (
-              <div key={l.key} className="mt-3 grid items-end gap-2 sm:grid-cols-[1fr_80px_130px_auto]">
-                <label className="block">
+              // celular: produto na linha toda; quantidade, preço e remover na linha de baixo
+              <div key={l.key} className="mt-3 grid grid-cols-[1fr_1.4fr_auto] items-end gap-2 border-b border-line-2 pb-3 last-of-type:border-0 sm:grid-cols-[1fr_80px_130px_auto] sm:border-0 sm:pb-0">
+                <label className="col-span-3 block sm:col-span-1">
                   <span className={lbl}>Produto</span>
                   <select
                     value={l.variantId}
@@ -94,7 +95,7 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
                 >
                   ✕
                 </button>
-                {over && <p className="text-xs text-red sm:col-span-4">Só há {v.available} disponível.</p>}
+                {over && <p className="col-span-3 text-xs text-red sm:col-span-4">Só há {v.available} disponível.</p>}
               </div>
             );
           })}
@@ -107,7 +108,7 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
           </button>
         </section>
 
-        <section className="rounded-2xl border border-line bg-white p-6">
+        <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
           <h2 className="font-display text-[15px] font-semibold">Cliente</h2>
           <div className="grid gap-x-4 sm:grid-cols-2">
             <label className="block"><span className={lbl}>Nome *</span>
@@ -125,15 +126,15 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-line bg-white p-6">
+        <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
           <h2 className="font-display text-[15px] font-semibold">Entrega</h2>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
             {(["pickup", "delivery"] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDelivery(d)}
-                className={`rounded-xl border-[1.5px] px-4 py-2.5 text-sm font-medium ${delivery === d ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white"}`}
+                className={`min-h-12 rounded-xl border-[1.5px] px-3 py-2.5 text-sm font-medium sm:px-4 ${delivery === d ? "border-brand bg-brand-50 text-brand-700" : "border-line bg-white"}`}
               >
                 {d === "pickup" ? "Retirada na loja / já levou" : "Entregar"}
               </button>
@@ -164,7 +165,7 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
         </section>
       </div>
 
-      <aside className="rounded-2xl border border-line bg-white p-6 xl:sticky xl:top-6">
+      <aside className="rounded-2xl border border-line bg-white p-4 sm:p-6 xl:sticky xl:top-6">
         <h2 className="font-display text-[15px] font-semibold">Pagamento</h2>
         <label className="block"><span className={lbl}>Como pagou? *</span>
           <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Ex.: Pix na conta, maquininha 10x" className={inputCls} />

@@ -40,11 +40,12 @@ não tem conta recebe um link de convite.
 ## Estrutura
 
 ```
-supabase/migrations        0001–0027 (cada arquivo começa com um comentário explicando o que faz)
+supabase/migrations        0001–0028 (cada arquivo começa com um comentário explicando o que faz)
 supabase/functions         mp-create-payment · mp-webhook · mp-reconcile · _shared/mp.ts
 supabase/seed.sql          cargos, permissões, categorias, áreas atendidas
 src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, pedido, conta, suporte
-src/app/admin              painel (menu filtrado por permissão)
+src/app/admin              painel (menu filtrado por permissão; login próprio em /admin/entrar)
+src/app/api/push           envio das notificações push da equipe (chamado pelo banco)
 src/app/entrar, auth       login, cadastro, recuperação de senha, callback OAuth, sair
 src/app/convite/[token]    aceitar convite de equipe
 src/app/pwa/app-icon       ícones do app do painel (gerados da logo)
@@ -58,7 +59,8 @@ docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
 ## Publicar
 
 **Site (Vercel):** variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH`.
+`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH`,
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (push: ver seção 13 da documentação).
 
 **Banco:**
 ```bash

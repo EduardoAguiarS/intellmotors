@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type TouchEvent } from "react";
 import Link from "next/link";
-import { waLink } from "@/lib/store";
+import { STORE, waLink } from "@/lib/store";
 import { OwnerSeal } from "./owner-seal";
 
 export type StoryData = {
@@ -281,7 +281,7 @@ export function HomeStory({ story }: { story: StoryData }) {
             <OwnerSeal photo={story.ownerPhoto} name={story.ownerName} size={38} detailed={false} />
             <div className="min-w-0 flex-1 leading-tight text-white">
               <b className="block text-[14px]">{story.ownerName}</b>
-              <span className="text-[12px] text-white/70">Intell Motors</span>
+              <span className="text-[12px] text-white/70">{STORE.name}</span>
             </div>
             {isVideo && (
               <>

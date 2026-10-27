@@ -2,6 +2,7 @@ import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
+import { getOwner } from "@/lib/settings";
 import {
   cheapestVariant, discountPct, effectivePrice, isFeatured, publicImageUrl, sortImages, type VariantRow,
 } from "@/lib/products";
@@ -15,43 +16,90 @@ type Row = {
   name: string;
   brand: string | null;
   active: boolean | null;
+  binho_pick: boolean | null;
   category: { name: string } | null;
   variants: VariantRow[];
   images: { storage_path: string; sort_order: number | null; variant_id: string | null }[];
   featured: unknown;
 };
 
-type Props = { searchParams: Promise<{ q?: string; cat?: string; status?: string; ok?: string; erro?: string }> };
+type Props = { searchParams: Promise<{ q?: string; cat?: string; status?: string; vitrine?: string; ok?: string; erro?: string }> };
+
+/** Filtro "Vitrine": onde o produto aparece em destaque na loja. */
+const VITRINE = [
+  { id: "", label: "Toda a vitrine" },
+  { id: "destaque", label: "Só destaques" },
+  { id: "binho", label: "Só Escolha do {dono}" },
+  { id: "ambos", label: "Destaque + Escolha do {dono}" },
+  { id: "nenhum", label: "Sem destaque nem selo" },
+] as const;
+
+/** id que nunca existe: filtro "só destaques" quando ainda não há nenhum destaque */
+const NONE = "00000000-0000-0000-0000-000000000000";
+
+/** Etiqueta dourada do selo, nas mesmas cores do selo na loja (fica dourada também no painel azul). */
+function BinhoChip({ name }: { name: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F2C25A]/60 bg-[#FFF8E6] px-2.5 py-0.5 text-xs font-semibold text-[#8C5508]">
+      <span aria-hidden>⭐</span> Escolha do {name}
+    </span>
+  );
+}
 
 export default async function ProdutosPage({ searchParams }: Props) {
   const staff = await requirePermission("products", "read");
   const canWrite = can(staff, "products", "write");
-  const { q = "", cat = "", status = "ativos", ok, erro } = await searchParams;
+  const { q = "", cat = "", status = "ativos", vitrine = "", ok, erro } = await searchParams;
   const supabase = await createClient();
+
+  // destaques da home ficam em outra tabela: pega a lista antes para poder filtrar por ela
+  const { data: featRows } = await supabase.from("featured_products").select("product_id");
+  const featIds = (featRows ?? []).map((f) => f.product_id);
 
   let query = supabase
     .from("products")
     .select(
-      "id, name, brand, active, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
+      "id, name, brand, active, binho_pick, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
     )
     .order("created_at", { ascending: false });
   if (q) query = query.ilike("name", `%${q}%`);
   if (cat) query = query.eq("category_id", cat);
   if (status === "ativos") query = query.eq("active", true);
   if (status === "inativos") query = query.eq("active", false);
+  if (vitrine === "binho" || vitrine === "ambos") query = query.eq("binho_pick", true);
+  if (vitrine === "destaque" || vitrine === "ambos") query = query.in("id", featIds.length ? featIds : [NONE]);
+  if (vitrine === "nenhum") {
+    query = query.eq("binho_pick", false);
+    if (featIds.length) query = query.not("id", "in", `(${featIds.join(",")})`);
+  }
 
-  const [{ data, error }, { data: categories }] = await Promise.all([
+  const [{ data, error }, { data: categories }, owner, { count: binhoCount }] = await Promise.all([
     query,
     supabase.from("categories").select("id, name").order("sort_order"),
+    getOwner(),
+    // quantos produtos ativos têm o selo (vitrine "O Binho recomenda" da home)
+    supabase.from("products").select("*", { count: "exact", head: true }).eq("binho_pick", true).eq("active", true),
   ]);
   const products = (data ?? []) as unknown as Row[];
-  const filtering = !!(q || cat || status !== "ativos");
+  const filtering = !!(q || cat || vitrine || status !== "ativos");
 
   return (
     <>
       <PageHeader
         title="Produtos"
-        desc="Cadastre com foto, preço e estoque por variação."
+        desc={
+          <>
+            Cadastre com foto, preço e estoque por variação.{" "}
+            <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/admin/produtos?vitrine=binho" className="whitespace-nowrap font-medium text-[#8C5508] hover:underline">
+                ⭐ {binhoCount ?? 0} com o selo Escolha do {owner.name}
+              </Link>
+              <Link href="/admin/produtos?vitrine=destaque" className="whitespace-nowrap font-medium text-ink hover:underline">
+                ◆ {featIds.length} em destaque na home
+              </Link>
+            </span>
+          </>
+        }
         actions={
           canWrite && (
             <div className="flex flex-wrap items-start gap-2">
@@ -64,16 +112,22 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <Flash ok={ok} erro={erro ?? error?.message} />
 
       <Card>
+        {/* no celular: busca na linha toda e os filtros dois a dois */}
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
-          <input name="q" defaultValue={q} placeholder="Buscar produto…" className={`${inputCls} max-w-[260px]`} />
-          <select name="cat" defaultValue={cat} className={`${inputCls} w-auto`}>
+          <input name="q" defaultValue={q} placeholder="Buscar produto…" className={`${inputCls} sm:max-w-[260px]`} />
+          <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="">Todas as categorias</option>
             {categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select name="status" defaultValue={status} className={`${inputCls} w-auto`}>
+          <select name="status" defaultValue={status} className={`${inputCls} min-w-[120px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
+          </select>
+          <select name="vitrine" defaultValue={vitrine} className={`${inputCls} min-w-[180px] flex-1 sm:w-auto sm:flex-none`}>
+            {VITRINE.map((v) => (
+              <option key={v.id} value={v.id}>{v.label.replace("{dono}", owner.name)}</option>
+            ))}
           </select>
           <button className={btn("dark", "sm")}>Filtrar</button>
           {filtering && <Link href="/admin/produtos" className={btn("ghost", "sm")}>Limpar</Link>}
@@ -89,7 +143,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="rtable w-full text-sm">
               <thead>
                 <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                   <th className="px-4 py-3 font-semibold">Produto</th>
@@ -107,7 +161,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                   const multiPrice = new Set(p.variants.filter((v) => v.active !== false).map(effectivePrice)).size > 1;
                   return (
                     <tr key={p.id} className={`border-t border-line-2 align-middle ${p.active ? "" : "text-muted"}`}>
-                      <td className="px-4 py-3">
+                      <td data-main className="px-4 py-3">
                         <Link href={`/admin/produtos/${p.id}`} className="flex items-center gap-3">
                           <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg text-xl">
                             {cover ? (
@@ -124,8 +178,8 @@ export default async function ProdutosPage({ searchParams }: Props) {
                           </span>
                         </Link>
                       </td>
-                      <td className="px-4 py-3">{p.category?.name ?? "—"}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-label="Categoria" className="px-4 py-3">{p.category?.name ?? "—"}</td>
+                      <td data-label="Preço" className="px-4 py-3 whitespace-nowrap">
                         {cheap ? (
                           <>
                             {multiPrice && <span className="text-xs text-muted">a partir de </span>}
@@ -136,7 +190,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                           </>
                         ) : "—"}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Disponível" className="px-4 py-3">
                         <div className="flex flex-wrap gap-1.5">
                           {p.variants.map((v) => {
                             const avail = v.stock - v.reserved;
@@ -146,13 +200,14 @@ export default async function ProdutosPage({ searchParams }: Props) {
                           })}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <div className="flex flex-wrap gap-1.5">
                           <Chip tone={p.active ? "ok" : "neutral"}>{p.active ? "Ativo" : "Inativo"}</Chip>
                           {isFeatured(p.featured) && <Chip tone="dark">Destaque</Chip>}
+                          {p.binho_pick && <BinhoChip name={owner.name} />}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-actions className="px-4 py-3 text-right">
                         <Link href={`/admin/produtos/${p.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
                       </td>
                     </tr>

@@ -150,10 +150,11 @@ export function AdminMobileNav({ items, name, role }: { items: MobileNavItem[]; 
                   📲 Instalar o app no celular
                 </button>
               )}
-              <Link href="/" className="flex items-center justify-center rounded-2xl bg-bg py-3 text-[14px] font-medium text-ink">
+              {/* a loja abre no navegador: o app do painel fica só no painel */}
+              <a href="/" target="_blank" rel="noopener" className="flex items-center justify-center rounded-2xl bg-bg py-3 text-[14px] font-medium text-ink">
                 Ver loja ↗
-              </Link>
-              <form action="/auth/sair" method="post" className="flex">
+              </a>
+              <form action="/admin/sair" method="post" className="flex">
                 <button className="flex-1 rounded-2xl bg-bg py-3 text-[14px] font-medium text-red">Sair</button>
               </form>
             </div>

@@ -1112,6 +1112,72 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_ok_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_ok_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_ok_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      staff_notifications: {
+        Row: {
+          attempts: number
+          body: string | null
+          created_at: string
+          id: number
+          sent_at: string | null
+          title: string
+          topic: string
+          url: string
+        }
+        Insert: {
+          attempts?: number
+          body?: string | null
+          created_at?: string
+          id?: number
+          sent_at?: string | null
+          title: string
+          topic: string
+          url?: string
+        }
+        Update: {
+          attempts?: number
+          body?: string | null
+          created_at?: string
+          id?: number
+          sent_at?: string | null
+          title?: string
+          topic?: string
+          url?: string
+        }
+        Relationships: []
+      }
       staff_invites: {
         Row: {
           accepted_at: string | null
@@ -1168,6 +1234,7 @@ export type Database = {
           created_at: string | null
           display_name: string | null
           invited_by: string | null
+          push_muted: string[]
           role_id: string
           user_id: string
         }
@@ -1176,6 +1243,7 @@ export type Database = {
           created_at?: string | null
           display_name?: string | null
           invited_by?: string | null
+          push_muted?: string[]
           role_id: string
           user_id: string
         }
@@ -1184,6 +1252,7 @@ export type Database = {
           created_at?: string | null
           display_name?: string | null
           invited_by?: string | null
+          push_muted?: string[]
           role_id?: string
           user_id?: string
         }

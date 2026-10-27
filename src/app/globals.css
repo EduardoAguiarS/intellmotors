@@ -50,6 +50,72 @@ body:has(.theme-admin),
   --color-brand-100: #c9ecfc;
 }
 
+/*
+ * TABELA RESPONSIVA (painel). No celular (até 767 px) cada linha vira um cartão; no computador nada muda.
+ * Como usar: <table className="rtable …"> e marque as células (<td>):
+ *   data-main           célula principal (produto, cliente, código…): primeira linha do cartão, sem rótulo
+ *   data-label="Preço"  aparece como "Preço ····· valor" (rótulo à esquerda, valor à direita)
+ *   data-actions        botões: última linha do cartão, alinhados à direita
+ *   data-hide-mobile    some no celular (informação secundária)
+ * Fica fora de @layer de propósito: vale por cima das classes do Tailwind (px-4, text-right…) sem !important.
+ */
+@media (max-width: 767.98px) {
+  .rtable thead {
+    display: none;
+  }
+  .rtable,
+  .rtable > tbody {
+    display: block;
+    width: 100%;
+  }
+  /* linha = cartão em coluna; a célula principal sobe para o topo, esteja onde estiver na tabela */
+  .rtable > tbody > tr {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 14px 16px;
+  }
+  .rtable > tbody > tr > td {
+    display: block;
+    padding: 3px 0;
+    text-align: right;
+    max-width: none;
+  }
+  .rtable > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 12px;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    line-height: 22px;
+    text-align: left;
+  }
+  .rtable > tbody > tr > td[data-label]::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  /* listas de etiquetas (flex) dentro de uma célula: encostam à direita, ao lado do rótulo */
+  .rtable > tbody > tr > td[data-label] > .flex {
+    justify-content: flex-end;
+  }
+  .rtable > tbody > tr > td[data-main] {
+    order: -1;
+    padding-bottom: 6px;
+    text-align: left;
+  }
+  .rtable > tbody > tr > td[data-actions] {
+    padding-top: 10px;
+  }
+  .rtable > tbody > tr > td[data-actions] > .flex {
+    justify-content: flex-end;
+  }
+  .rtable > tbody > tr > td[data-hide-mobile],
+  .rtable > tbody > tr > td:empty {
+    display: none;
+  }
+}
+
 /* títulos grandes: semibold com espaçamento apertado (sem o peso 800 de antes) */
 .font-display {
   letter-spacing: -0.022em;

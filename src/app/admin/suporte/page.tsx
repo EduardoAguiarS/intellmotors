@@ -138,7 +138,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
       <Card>
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
           <input type="hidden" name="aba" value={aba} />
-          <input name="q" defaultValue={q} placeholder="Nº do chamado, nome, WhatsApp ou trecho do texto…" className={`${inputCls} max-w-sm`} />
+          <input name="q" defaultValue={q} placeholder="Nº do chamado, nome, WhatsApp ou trecho do texto…" className={`${inputCls} min-w-0 flex-1 sm:max-w-sm`} />
           <button className={btn("dark", "sm")}>Buscar</button>
           {q && <Link href={`/admin/suporte?aba=${aba}`} className={btn("ghost", "sm")}>Limpar</Link>}
         </form>
@@ -155,9 +155,9 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
               const st = TICKET_STATUS[t.status];
               return (
                 <li key={t.id} className="border-t border-line-2 first:border-t-0">
-                  <Link href={`/admin/suporte/${t.id}`} className="flex flex-wrap items-center gap-3 px-5 py-4 transition hover:bg-bg/60">
+                  <Link href={`/admin/suporte/${t.id}`} className="flex flex-wrap items-center gap-3 px-4 py-4 transition hover:bg-bg/60 active:bg-bg sm:px-5">
                     <span className="text-[24px]">{ty?.icon}</span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-[calc(100%-48px)] sm:basis-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <b className="font-mono">#{t.number}</b>
                         <span className="text-[14px] font-semibold">{t.name ?? "Cliente"}</span>
@@ -170,22 +170,23 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                       </div>
                       <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-2">{t.description}</p>
                     </div>
-                    <div className="text-right">
+                    {/* no celular: prazo, status e tempo numa linha embaixo do texto */}
+                    <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 pl-9 sm:block sm:w-auto sm:pl-0 sm:text-right">
                       {(() => {
                         const s = sla(t);
                         return s ? (
                           <span
-                            className={`mb-1 inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold ${slaCls[s.level]}`}
+                            className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold sm:mb-1 ${slaCls[s.level]}`}
                             title={`Prazo de resposta: ${SLA_HOURS} h`}
                           >
                             ⏱ {s.label}
                           </span>
                         ) : null;
                       })()}
-                      <span className="block">
+                      <span className="sm:block">
                         <Chip tone={st.tone}>{st.label}</Chip>
                       </span>
-                      <span className="mt-1 block text-xs text-muted">
+                      <span className="text-xs text-muted sm:mt-1 sm:block">
                         {ago(t.created_at)}
                         {t.assigned_to && ` · ${staffName.get(t.assigned_to) ?? "Equipe"}`}
                       </span>

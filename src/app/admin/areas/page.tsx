@@ -52,14 +52,14 @@ export default async function AreasPage({ searchParams }: Props) {
       <PageHeader
         title="Áreas atendidas"
         desc="CEP fora destas faixas não finaliza a compra: vai para “Liberação de vendas”."
-        actions={canWrite && editing && <Link href="/admin/areas" className={btn("primary", "sm")}>+ Nova área</Link>}
+        actions={canWrite && <Link href="/admin/areas#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova área</Link>}
       />
       <Flash ok={ok} erro={erro} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_420px]">
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="rtable w-full text-sm">
               <thead>
                 <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                   <th className="px-4 py-3 font-semibold">Região</th>
@@ -73,33 +73,33 @@ export default async function AreasPage({ searchParams }: Props) {
               <tbody>
                 {areas.map((a) => (
                   <tr key={a.id} className={`border-t border-line-2 ${a.id === editar ? "bg-brand-50" : ""} ${a.active ? "" : "text-muted"}`}>
-                    <td className="px-4 py-3 font-semibold">{a.name}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
+                    <td data-main className="px-4 py-3 font-semibold">{a.name}</td>
+                    <td data-label="CEPs" className="whitespace-nowrap px-4 py-3">
                       {a.cep_start === a.cep_end ? formatCep(a.cep_start) : `${formatCep(a.cep_start)} a ${formatCep(a.cep_end)}`}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Entrega" className="px-4 py-3">
                       {a.delivery_fee_cents === 0 ? <Chip tone="ok">Grátis</Chip> : brl(a.delivery_fee_cents)}
                     </td>
-                    <td className="px-4 py-3">{a.free_above_cents != null ? brl(a.free_above_cents) : <span className="text-muted">—</span>}</td>
-                    <td className="px-4 py-3"><Chip tone={a.active ? "ok" : "neutral"}>{a.active ? "Ativa" : "Inativa"}</Chip></td>
-                    <td className="px-4 py-3 text-right">
-                      <Link href={`/admin/areas?editar=${a.id}`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                    <td data-label="Grátis acima de" className="px-4 py-3">{a.free_above_cents != null ? brl(a.free_above_cents) : <span className="text-muted">—</span>}</td>
+                    <td data-label="Status" className="px-4 py-3"><Chip tone={a.active ? "ok" : "neutral"}>{a.active ? "Ativa" : "Inativa"}</Chip></td>
+                    <td data-actions className="px-4 py-3 text-right">
+                      <Link href={`/admin/areas?editar=${a.id}#formulario`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
                     </td>
                   </tr>
                 ))}
                 <tr className="border-t border-line-2 text-muted">
-                  <td className="px-4 py-3">🏬 Retirada na loja</td>
-                  <td className="px-4 py-3">qualquer CEP</td>
-                  <td className="px-4 py-3"><Chip tone="ok">Grátis</Chip></td>
-                  <td colSpan={3} className="px-4 py-3 text-xs">{STORE.address}</td>
+                  <td data-main className="px-4 py-3">🏬 Retirada na loja</td>
+                  <td data-label="CEPs" className="px-4 py-3">qualquer CEP</td>
+                  <td data-label="Entrega" className="px-4 py-3"><Chip tone="ok">Grátis</Chip></td>
+                  <td data-label="Endereço" colSpan={3} className="px-4 py-3 text-xs">{STORE.address}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </Card>
 
-        <div className="space-y-5 xl:sticky xl:top-6">
-          <Card className="p-6">
+        <div id="formulario" className="scroll-mt-24 space-y-5 xl:sticky xl:top-6">
+          <Card className="p-5 sm:p-6">
             <form action={saveArea.bind(null, editing?.id ?? null)} key={editing?.id ?? "nova"}>
               <fieldset disabled={!canWrite}>
                 <Section first title={editing ? `Editar: ${editing.name}` : "Nova área"}>

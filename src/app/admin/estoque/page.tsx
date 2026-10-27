@@ -88,8 +88,8 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         <div className="space-y-5">
           <Card>
             <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
-              <input name="q" defaultValue={q} placeholder="Buscar produto ou SKU…" className={`${inputCls} max-w-[260px]`} />
-              <select name="filtro" defaultValue={filtro} className={`${inputCls} w-auto`}>
+              <input name="q" defaultValue={q} placeholder="Buscar produto ou SKU…" className={`${inputCls} sm:max-w-[260px]`} />
+              <select name="filtro" defaultValue={filtro} className={`${inputCls} min-w-0 flex-1 sm:w-auto sm:flex-none`}>
                 <option value="todos">Todos</option>
                 <option value="baixo">No mínimo ou abaixo ({counts.baixo})</option>
                 <option value="esgotado">Esgotados ({counts.esgotado})</option>
@@ -97,7 +97,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
               <button className={btn("dark", "sm")}>Filtrar</button>
             </form>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="rtable w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
                     <th className="px-4 py-3 font-semibold">Item</th>
@@ -119,27 +119,28 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                         key={v.id}
                         className={`border-t border-line-2 ${v.id === selected?.id ? "bg-brand-50" : a <= 0 ? "bg-red/5" : a <= (v.min_stock ?? 0) ? "bg-amber/5" : ""} ${inactive ? "text-muted" : ""}`}
                       >
-                        <td className="px-4 py-3">
+                        <td data-main className="px-4 py-3">
                           <Link href={`/admin/produtos/${v.product?.id}`} className="font-medium hover:text-brand-700">{label(v)}</Link>
                           <span className="block text-xs text-muted">
                             {v.sku ?? "sem SKU"}
                             {inactive && " · inativo"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">{v.stock}</td>
-                        <td className="px-4 py-3 text-right">{v.reserved || "—"}</td>
-                        <td className="px-4 py-3">
+                        <td data-label="Físico" className="px-4 py-3 text-right">{v.stock}</td>
+                        <td data-label="Reservado" className="px-4 py-3 text-right">{v.reserved || "—"}</td>
+                        <td data-label="Disponível" className="px-4 py-3">
                           <Chip tone={tone}>{a}</Chip>
                           {w > 0 && <span className="ml-1.5 text-xs font-semibold text-red">🔔 {w} no avise-me</span>}
                         </td>
-                        <td className="px-4 py-3 text-right text-muted">{v.min_stock ?? "—"}</td>
-                        <td className="px-4 py-3 text-right">
+                        <td data-label="Mínimo" className="px-4 py-3 text-right text-muted">{v.min_stock ?? "—"}</td>
+                        <td data-actions className="px-4 py-3 text-right">
                           {canWrite && (
                             <div className="flex justify-end gap-1.5">
-                              <Link href={`/admin/estoque?variante=${v.id}`} className={btn(a <= 0 ? "primary" : "default", "sm")}>
+                              {/* #formulario: no celular o formulário fica abaixo da lista; o link rola até ele */}
+                              <Link href={`/admin/estoque?variante=${v.id}#formulario`} className={btn(a <= 0 ? "primary" : "default", "sm")}>
                                 {a <= 0 ? "Repor" : "Entrada"}
                               </Link>
-                              <Link href={`/admin/estoque?ajustar=${v.id}`} className={btn("ghost", "sm")}>Ajustar</Link>
+                              <Link href={`/admin/estoque?ajustar=${v.id}#formulario`} className={btn("ghost", "sm")}>Ajustar</Link>
                             </div>
                           )}
                         </td>
@@ -157,16 +158,16 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
               {movements.length === 0 ? (
                 <p className="mt-3 text-sm text-muted">Nenhuma movimentação ainda.</p>
               ) : (
-                <table className="mt-3 w-full text-sm">
+                <table className="rtable mt-3 w-full text-sm">
                   <tbody>
                     {movements.map((m) => {
                       const ml = MOVEMENT_LABEL[m.reason] ?? { label: m.reason, tone: "neutral" as const };
                       // reserva/devolução de reserva entram com 0 no físico; a quantidade real vem na nota
                       const qty = m.quantity === 0 ? "—" : `${m.quantity > 0 ? "+" : ""}${m.quantity}`;
                       return (
-                        <tr key={m.id} className="border-b border-line-2 align-top last:border-0">
-                          <td className="whitespace-nowrap py-2 pr-3 text-muted">{fmt(m.created_at)}</td>
-                          <td className="py-2 pr-3">
+                        <tr key={m.id} className="border-b border-line-2 align-top last:border-0 max-md:!px-0">
+                          <td data-label="Quando" className="whitespace-nowrap py-2 pr-3 text-muted">{fmt(m.created_at)}</td>
+                          <td data-main className="py-2 pr-3">
                             {!selected && <span className="block font-medium">{m.variant?.product?.name}{m.variant?.name !== "Padrão" && ` · ${m.variant?.name}`}</span>}
                             <span className="text-xs text-muted">
                               {m.note}
@@ -176,8 +177,8 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                               {m.actor && nameOf.has(m.actor) && <> · por {nameOf.get(m.actor)}</>}
                             </span>
                           </td>
-                          <td className="py-2 pr-3"><Chip tone={ml.tone}>{ml.label}</Chip></td>
-                          <td className={`py-2 text-right font-semibold ${m.quantity > 0 ? "text-green" : m.quantity < 0 ? "text-red" : "text-muted"}`}>{qty}</td>
+                          <td data-label="Tipo" className="py-2 pr-3"><Chip tone={ml.tone}>{ml.label}</Chip></td>
+                          <td data-label="Quantidade" className={`py-2 text-right font-semibold ${m.quantity > 0 ? "text-green" : m.quantity < 0 ? "text-red" : "text-muted"}`}>{qty}</td>
                         </tr>
                       );
                     })}
@@ -188,7 +189,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
           </Card>
         </div>
 
-        <div className="space-y-5 xl:sticky xl:top-6">
+        <div id="formulario" className="scroll-mt-24 space-y-5 xl:sticky xl:top-6">
           {canWrite && !adjusting && (
             <Card className="p-6">
               <form action={stockEntry} key={variante ?? "entrada"}>
@@ -216,9 +217,9 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                     <input name="note" placeholder="Ex.: 1 avariado no lote" className={inputCls} />
                   </Field>
                   {selected && (waiting.get(selected.id) ?? 0) > 0 && (
-                    <p className="mt-4 rounded-xl bg-blue/10 px-3.5 py-2.5 text-[13px] text-[#1a3d99]">
-                      🔔 <b>{waiting.get(selected.id)} cliente(s)</b> esperam esta variação no avise-me. O e-mail automático entra na próxima
-                      entrega (e-mails); por enquanto, a lista fica em Clientes.
+                    <p className="mt-4 rounded-xl bg-blue-50 px-3.5 py-2.5 text-[13px] text-blue-800">
+                      🔔 <b>{waiting.get(selected.id)} cliente(s)</b> esperam esta variação no avise-me. Ao registrar a entrada, quem tem
+                      conta na loja recebe o aviso no sininho na hora.
                     </p>
                   )}
                   <SubmitButton className={`${btn("primary")} mt-5 w-full`}>Registrar entrada</SubmitButton>
