@@ -1,0 +1,342 @@
+# Intell Motors — Documentação do sistema
+
+> Escrita para quem **não é programador**: dono da loja, operadores do painel e quem for cuidar do projeto.
+> Termos técnicos aparecem só quando necessário, sempre explicados.
+>
+> **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
+> e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
+
+Última atualização: **27/10/2026**
+
+---
+
+## Sumário
+
+1. [O que é o sistema](#1-o-que-é-o-sistema)
+2. [As peças e como elas conversam](#2-as-peças-e-como-elas-conversam)
+3. [A loja (o que o cliente vê)](#3-a-loja-o-que-o-cliente-vê)
+4. [O painel (o que a equipe usa)](#4-o-painel-o-que-a-equipe-usa)
+5. [Regras de estoque](#5-regras-de-estoque)
+6. [Pagamentos](#6-pagamentos)
+7. [Entrega, CEP e liberação de venda](#7-entrega-cep-e-liberação-de-venda)
+8. [Equipe, cargos e convites](#8-equipe-cargos-e-convites)
+9. [Rotinas automáticas](#9-rotinas-automáticas)
+10. [Segurança e privacidade](#10-segurança-e-privacidade)
+11. [O que ainda falta](#11-o-que-ainda-falta)
+12. [Histórico de mudanças](#12-histórico-de-mudanças)
+13. [Anexo técnico: configurar e publicar](#13-anexo-técnico-configurar-e-publicar)
+
+---
+
+## 1. O que é o sistema
+
+Um site de vendas (e-commerce) da Intell Motors, de Presidente Venceslau/SP, que vende patinetes,
+triciclos de drift, motos e bikes elétricas, acessórios e peças. Junto com a loja existe um **painel
+administrativo** (chamado no projeto de CMS) onde a equipe cadastra produtos, acompanha pedidos e
+atende clientes.
+
+Três ideias guiam tudo:
+
+- **A loja só entrega onde atende.** Não há transportadora. Se o CEP do cliente está fora da área,
+  ele não consegue pagar sozinho: é encaminhado ao WhatsApp e a loja pode liberar a venda.
+- **O WhatsApp continua sendo o canal principal.** O site não substitui a conversa; ele organiza
+  pedido, estoque e pagamento, e cria atalhos para o WhatsApp em todo lugar.
+- **O estoque é sempre o real.** Cada entrada e saída fica registrada, e o site nunca vende o que
+  não tem.
+
+---
+
+## 2. As peças e como elas conversam
+
+| Peça | O que é, em palavras simples |
+|---|---|
+| **Site (Next.js)** | O programa que monta as páginas da loja e do painel. Fica hospedado na **Vercel**. |
+| **Supabase** | O "cofre" do sistema: guarda os dados (banco de dados), as contas e senhas (login), e as fotos e vídeos (armazenamento). |
+| **Banco de dados** | Uma grande planilha organizada em tabelas: produtos, pedidos, clientes, cupons… |
+| **Migrations** | Arquivos numerados (0001, 0002…) que descrevem, passo a passo, como o banco deve ser montado. Rodar todos em ordem recria o banco igual em qualquer lugar. Ficam em `supabase/migrations`. |
+| **Edge Functions** | Pequenos programas que rodam dentro do Supabase, longe do navegador. Usados para tudo que envolve segredo, como falar com o Mercado Pago. Ficam em `supabase/functions`. |
+| **Mercado Pago** | Quem processa Pix e cartão. A loja nunca vê o número do cartão do cliente. |
+| **Rotinas agendadas (pg_cron)** | Um "despertador" dentro do banco que executa tarefas sozinho de tempos em tempos (ex.: devolver estoque de pedido não pago). |
+
+---
+
+## 3. A loja (o que o cliente vê)
+
+**Home.** Banners (com versão própria para celular), vitrines de produtos em destaque, a vitrine
+"O Binho recomenda" (produtos com o selo **Escolha do Binho**, com uma frase do dono) e, se ligada,
+uma **janela de abertura** no formato de story, com foto ou vídeo e botão.
+
+**Catálogo.** Lista de produtos com busca, filtros por categoria e ofertas.
+
+**Página do produto.** Galeria de fotos, vídeo vertical opcional, variações (ex.: cor), preço,
+preço no Pix, parcelamento, disponibilidade real e botões para comprar ou pedir pelo WhatsApp.
+Se uma variação está esgotada, aparece **Avise-me**: o cliente deixa o e-mail para saber quando voltar.
+
+**Sacola (carrinho).** Guarda os itens mesmo sem login (no aparelho) e junta com a conta quando a
+pessoa entra. Não deixa colocar mais do que existe em estoque.
+
+**Conta.** Cadastro com e-mail e senha (pedindo nome, CPF, nascimento e telefone) ou com o Google.
+Recuperação de senha por e-mail. Em "Minha conta" o cliente vê pedidos e dados.
+
+**Checkout (finalizar compra).** Confere o CEP, calcula entrega, cupom e desconto do Pix, e mostra
+o total **calculado pelo servidor** (o navegador não consegue alterar preço). O cliente escolhe:
+Pix, cartão (com parcelas) ou **Combinar com o vendedor**. Pode escolher retirada na loja.
+
+**Pedido.** Página com status em tempo real e o QR code do Pix, quando for o caso.
+
+**Suporte.** O cliente abre um chamado (dúvida, manutenção, garantia), conversa com a equipe dentro
+do chamado e pode mandar fotos. A loja tem 24 h como prazo de resposta (visível no painel).
+
+**Sininho de notificações.** Avisa o cliente na hora quando o pedido muda de status ou quando a
+equipe responde um chamado.
+
+**WhatsApp em todo lugar.** Botão flutuante em todas as páginas; mensagens já vêm escritas com o
+produto, o carrinho ou o CEP.
+
+---
+
+## 4. O painel (o que a equipe usa)
+
+Endereço: `/admin`. Só aparece para quem está na equipe. Cada pessoa só vê os menus que o cargo
+dela permite.
+
+| Menu | Para que serve |
+|---|---|
+| **Painel** | Números de vendas do período (hoje, 7 dias, 30 dias, 12 meses), gráficos e pendências. |
+| **Pedidos** | Lista e detalhe de cada pedido: avançar status (separação → entrega/retirada → entregue), confirmar pagamento "combinar com o vendedor", cancelar, mandar mensagem pronta no WhatsApp, **verificar o pagamento no Mercado Pago**. Também registra **pedido manual** (venda feita no balcão ou WhatsApp), que já baixa o estoque. |
+| **Liberação de vendas** | Fila de clientes fora da área que pediram entrega. "Liberar" gera um link único com o frete combinado; "Recusar" fecha a solicitação. |
+| **Cupons** | Cupom de % ou valor fixo, com validade, limite de usos, limite por cliente, valor mínimo e alcance (loja toda, categoria, produto/variação ou produtos "Escolha do Binho"). |
+| **Clientes** | Lista com busca e filtros, detalhe de cada cliente (pedidos, chamados, avise-me) e exportação em planilha (CSV). |
+| **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. |
+| **Categorias** | Nome, ícone, descrição e ordem. |
+| **Estoque** | Saldo por variação, histórico de entradas e saídas e ajustes manuais. |
+| **Home e destaques** | Banners, produtos em destaque e a janela de abertura (story). |
+| **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
+| **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
+| **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
+| **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). |
+
+O menu mostra contadores vermelhos para o que precisa de atenção: liberações pendentes, pedidos
+"combinar com o vendedor" aguardando e chamados abertos.
+
+Ações importantes (liberar venda, cancelar pedido, ajustar estoque, mudar a equipe) ficam gravadas
+num **registro de auditoria**: quem fez, o quê e quando.
+
+---
+
+## 5. Regras de estoque
+
+- O estoque é **por variação** (ex.: "Patinete X — preto").
+- Disponível na loja = **estoque físico − reservado**.
+- Quando o cliente fecha o pedido, os itens ficam **reservados** (ninguém mais compra) por um tempo
+  que se ajusta em Configurações: 30 minutos para Pix e cartão; 24 horas para "combinar com o vendedor".
+- **Pagou:** a reserva vira baixa definitiva.
+- **Não pagou no prazo, cancelou ou o cartão foi recusado:** a reserva volta para a loja sozinha.
+- Toda mudança vira uma linha no histórico de movimentações, com motivo (venda, reserva, devolução,
+  ajuste, entrada, venda manual).
+- O banco **recusa** qualquer operação que deixaria o estoque negativo.
+
+---
+
+## 6. Pagamentos
+
+**Pix e cartão (Mercado Pago).** O pedido nasce "aguardando pagamento" e só vira "pago" quando o
+Mercado Pago confirma. A tela que o cliente vê depois de pagar **não** confirma nada sozinha.
+
+O sistema fica sabendo do pagamento por **dois caminhos**, para não depender de um só:
+
+1. **Aviso do Mercado Pago (webhook).** Quando o pagamento cai, o Mercado Pago chama o nosso
+   sistema na hora. Antes de aceitar, o sistema confere a assinatura do aviso, pergunta de novo ao
+   Mercado Pago se é verdade e confere se o valor pago bate com o total.
+2. **Verificação automática (reconciliação)** — *novo em 27/10/2026.* A cada 5 minutos o próprio
+   sistema pergunta ao Mercado Pago como estão os pagamentos em aberto. Se algum já foi pago e o
+   aviso não chegou (instabilidade, por exemplo), o pedido é confirmado mesmo assim. No histórico do
+   pedido aparece: *"Pagamento confirmado pela verificação no Mercado Pago"*.
+
+Além disso, no pedido do painel existe o botão **"Verificar agora no Mercado Pago"**, para quando o
+cliente diz "já paguei" e o pedido ainda está aguardando.
+
+Casos que o sistema **não resolve sozinho** e avisa no histórico do pedido:
+
+- **Pagou depois de expirar:** o Pix caiu quando a reserva já tinha acabado. O estoque pode ter sido
+  vendido para outra pessoa. A equipe decide: refazer o pedido ou devolver o dinheiro.
+- **Valor diferente do total:** o pedido não é confirmado; alguém precisa olhar.
+
+Confirmar um pagamento duas vezes não tem efeito: o estoque nunca é baixado em dobro.
+
+**Combinar com o vendedor.** O pedido fica reservado por 24 h (ajustável) e a equipe confirma pelo
+painel quando receber (maquininha, transferência, financiamento…).
+
+**Pix com desconto e parcelas.** O desconto do Pix e o número de parcelas sem juros têm um padrão
+da loja (Configurações) e podem ter exceção por produto. Com produtos de regras diferentes no mesmo
+carrinho, vale a regra mais restritiva para parcelas, e o desconto Pix é calculado item a item.
+
+**Estorno.** Cancelar um pedido pago pelo Mercado Pago avisa que é preciso fazer o estorno no
+painel do Mercado Pago (o sistema ainda não faz o estorno sozinho).
+
+---
+
+## 7. Entrega, CEP e liberação de venda
+
+- As **áreas atendidas** são cadastradas como CEP exato ou faixa (do CEP X ao CEP Y), cada uma com
+  valor de entrega e, opcionalmente, frete grátis acima de um valor.
+- Produto pode ter **frete grátis** (o pedido inteiro sai sem frete) ou **acréscimo de frete** por unidade.
+- **Retirada na loja** é sempre grátis.
+- **CEP fora da área:** em vez de pagar, o cliente vê "Consultar entrega pelo WhatsApp". O carrinho
+  vira uma **solicitação de liberação** no painel.
+- **Liberar:** a equipe define o frete e o sistema gera um **link único** (vale 48 h, ajustável) que
+  só funciona para aquele cliente e aquele CEP, uma vez. A equipe manda o link pelo WhatsApp.
+
+---
+
+## 8. Equipe, cargos e convites
+
+**Cargos.** O superadmin cria cargos (ex.: Vendedor, Estoque, Técnico) e escolhe, para cada área do
+painel, se o cargo **não vê**, **só vê** ou **vê e edita**. O cargo Superadmin tem acesso total e não
+pode ser editado. A loja precisa ter sempre pelo menos um superadmin ativo.
+
+**Adicionar pessoa** — *atualizado em 27/10/2026.* Em Equipe e cargos, informe e-mail, nome e cargo.
+
+- **Se a pessoa já tem conta** na loja (e-mail ou Google): entra na equipe na hora.
+- **Se ainda não tem:** o painel cria um **convite com link único** e mostra os botões
+  "Mandar no WhatsApp" e "Copiar link". A pessoa abre o link e:
+  - cria a senha ali mesmo (o e-mail já vem preenchido) e cai direto no painel; **ou**
+  - entra com o Google, usando a conta do mesmo e-mail do convite.
+
+Regras do convite:
+
+- Vale **7 dias** e funciona **uma vez só**.
+- Só aceita a pessoa com **o mesmo e-mail** do convite. Se alguém abrir o link logado em outra
+  conta, o site avisa e oferece sair.
+- Em "Convites pendentes" a equipe pode **gerar link novo** (o antigo para de funcionar e ganha
+  mais 7 dias) ou **cancelar** o convite.
+- Só superadmin convida alguém como superadmin.
+- Não depende de e-mail: funciona mesmo antes de a loja ter domínio próprio.
+
+> Cuidado: o link é a "chave" do convite. Mande só para a pessoa certa. Se mandou errado,
+> cancele o convite.
+
+---
+
+## 9. Rotinas automáticas
+
+| Rotina | Frequência | O que faz |
+|---|---|---|
+| Expirar pedidos | a cada 5 min | Pedido não pago no prazo vira "expirado" e a reserva volta ao estoque. Links de liberação vencidos também expiram. |
+| Verificar pagamentos no Mercado Pago | a cada 5 min | Pergunta ao Mercado Pago sobre os pagamentos em aberto dos últimos 3 dias e confirma os que já foram pagos. Só roda quando existe pagamento em aberto. *(novo em 27/10/2026)* |
+| Notificações do cliente | na hora | Pedido mudou de status ou equipe respondeu chamado → aviso no sininho. |
+
+---
+
+## 10. Segurança e privacidade
+
+- **Cada cliente só vê os próprios dados.** Isso é garantido pelo próprio banco (regras chamadas
+  RLS), não só pelas telas.
+- **A equipe só vê o que o cargo permite**, também conferido pelo banco.
+- **Preço e desconto são sempre recalculados no servidor.** Mudar o valor no navegador não adianta.
+- **Segredos** (chave do Mercado Pago, chave mestra do Supabase) ficam só no servidor e nunca vão
+  para o navegador.
+- **Números de pedido e de chamado são sorteados** (6 dígitos), para não revelar quantas vendas a
+  loja faz nem permitir adivinhar o pedido de outra pessoa.
+- **CPF e nascimento** são pedidos porque o Mercado Pago exige do pagador. RG não é coletado (LGPD).
+
+---
+
+## 11. O que ainda falta
+
+Comparado ao PRD (documento de requisitos):
+
+| Item | Situação |
+|---|---|
+| E-mails automáticos (confirmação de pedido, link de liberação, avise-me) | **Aguardando domínio próprio.** Sem domínio, os serviços de e-mail não entregam para clientes. Hoje os links seguem pelo WhatsApp. |
+| Avise-me: envio do aviso quando o estoque volta | Os cadastros são guardados e aparecem no painel (Clientes), mas o aviso ainda não é enviado. Possível próximo passo: avisar pelo sininho quem tem conta. |
+| Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
+| E-mail diário com pendências para a equipe | Depende de e-mail. |
+| Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
+| Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
+
+---
+
+## 12. Histórico de mudanças
+
+### 27/10/2026
+
+- **Verificação automática de pagamentos (reconciliação).** A cada 5 minutos o sistema pergunta ao
+  Mercado Pago sobre pagamentos em aberto e confirma os que já foram pagos, mesmo se o aviso do
+  Mercado Pago não chegou. Botão "Verificar agora no Mercado Pago" no pedido do painel.
+  Arquivos: `supabase/functions/mp-reconcile`, `supabase/functions/_shared/mp.ts`,
+  `supabase/migrations/0025_mp_reconcile.sql`, `src/app/admin/pedidos`.
+  **Configurada e testada em produção** (segredo nas funções + Vault; chamada pelo banco respondeu 200).
+- **Correção no aviso do Mercado Pago (webhook).** Se a consulta ao Mercado Pago falhasse, o
+  reenvio do aviso era ignorado como repetido. Agora o reenvio é aceito.
+- **Convite de equipe por link.** Quem ainda não tem conta recebe um link único (7 dias, uso único)
+  para criar o acesso e entrar direto no painel. Lista de convites pendentes com "gerar link novo"
+  e "cancelar". Arquivos: `supabase/migrations/0026_staff_invites.sql`, `src/lib/invites.ts`,
+  `src/app/convite/[token]`, `src/app/admin/equipe`.
+  **Testado em produção** (convite criado, link aberto, conta criada e acesso ao painel liberado).
+- **Sair da conta** agora pode voltar para uma página específica (usado no convite).
+- **Documentação** criada (este arquivo) e README atualizado.
+
+### Antes de 27/10/2026
+
+Construídos: fundação (banco, login, permissões), loja completa (catálogo, produto, sacola, CEP,
+checkout, Pix/cartão/combinar, pedidos, conta, suporte com conversa e fotos, notificações),
+painel completo (seção 4), regras de Pix/parcelas, frete por área e por produto, cupons com alcance,
+pedido manual, selo e cupom "Escolha do Binho", janela de abertura, vídeo de produto, banner de
+celular, prazo de 24 h no suporte. Migrations 0001 a 0024.
+
+---
+
+## 13. Anexo técnico: configurar e publicar
+
+> Esta parte é para quem mexe na infraestrutura. Os comandos são digitados no terminal, na pasta do projeto.
+
+### Publicar mudanças do banco
+```bash
+npx supabase db push          # aplica as migrations novas no Supabase
+npm run db:types              # atualiza os tipos do TypeScript a partir do banco
+```
+
+### Publicar as Edge Functions
+```bash
+npx supabase functions deploy mp-create-payment
+npx supabase functions deploy mp-webhook --no-verify-jwt
+npx supabase functions deploy mp-reconcile --no-verify-jwt
+```
+
+### Verificação automática de pagamentos (fazer uma vez por ambiente)
+
+1. Gere um segredo aleatório (qualquer texto longo, ex.: rode `openssl rand -hex 32`).
+2. Guarde o segredo nas Edge Functions:
+   ```bash
+   npx supabase secrets set MP_RECONCILE_SECRET=COLE_O_SEGREDO
+   ```
+3. No Supabase → SQL Editor, rode (trocando os valores):
+   ```sql
+   select vault.create_secret('https://SEU_REF.supabase.co', 'project_url');
+   select vault.create_secret('COLE_O_MESMO_SEGREDO', 'mp_reconcile_secret');
+   ```
+4. Para conferir se está rodando:
+   ```sql
+   select * from cron.job_run_details
+   where jobid = (select jobid from cron.job where jobname = 'mp-reconcile')
+   order by start_time desc limit 10;
+   ```
+   E as respostas da função: `select * from net._http_response order by created desc limit 10;`
+
+Sem os passos 2 e 3 a rotina fica parada (sem erro) e o botão "Verificar agora" continua funcionando,
+porque usa o login do operador.
+
+### Segredos das Edge Functions (resumo)
+
+| Nome | Para quê |
+|---|---|
+| `MP_ACCESS_TOKEN` | Chave privada do Mercado Pago |
+| `MP_WEBHOOK_SECRET` | Confere a assinatura dos avisos do Mercado Pago |
+| `MP_TEST_MODE` | `true` em testes (sandbox) |
+| `MP_RECONCILE_SECRET` | Autoriza a rotina de verificação automática |
+
+### Variáveis do site (Vercel / `.env.local`)
+
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`.

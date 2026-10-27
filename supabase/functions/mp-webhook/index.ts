@@ -3,7 +3,9 @@
 // Segurança em camadas: 1) assinatura x-signature (MP_WEBHOOK_SECRET);
 // 2) nunca confia no corpo da notificação: consulta a order na API do Mercado Pago;
 // 3) confere valor pago × total do pedido; 4) idempotente (payment_events + mark_order_paid).
-import { adminClient, mapStatus, mpFetch, providerData, type MpOrder } from "../_shared/mp.ts";
+// A regra de "aplicar a order no banco" fica em _shared/mp.ts (syncMpOrder), a mesma usada
+// pela reconciliação (mp-reconcile), que pergunta ao Mercado Pago quando este aviso não chega.
+import { adminClient, mpFetch, safeEqual, syncMpOrder, type MpOrder } from "../_shared/mp.ts";
 
 const ok = (msg = "ok") => new Response(msg, { status: 200 });
 
@@ -12,13 +14,6 @@ async function hmacHex(secret: string, message: string) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function safeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
 }
 
 /** Manifest do Mercado Pago: id:{data.id minúsculo};request-id:{x-request-id};ts:{ts}; */
@@ -66,61 +61,19 @@ Deno.serve(async (req) => {
   const res = await mpFetch(`/v1/orders/${dataId}`);
   if (!res.ok) {
     console.error("GET order falhou", res.status, await res.text());
+    // apaga o registro do evento: sem isso, o reenvio do Mercado Pago seria ignorado como "duplicado"
+    await db.from("payment_events").delete().eq("provider_event_id", eventId);
     return new Response("retry", { status: 500 }); // o Mercado Pago tenta de novo
   }
   const mp = (await res.json()) as MpOrder;
-  if (!mp.external_reference) return ok("no reference");
 
-  const { data: order } = await db
-    .from("orders")
-    .select("id, number, status, total_cents")
-    .eq("id", mp.external_reference)
-    .maybeSingle();
-  if (!order) return ok("order not found");
-
-  const status = mapStatus(mp.status);
-
-  // atualiza (ou cria) a linha do pagamento
-  const { data: payment } = await db.from("payments").select("id").eq("provider_payment_id", mp.id).maybeSingle();
-  const pm = mp.transactions?.payments?.[0]?.payment_method;
-  if (payment) {
-    await db.from("payments").update({ status, provider_data: providerData(mp) }).eq("id", payment.id);
-    await db.from("payment_events").update({ payment_id: payment.id }).eq("provider_event_id", eventId);
-  } else {
-    await db.from("payments").insert({
-      order_id: order.id,
-      method: pm?.type === "bank_transfer" ? "mercadopago_pix" : "mercadopago_card",
-      status,
-      amount_cents: order.total_cents,
-      installments: pm?.installments ?? 1,
-      provider_payment_id: mp.id,
-      provider_data: providerData(mp),
-    });
+  try {
+    const { outcome } = await syncMpOrder(db, mp, { source: "webhook", eventId });
+    return ok(outcome);
+  } catch (e) {
+    console.error("falha ao aplicar a order", dataId, e);
+    // libera o evento para o Mercado Pago poder reenviar (e a reconciliação também pega)
+    await db.from("payment_events").delete().eq("provider_event_id", eventId);
+    return new Response("retry", { status: 500 });
   }
-
-  if (status === "approved") {
-    const paid = Math.round(Number(mp.total_paid_amount ?? mp.total_amount ?? 0) * 100);
-    if (paid < order.total_cents) {
-      await db.from("audit_log").insert({
-        action: "payment.amount_mismatch",
-        entity: "orders",
-        entity_id: order.id,
-        data: { mp_order: mp.id, paid_cents: paid, total_cents: order.total_cents },
-      });
-      return ok("amount mismatch logged");
-    }
-    if (order.status === "awaiting_payment") {
-      await db.rpc("mark_order_paid", { p_order: order.id });
-    } else if (order.status === "expired" || order.status === "cancelled") {
-      // pagou depois que a reserva caiu: o admin precisa ver (estornar ou repor manualmente)
-      await db.from("audit_log").insert({
-        action: "payment.after_expiry",
-        entity: "orders",
-        entity_id: order.id,
-        data: { mp_order: mp.id, order_number: order.number, order_status: order.status },
-      });
-    }
-  }
-
-  return ok();
 });

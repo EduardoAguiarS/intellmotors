@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { ALLOWED_TRANSITIONS, ORDER_STATUS } from "@/lib/orders";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -56,6 +56,30 @@ export async function confirmManualPayment(orderId: string, fd: FormData) {
   });
   refresh(orderId);
   back(orderId, "ok", "Pagamento confirmado. O estoque foi baixado.");
+}
+
+/**
+ * Pergunta agora ao Mercado Pago como está o pagamento deste pedido (mesma verificação que roda
+ * sozinha a cada 5 min). Útil quando o cliente diz "já paguei" e o pedido ainda está aguardando.
+ * Chama a Edge Function mp-reconcile com a sessão do operador; ela confere a permissão de novo.
+ */
+export async function checkMercadoPago(orderId: string) {
+  await guard(orderId);
+  const supabase = await createClient();
+  const { data, error } = await supabase.functions.invoke("mp-reconcile", { body: { order_id: orderId } });
+  if (error) {
+    console.error("mp-reconcile", error);
+    back(orderId, "erro", "Não foi possível consultar o Mercado Pago agora. Tente de novo em instantes.");
+  }
+
+  const r = data as { checked?: number; paid?: number; after_expiry?: number; amount_mismatch?: number; errors?: number } | null;
+  refresh(orderId);
+  if (!r?.checked) back(orderId, "ok", "Não há pagamento em aberto no Mercado Pago para este pedido (o cliente ainda não gerou o Pix ou não tentou o cartão).");
+  if (r.paid) back(orderId, "ok", "Pagamento encontrado no Mercado Pago. Pedido confirmado e estoque baixado.");
+  if (r.amount_mismatch) back(orderId, "erro", "O Mercado Pago aprovou um valor menor que o total. Confira no histórico do pedido.");
+  if (r.after_expiry) back(orderId, "erro", "O pagamento caiu depois que o pedido expirou. Veja o histórico e decida: estornar ou refazer o pedido.");
+  if (r.errors) back(orderId, "erro", "O Mercado Pago não respondeu. Tente de novo em instantes.");
+  back(orderId, "ok", "Conferido: o Mercado Pago ainda não recebeu este pagamento.");
 }
 
 export async function advanceStatus(orderId: string, to: string) {

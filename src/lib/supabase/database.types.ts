@@ -467,6 +467,39 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           id: string
@@ -518,39 +551,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      notifications: {
-        Row: {
-          body: string | null
-          created_at: string
-          id: string
-          kind: string
-          link: string | null
-          read_at: string | null
-          title: string
-          user_id: string
-        }
-        Insert: {
-          body?: string | null
-          created_at?: string
-          id?: string
-          kind: string
-          link?: string | null
-          read_at?: string | null
-          title: string
-          user_id: string
-        }
-        Update: {
-          body?: string | null
-          created_at?: string
-          id?: string
-          kind?: string
-          link?: string | null
-          read_at?: string | null
-          title?: string
-          user_id?: string
-        }
-        Relationships: []
       }
       orders: {
         Row: {
@@ -835,7 +835,6 @@ export type Database = {
           active: boolean | null
           binho_note: string | null
           binho_pick: boolean
-          video_path: string | null
           brand: string | null
           category_id: string | null
           created_at: string | null
@@ -850,12 +849,12 @@ export type Database = {
           slug: string
           specs: Json | null
           updated_at: string | null
+          video_path: string | null
         }
         Insert: {
           active?: boolean | null
           binho_note?: string | null
           binho_pick?: boolean
-          video_path?: string | null
           brand?: string | null
           category_id?: string | null
           created_at?: string | null
@@ -870,12 +869,12 @@ export type Database = {
           slug: string
           specs?: Json | null
           updated_at?: string | null
+          video_path?: string | null
         }
         Update: {
           active?: boolean | null
           binho_note?: string | null
           binho_pick?: boolean
-          video_path?: string | null
           brand?: string | null
           category_id?: string | null
           created_at?: string | null
@@ -890,6 +889,7 @@ export type Database = {
           slug?: string
           specs?: Json | null
           updated_at?: string | null
+          video_path?: string | null
         }
         Relationships: [
           {
@@ -1112,6 +1112,56 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          display_name: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          revoked_at: string | null
+          role_id: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          display_name: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role_id: string
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          display_name?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_invites_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_users: {
         Row: {
           active: boolean | null
@@ -1268,25 +1318,33 @@ export type Database = {
           id?: string
           ticket_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_tickets: {
         Row: {
           admin_note: string | null
-          customer_unread: boolean
-          last_message_at: string | null
-          staff_unread: boolean
-          awaiting_since: string | null
           assigned_to: string | null
-          resolved_at: string | null
           attachments: string[] | null
+          awaiting_since: string | null
           created_at: string | null
+          customer_unread: boolean
           description: string
           email: string | null
           id: string
+          last_message_at: string | null
           name: string | null
           number: number
           order_id: string | null
+          resolved_at: string | null
+          staff_unread: boolean
           status: Database["public"]["Enums"]["ticket_status"]
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at: string | null
@@ -1295,20 +1353,20 @@ export type Database = {
         }
         Insert: {
           admin_note?: string | null
-          customer_unread?: boolean
-          last_message_at?: string | null
-          staff_unread?: boolean
-          awaiting_since?: string | null
           assigned_to?: string | null
-          resolved_at?: string | null
           attachments?: string[] | null
+          awaiting_since?: string | null
           created_at?: string | null
+          customer_unread?: boolean
           description: string
           email?: string | null
           id?: string
+          last_message_at?: string | null
           name?: string | null
           number?: number
           order_id?: string | null
+          resolved_at?: string | null
+          staff_unread?: boolean
           status?: Database["public"]["Enums"]["ticket_status"]
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
@@ -1317,20 +1375,20 @@ export type Database = {
         }
         Update: {
           admin_note?: string | null
-          customer_unread?: boolean
-          last_message_at?: string | null
-          staff_unread?: boolean
-          awaiting_since?: string | null
           assigned_to?: string | null
-          resolved_at?: string | null
           attachments?: string[] | null
+          awaiting_since?: string | null
           created_at?: string | null
+          customer_unread?: boolean
           description?: string
           email?: string | null
           id?: string
+          last_message_at?: string | null
           name?: string | null
           number?: number
           order_id?: string | null
+          resolved_at?: string | null
+          staff_unread?: boolean
           status?: Database["public"]["Enums"]["ticket_status"]
           type?: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
@@ -1506,6 +1564,7 @@ export type Database = {
         }
       }
       gen_order_number: { Args: never; Returns: number }
+      gen_ticket_number: { Args: never; Returns: number }
       has_permission: {
         Args: { p_action: string; p_module: string }
         Returns: boolean
@@ -1529,6 +1588,7 @@ export type Database = {
         }
         Returns: string
       }
+      run_mp_reconcile: { Args: never; Returns: number }
     }
     Enums: {
       coupon_kind: "percent" | "fixed"

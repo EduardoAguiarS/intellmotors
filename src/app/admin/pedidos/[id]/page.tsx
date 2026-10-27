@@ -9,7 +9,7 @@ import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod 
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { advanceStatus, cancelOrder, confirmManualPayment } from "../actions";
+import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment } from "../actions";
 
 type Order = {
   id: string;
@@ -134,6 +134,12 @@ export default async function PedidoAdminPage({
               {awaiting && o.payment_method !== "seller_direct" && (
                 <Section first title="Aguardando o Mercado Pago" desc="Pix e cartão são confirmados automaticamente quando o pagamento cai. Não precisa fazer nada.">
                   {o.reserved_until && <p className="mt-2 text-sm text-muted">Reserva até {fmt(o.reserved_until)}; depois disso o estoque volta sozinho.</p>}
+                  <form action={checkMercadoPago.bind(null, o.id)} className="mt-4">
+                    <SubmitButton pendingText="Consultando…" className={btn("default", "sm")}>
+                      🔄 Verificar agora no Mercado Pago
+                    </SubmitButton>
+                    <p className="mt-1.5 text-xs text-muted">Use se o cliente disser que já pagou. O sistema também confere sozinho a cada 5 minutos.</p>
+                  </form>
                 </Section>
               )}
               {step && (
@@ -219,7 +225,7 @@ export default async function PedidoAdminPage({
                     </li>
                   );
                 })}
-                {o.paid_at && o.channel !== "manual" && !(history ?? []).some((h) => h.action === "order.manual_payment") && (
+                {o.paid_at && o.channel !== "manual" && !(history ?? []).some((h) => h.action === "order.manual_payment" || h.action === "payment.reconciled") && (
                   <li><span className="text-muted">{fmt(o.paid_at)}</span> · Pagamento aprovado pelo Mercado Pago</li>
                 )}
               </ol>

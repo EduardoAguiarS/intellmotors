@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff, type Staff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { allAuthUsers } from "@/lib/customers";
+import { newExpiry, newToken } from "@/lib/invites";
 import { MODULES } from "@/lib/permissions";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -47,7 +48,11 @@ async function roleById(id: string) {
 
 /* ---------- pessoas ---------- */
 
-/** Adiciona alguém que já tem conta na loja (cadastro por e-mail ou Google). */
+/**
+ * Adiciona alguém à equipe.
+ * - Já tem conta na loja (e-mail ou Google): entra na hora.
+ * - Ainda não tem: gera um convite com link único (7 dias) para mandar pelo WhatsApp.
+ */
 export async function addMember(fd: FormData) {
   const me = await guard();
   const email = text(fd, "email").toLowerCase();
@@ -61,7 +66,12 @@ export async function addMember(fd: FormData) {
   if (role.is_superadmin && !me.role.is_superadmin) go("erro", "Só um superadmin pode dar acesso total.");
 
   const user = (await allAuthUsers()).find((u) => u.email?.toLowerCase() === email);
-  if (!user) go("erro", "sem-conta", `convite=${encodeURIComponent(email)}`);
+  if (!user) {
+    const inviteId = await createInvite(me, email, name, role.id);
+    await audit(me.user_id, "staff.invite", inviteId, { email, role: role.name, name });
+    revalidatePath(PATH);
+    go("ok", `${email} ainda não tem conta. Criamos um convite: mande o link abaixo pelo WhatsApp.`, `convite=${inviteId}`);
+  }
 
   const sb = createServiceClient();
   const { error } = await sb
@@ -115,6 +125,60 @@ export async function removeMember(userId: string) {
   await audit(me.user_id, "staff.remove", userId, { name: cur.display_name });
   revalidatePath(PATH);
   go("ok", `${cur.display_name ?? "Pessoa"} saiu da equipe. A conta de cliente continua existindo.`);
+}
+
+/* ---------- convites ---------- */
+
+async function createInvite(me: Staff, email: string, name: string, roleId: string) {
+  const sb = createServiceClient();
+  // um convite em aberto por e-mail: o novo substitui o anterior
+  await sb.from("staff_invites").update({ revoked_at: new Date().toISOString() }).eq("email", email).is("accepted_at", null).is("revoked_at", null);
+  const { data, error } = await sb
+    .from("staff_invites")
+    .insert({ email, display_name: name, role_id: roleId, invited_by: me.user_id, token: newToken(), expires_at: newExpiry() })
+    .select("id")
+    .single();
+  if (error || !data) go("erro", `Não foi possível criar o convite: ${error?.message ?? "erro desconhecido"}`);
+  return data.id;
+}
+
+async function openInvite(inviteId: string) {
+  const { data } = await createServiceClient()
+    .from("staff_invites")
+    .select("id, email, display_name, accepted_at, revoked_at, role:roles(name, is_superadmin)")
+    .eq("id", inviteId)
+    .maybeSingle();
+  if (!data || data.accepted_at || data.revoked_at) go("erro", "Este convite já foi usado ou cancelado.");
+  return data as unknown as { id: string; email: string; display_name: string; role: { name: string; is_superadmin: boolean } | null };
+}
+
+/** Link novo (o anterior para de funcionar) e mais 7 dias de prazo. */
+export async function renewInvite(inviteId: string) {
+  const me = await guard();
+  const inv = await openInvite(inviteId);
+  if (inv.role?.is_superadmin && !me.role.is_superadmin) go("erro", "Só um superadmin pode mexer em convite de superadmin.");
+  const { error } = await createServiceClient()
+    .from("staff_invites")
+    .update({ token: newToken(), expires_at: newExpiry() })
+    .eq("id", inviteId);
+  if (error) go("erro", error.message);
+  await audit(me.user_id, "staff.invite_renew", inviteId, { email: inv.email });
+  revalidatePath(PATH);
+  go("ok", `Link novo gerado para ${inv.display_name}. O link anterior não funciona mais.`, `convite=${inviteId}`);
+}
+
+export async function revokeInvite(inviteId: string) {
+  const me = await guard();
+  const inv = await openInvite(inviteId);
+  if (inv.role?.is_superadmin && !me.role.is_superadmin) go("erro", "Só um superadmin pode mexer em convite de superadmin.");
+  const { error } = await createServiceClient()
+    .from("staff_invites")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", inviteId);
+  if (error) go("erro", error.message);
+  await audit(me.user_id, "staff.invite_revoke", inviteId, { email: inv.email });
+  revalidatePath(PATH);
+  go("ok", `Convite de ${inv.display_name} cancelado. O link não funciona mais.`);
 }
 
 /* ---------- cargos ---------- */

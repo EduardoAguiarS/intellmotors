@@ -2,12 +2,14 @@ import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { allAuthUsers } from "@/lib/customers";
+import { inviteLink, inviteMessage, inviteState, listOpenInvites } from "@/lib/invites";
+import { currentOrigin } from "@/lib/origin";
 import { LEVELS, MODULES, levelOf } from "@/lib/permissions";
-import { siteUrl, waShare } from "@/lib/store";
+import { waShare } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CopyButton } from "@/components/admin/copy-button";
-import { addMember, deleteRole, removeMember, saveRole, updateMember } from "./actions";
+import { addMember, deleteRole, removeMember, renewInvite, revokeInvite, saveRole, updateMember } from "./actions";
 
 export const metadata = { title: "Equipe e cargos" };
 
@@ -30,10 +32,12 @@ export default async function EquipePage({
   const { cargo, convite, ok, erro } = await searchParams;
 
   const sb = createServiceClient();
-  const [{ data: memberRows }, { data: roleRows }, users] = await Promise.all([
+  const [{ data: memberRows }, { data: roleRows }, users, invites, origin] = await Promise.all([
     sb.from("staff_users").select("user_id, display_name, active, created_at, role:roles(id, name, is_superadmin)").order("created_at"),
     sb.from("roles").select("id, name, is_superadmin, role_permissions(module, action)").order("created_at"),
     allAuthUsers(),
+    listOpenInvites(),
+    currentOrigin(),
   ]);
   const members = (memberRows ?? []) as unknown as Member[];
   const roles = ((roleRows ?? []) as unknown as Role[]).sort((a, b) => Number(b.is_superadmin) - Number(a.is_superadmin));
@@ -42,37 +46,90 @@ export default async function EquipePage({
   const editing = cargo === "novo" ? "novo" : roles.find((r) => r.id === cargo) ?? null;
   const assignable = roles.filter((r) => !r.is_superadmin || me.role.is_superadmin);
 
-  const signupLink = `${siteUrl()}/entrar`;
-  const inviteText = `Oi! Vou te dar acesso ao painel da Intell Motors. Crie sua conta neste link (pode entrar com o Google, usando o e-mail ${convite ?? ""}): ${signupLink} — depois me avisa que eu libero o acesso.`;
+  const until = (iso: string) =>
+    new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 
   return (
     <>
       <PageHeader title="Equipe e cargos" desc="Quem acessa o painel e o que cada cargo pode ver e editar." />
-      <Flash ok={ok} erro={erro === "sem-conta" ? undefined : erro} />
-
-      {/* e-mail sem conta: convite pronto */}
-      {erro === "sem-conta" && convite && (
-        <Card className="mb-5 border-[1.5px] border-amber/40 p-5">
-          <b className="block">{convite} ainda não tem conta na loja.</b>
-          <p className="mt-1 text-sm text-muted">
-            Mande o convite abaixo. Depois que a pessoa criar a conta (por e-mail ou Google), adicione de novo aqui com o mesmo e-mail.
-          </p>
-          <p className="mt-3 rounded-xl bg-bg px-3.5 py-2.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{inviteText}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a
-              href={waShare(inviteText)}
-              target="_blank"
-              rel="noopener"
-              className="rounded-full bg-[#25D366] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1DA851]"
-            >
-              Mandar no WhatsApp
-            </a>
-            <CopyButton text={inviteText} label="Copiar mensagem" className={btn("default", "sm")} />
-          </div>
-        </Card>
-      )}
+      <Flash ok={ok} erro={erro} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-5">
+        {/* CONVITES PENDENTES */}
+        {invites.length > 0 && (
+          <Card>
+            <h2 className="font-display px-5 pt-5 text-[15px] font-semibold">Convites pendentes ({invites.length})</h2>
+            <p className="px-5 text-xs text-muted">A pessoa abre o link, cria a senha (ou entra com o Google) e já cai no painel. Cada link vale 7 dias e uma vez só.</p>
+            <ul className="mt-2">
+              {invites.map((i) => {
+                const state = inviteState(i);
+                const expired = state === "expired";
+                const link = inviteLink(origin, i.token);
+                const msg = inviteMessage(i, link);
+                const locked = !canWrite || (!!i.role?.is_superadmin && !me.role.is_superadmin);
+                const justCreated = convite === i.id;
+                return (
+                  <li key={i.id} className={`border-t border-line-2 px-5 py-4 ${justCreated ? "bg-brand-50" : ""}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <b>{i.display_name}</b>
+                        <span className="text-xs text-muted"> · {i.role?.name ?? "cargo removido"}</span>
+                        <span className="block truncate text-xs text-muted">{i.email}</span>
+                      </div>
+                      <Chip tone={expired ? "bad" : "warn"}>{expired ? "link vencido" : `vale até ${until(i.expires_at)}`}</Chip>
+                    </div>
+
+                    {!locked && !expired && (
+                      <>
+                        {justCreated && (
+                          <p className="mt-3 rounded-xl bg-white px-3.5 py-2.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{msg}</p>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <a
+                            href={waShare(msg)}
+                            target="_blank"
+                            rel="noopener"
+                            className="rounded-full bg-[#25D366] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1DA851]"
+                          >
+                            Mandar no WhatsApp
+                          </a>
+                          <CopyButton text={link} label="Copiar link" className={btn("default", "sm")} />
+                        </div>
+                      </>
+                    )}
+
+                    {!locked && (
+                      <div className="mt-2 flex flex-wrap gap-4">
+                        <form action={renewInvite.bind(null, i.id)}>
+                          <SubmitButton pendingText="…" className="text-[12.5px] font-medium text-brand-700 hover:underline">
+                            {expired ? "Gerar link novo (+7 dias)" : "Gerar link novo"}
+                          </SubmitButton>
+                        </form>
+                        <form action={revokeInvite.bind(null, i.id)}>
+                          <SubmitButton
+                            pendingText="…"
+                            className="text-[12.5px] font-medium text-red hover:underline"
+                            confirm={{
+                              title: `Cancelar o convite de ${i.display_name}?`,
+                              message: "O link para de funcionar na hora.",
+                              tone: "danger",
+                              confirmText: "Cancelar convite",
+                              cancelText: "Voltar",
+                            }}
+                          >
+                            Cancelar convite
+                          </SubmitButton>
+                        </form>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
+
         {/* EQUIPE */}
         <Card>
           <h2 className="font-display px-5 pt-5 text-[15px] font-semibold">Pessoas com acesso ({members.filter((m) => m.active).length})</h2>
@@ -129,14 +186,15 @@ export default async function EquipePage({
             })}
           </ul>
         </Card>
+        </div>
 
         {/* ADICIONAR */}
         {canWrite && (
           <Card className="p-6 xl:sticky xl:top-6">
             <form action={addMember}>
-              <Section first title="Adicionar pessoa" desc="A pessoa precisa ter conta na loja (cadastro por e-mail ou Google). Se ainda não tiver, o painel prepara a mensagem de convite.">
-                <Field label="E-mail da conta" required>
-                  <input name="email" type="email" required defaultValue={convite ?? ""} placeholder="nome@email.com" className={inputCls} />
+              <Section first title="Adicionar pessoa" desc="Se a pessoa já tem conta na loja, entra na hora. Se não tem, o painel gera um link de convite para mandar pelo WhatsApp.">
+                <Field label="E-mail" required>
+                  <input name="email" type="email" required placeholder="nome@email.com" className={inputCls} />
                 </Field>
                 <Field label="Nome no painel" required>
                   <input name="display_name" required placeholder="Ex.: Maria (vendas)" className={inputCls} />

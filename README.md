@@ -1,22 +1,32 @@
 # Intell Motors — e-commerce + CMS
 
-Next.js 15 (App Router) + Supabase (Postgres, Auth, Storage, Edge Functions). Documentos de referência: PRD, modelo de dados e protótipo v3.
+Loja online e painel administrativo da Intell Motors (mobilidade elétrica, Presidente Venceslau/SP).
+Next.js 15 (App Router) + Supabase (Postgres, Auth, Storage, Edge Functions) + Mercado Pago.
 
-## Fase 1 · Fundação — como rodar hoje
+📘 **Documentação completa, em linguagem simples:** [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md)
+(o que existe, regras de negócio, rotinas automáticas, pendências e histórico de mudanças).
 
-Pré-requisitos: Node 20+, Docker Desktop (para o Supabase local), [Supabase CLI](https://supabase.com/docs/guides/cli).
+## Situação (27/10/2026)
+
+As fases 1 a 3 do PRD estão construídas: loja completa, checkout com CEP e Mercado Pago, painel com
+pedidos, liberação de vendas, cupons, clientes, produtos, estoque, home, áreas, suporte, equipe e
+configurações. Mais recentes: verificação automática de pagamentos no Mercado Pago e convite de
+equipe por link. Pendente principal: e-mails transacionais (aguardando domínio). Detalhes na seção
+"O que ainda falta" da documentação.
+
+## Rodar localmente
+
+Pré-requisitos: Node 20+, Docker Desktop (Supabase local), [Supabase CLI](https://supabase.com/docs/guides/cli).
 
 ```bash
 npm install
-supabase init            # cria supabase/config.toml (as migrations já estão em supabase/migrations)
-supabase start           # sobe Postgres, Auth, Storage locais; mostra URL e chaves
-cp .env.example .env.local   # cole NEXT_PUBLIC_SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY de `supabase status`
-supabase db reset        # aplica 0001..0006 e o seed.sql
-npm run db:types         # gera src/lib/supabase/database.types.ts
-npm run dev              # http://localhost:3000
+npx supabase start             # sobe Postgres, Auth, Storage locais; mostra URL e chaves
+cp .env.example .env.local     # cole as chaves de `npx supabase status`
+npx supabase db reset          # aplica todas as migrations e o seed.sql
+npm run dev                    # http://localhost:3000
 ```
 
-Primeiro superadmin (uma vez, depois de criar sua conta em /entrar):
+Primeiro superadmin (uma vez, depois de criar sua conta em `/entrar`):
 
 ```sql
 insert into staff_users (user_id, role_id, display_name)
@@ -24,27 +34,51 @@ insert into staff_users (user_id, role_id, display_name)
   where u.email = 'SEU_EMAIL' and r.name = 'Superadmin';
 ```
 
-Daí `/admin` abre com o cargo. Qualquer usuário sem linha em `staff_users` é redirecionado para `/`.
-
-### Login com Google (local)
-`supabase/config.toml` → `[auth.external.google] enabled = true` com `client_id` e `secret` do projeto Google Cloud.
-Redirect autorizado no Google: `http://127.0.0.1:54321/auth/v1/callback` (local) e `https://<ref>.supabase.co/auth/v1/callback` (produção).
-
-### Gate da fase 1
-Admin cadastra um produto com foto pelo CMS → aparece na loja. Ainda não existe a tela de produtos: é o próximo passo.
+Depois disso, o resto da equipe entra pelo painel (Equipe e cargos → Adicionar pessoa). Quem ainda
+não tem conta recebe um link de convite.
 
 ## Estrutura
 
 ```
-supabase/migrations   0001 base · 0002 catálogo · 0003 comércio · 0004 engajamento · 0005 lógica · 0006 RLS + storage
-supabase/seed.sql     cargos, permissões, categorias, áreas atendidas
-src/lib/supabase      client (browser) · server (sessão + service role) · middleware (renova sessão, protege /admin e /conta)
-src/lib/auth.ts       getUser · getStaff · can(staff, módulo, ação)
-src/app/entrar        login/cadastro e-mail + Google (Server Actions)
-src/app/auth          callback OAuth · sair
-src/app/admin         layout com menu filtrado por permissão · painel
+supabase/migrations        0001–0026 (cada arquivo começa com um comentário explicando o que faz)
+supabase/functions         mp-create-payment · mp-webhook · mp-reconcile · _shared/mp.ts
+supabase/seed.sql          cargos, permissões, categorias, áreas atendidas
+src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, pedido, conta, suporte
+src/app/admin              painel (menu filtrado por permissão)
+src/app/entrar, auth       login, cadastro, recuperação de senha, callback OAuth, sair
+src/app/convite/[token]    aceitar convite de equipe
+src/lib                    regras compartilhadas (auth, carrinho, pagamento, pedidos, convites…)
+src/components             componentes da loja (store/) e do painel (admin/)
+docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
 ```
 
-## Deploy
-Vercel: conectar o repositório; variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`.
-Supabase Cloud: `supabase link --project-ref <ref>` e `supabase db push`. Site URL e Redirect URLs em Authentication → URL Configuration com o domínio final.
+## Publicar
+
+**Site (Vercel):** variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`.
+
+**Banco:**
+```bash
+npx supabase db push
+npm run db:types
+```
+
+**Edge Functions:**
+```bash
+npx supabase functions deploy mp-create-payment
+npx supabase functions deploy mp-webhook --no-verify-jwt
+npx supabase functions deploy mp-reconcile --no-verify-jwt
+npx supabase secrets set MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... MP_RECONCILE_SECRET=...
+```
+
+**Verificação automática de pagamentos:** além do segredo acima, cadastrar `project_url` e
+`mp_reconcile_secret` no Vault do Supabase. Passo a passo na seção 13 da documentação.
+
+**Login com Google:** em Authentication → Providers. Redirect autorizado no Google:
+`https://<ref>.supabase.co/auth/v1/callback`. Site URL e Redirect URLs em Authentication → URL
+Configuration com o domínio final.
+
+## Convenção
+
+A cada implementação, atualizar `docs/DOCUMENTACAO.md` (seção afetada + Histórico) e este README
+quando mudar setup, estrutura ou situação.
