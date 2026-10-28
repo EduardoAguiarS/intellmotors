@@ -119,8 +119,25 @@ export function metersOf(specs: Record<string, string | number>, scale: SpecScal
   });
 }
 
-export function toCards(rows: unknown, settings: StoreSettings): ProductCardData[] {
-  return ((rows ?? []) as CardRow[]).map((r) => toCard(r, settings)).filter((c): c is ProductCardData => !!c);
+/**
+ * `stock`: saldo da loja que o site está mostrando (`getSiteStockMap()` em lib/site-store). Sem ele (ou na loja
+ * principal), vale o número da variação, que é o da principal.
+ */
+export function toCards(
+  rows: unknown,
+  settings: StoreSettings,
+  stock: Map<string, { stock: number; reserved: number }> | null = null
+): ProductCardData[] {
+  return ((rows ?? []) as CardRow[])
+    .map((r) => {
+      if (!stock) return r;
+      return {
+        ...r,
+        variants: r.variants.map((v) => ({ ...v, stock: stock.get(v.id)?.stock ?? 0, reserved: stock.get(v.id)?.reserved ?? 0 })),
+      };
+    })
+    .map((r) => toCard(r, settings))
+    .filter((c): c is ProductCardData => !!c);
 }
 
 export const getCategories = cache(async () => {

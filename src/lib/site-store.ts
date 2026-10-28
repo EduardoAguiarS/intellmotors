@@ -117,6 +117,29 @@ export const getSiteStore = cache(async (): Promise<Store | null> => {
   return stores.find((s) => s.is_default) ?? stores[0];
 });
 
+export type StockMap = Map<string, { stock: number; reserved: number }>;
+
+/**
+ * Saldo de cada variação NA LOJA que o site está mostrando. `null` quando é a loja principal: o número da
+ * variação (product_variants.stock/reserved) já é o dela desde a 0038, então não precisa buscar nada.
+ * Variação que a loja nunca teve não aparece no mapa = saldo zero. Uma vez por requisição.
+ */
+export const getSiteStockMap = cache(async (): Promise<StockMap | null> => {
+  const store = await getSiteStore();
+  if (!store || store.is_default) return null;
+  const { data } = await createServiceClient().from("store_stock").select("variant_id, stock, reserved").eq("store_id", store.id);
+  return new Map((data ?? []).map((r) => [r.variant_id, { stock: r.stock, reserved: r.reserved }]));
+});
+
+/** Troca o saldo das variações pelo da loja do site (sem mapa = deixa como está, é a principal). */
+export function withStoreStock<V extends { id: string; stock: number; reserved: number }>(variants: V[], map: StockMap | null): V[] {
+  if (!map) return variants;
+  return variants.map((v) => {
+    const s = map.get(v.id);
+    return { ...v, stock: s?.stock ?? 0, reserved: s?.reserved ?? 0 };
+  });
+}
+
 /** Contato da loja que o site está mostrando (WhatsApp, endereço, horário). */
 export async function getSiteContact(): Promise<StoreContact> {
   return storeContact(await getSiteStore());

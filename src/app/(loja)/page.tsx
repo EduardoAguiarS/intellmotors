@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, metersOf, specScaleOf, toCards, type ProductCardData } from "@/lib/catalog";
 import { getOwner, getSettings } from "@/lib/settings";
 import { brl } from "@/lib/format";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
 import { OwnerSeal } from "@/components/store/owner-seal";
 import { ProductShelf } from "@/components/store/product-card";
 import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
@@ -12,6 +12,7 @@ import { BannerStrip } from "@/components/store/banner-strip";
 import { HomeStory } from "@/components/store/home-story";
 import { SPECS, bannerImageUrl, formatSpec, publicImageUrl } from "@/lib/products";
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
+import { getSiteContact, getSiteStockMap } from "@/lib/site-store";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
 const USE: Record<string, { title: string; text: string }> = {
@@ -27,7 +28,7 @@ const installment = (p: ProductCardData) => (p.offer ? `${p.offer.n}x de ${brl(p
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }, owner, { data: popup }] = await Promise.all([
+  const [{ data: featuredRows }, { data: allRows }, categories, settings, { data: banners }, owner, { data: popup }, stock, contact] = await Promise.all([
     supabase
       .from("featured_products")
       .select(`sort_order, product:products!inner(${CARD_SELECT})`)
@@ -44,10 +45,13 @@ export default async function Home() {
       .select("active, media_path, media_type, cta_text, cta_link, allow_reply, instagram_url, updated_at")
       .eq("id", 1)
       .maybeSingle(),
+    // multiloja: saldo e contato da loja que o site está mostrando
+    getSiteStockMap(),
+    getSiteContact(),
   ]);
 
-  const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings);
-  const all = toCards(allRows, settings);
+  const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings, stock);
+  const all = toCards(allRows, settings, stock);
   const scale = specScaleOf(all);
   const latest = all.slice(0, 10);
   const picks = all.filter((p) => p.binhoPick).slice(0, 10);
@@ -125,7 +129,7 @@ export default async function Home() {
         <section className="bg-[#14161A] px-5 py-24 text-white">
           <div className="mx-auto max-w-[1200px]">
             <h1 className="font-display max-w-2xl text-[clamp(36px,6vw,64px)] font-semibold leading-[1.03]">
-              Mobilidade elétrica para Presidente Venceslau e região.
+              Mobilidade elétrica para {contact.city} e região.
             </h1>
           </div>
         </section>
@@ -218,7 +222,7 @@ export default async function Home() {
               Venha à loja, suba e dê uma volta. Agende o horário pelo WhatsApp, sem compromisso.
             </p>
             <a
-              href={waLink("Olá! Quero agendar um test drive.")}
+              href={waLink(`Olá! Quero agendar um test drive na loja de ${contact.city}.`, contact.whatsapp)}
               target="_blank"
               rel="noopener"
               className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#14161A] px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-black"
@@ -228,8 +232,8 @@ export default async function Home() {
           </div>
           <div className="hidden text-right md:block">
             <KeyIcon className="ml-auto text-[120px] text-[#14161A]/85" />
-            <p className="mt-2 text-[14px] font-medium text-[#14161A]/70">{STORE.address.split(" — ")[0]}</p>
-            <p className="text-[13px] text-[#14161A]/60">{STORE.hours}</p>
+            <p className="mt-2 text-[14px] font-medium text-[#14161A]/70">{contact.address.split(" — ")[0]}</p>
+            <p className="text-[13px] text-[#14161A]/60">{contact.hours}</p>
           </div>
         </section>
 
@@ -237,7 +241,7 @@ export default async function Home() {
         <section className="mt-16 grid rounded-[28px] bg-white sm:grid-cols-2 lg:grid-cols-4">
           {(
             [
-              [<TruckIcon key="i" />, "Entrega com equipe própria", "Na sua porta em Presidente Venceslau e região. Fora da área, combinamos pelo WhatsApp."],
+              [<TruckIcon key="i" />, "Entrega com equipe própria", `Na sua porta em ${contact.city} e região. Fora da área, combinamos pelo WhatsApp.`],
               [
                 <CardIcon key="i" />,
                 parcelas >= 2 ? `Até ${parcelas}x sem juros` : "Pague como preferir",

@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { ProductGrid } from "@/components/store/product-card";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
 import { CollapsibleFilters } from "@/components/store/collapsible-filters";
+import { getSiteStockMap } from "@/lib/site-store";
 
 const PAGE_SIZE = 24;
 
@@ -52,7 +53,8 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
   const ordem = sp.ordem ?? "relevancia";
   const pagina = Math.max(1, Number(sp.pagina) || 1);
 
-  const [categories, settings] = await Promise.all([getCategories(), getSettings()]);
+  // stock: saldo da loja que o site está mostrando (multiloja; na principal é o número da variação)
+  const [categories, settings, stock] = await Promise.all([getCategories(), getSettings(), getSiteStockMap()]);
   const cat = categories.find((c) => c.slug === sp.categoria);
 
   const supabase = await createClient();
@@ -63,7 +65,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
     query = query.or(`name.ilike.%${safe}%,brand.ilike.%${safe}%`);
   }
   const { data } = await query;
-  const all = toCards(data, settings);
+  const all = toCards(data, settings, stock);
 
   // marcas disponíveis no recorte atual (antes de filtrar por marca)
   const brands = [...new Set(all.map((p) => p.brand).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, "pt-BR"));
