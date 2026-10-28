@@ -4,7 +4,20 @@
 > estoque, contato e endereço próprios, num site e num painel só.
 > Escrita para revisão antes do código. Linguagem simples; a parte técnica fica no fim (seção 9).
 
-Situação: **aprovado para a fase 1** · Criado em 27/10/2026
+Situação: **fase 1 em construção** · Criado em 27/10/2026
+
+### Andamento da fase 1
+
+| Etapa | O que é | Situação |
+|---|---|---|
+| 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | Escrita (`0030_stores.sql`) — aplicar e conferir |
+| 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja | A fazer |
+| 3. Painel | Tela Lojas, seletor de loja, acesso da equipe por loja (regras no banco), push por loja | A fazer |
+| 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
+
+Notas para as próximas etapas:
+- Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
+  a regra passa a ser por loja (mesmo e-mail pode pedir em Venceslau e em Assis).
 
 ---
 

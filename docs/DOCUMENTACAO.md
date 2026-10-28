@@ -441,6 +441,10 @@ Comparado ao PRD (documento de requisitos):
   (três colunas não cabiam); status "informativo" do pedido do cliente com azul legível.
 - **Multiloja: desenho para revisão** em `docs/MULTILOJA.md` (decisões: mesmo preço, uma conta Mercado Pago,
   mesmo catálogo com estoque por loja, compra de outra cidade se a loja entregar no CEP).
+- **Multiloja · etapa 1 (base no banco):** cadastro de lojas com a Loja 1 (Presidente Venceslau), pedidos,
+  movimentações, áreas, chamados, liberações, avise-me e carrinhos ligados à loja, acesso da equipe por loja
+  e cupons por loja preparados, área de permissão "Lojas". Sem mudança de comportamento. Arquivo:
+  `supabase/migrations/0030_stores.sql`.
 
 ### Antes de 27/10/2026
 

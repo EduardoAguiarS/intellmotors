@@ -15,6 +15,7 @@ export const MODULES: { id: string; label: string; hint: string }[] = [
   { id: "support", label: "Suporte", hint: "Chamados de manutenção, garantia e dúvidas." },
   { id: "newsletter", label: "Avise-me", hint: "Quem está esperando produto voltar." },
   { id: "settings", label: "Configurações", hint: "Pix, parcelas, prazos e selo do dono." },
+  { id: "stores", label: "Lojas", hint: "Cadastro das lojas: endereço, WhatsApp, horário, ativar e desativar." },
   { id: "staff", label: "Equipe e cargos", hint: "Adicionar pessoas e mudar permissões." },
 ];
 
