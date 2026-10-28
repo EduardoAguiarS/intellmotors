@@ -11,6 +11,8 @@ import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/
 import { SubmitButton } from "@/components/admin/submit-button";
 import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment } from "../actions";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
+import { STORE_COLUMNS, storeAddress, type Store } from "@/lib/stores";
+import { Authorship } from "@/components/admin/authorship";
 
 type Order = {
   id: string;
@@ -69,10 +71,11 @@ export default async function PedidoAdminPage({
   const o = data as unknown as Order;
   // multiloja: o banco deixa a pessoa ler as próprias compras de qualquer loja (como cliente),
   // mas no painel só aparecem pedidos das lojas dela
-  if (!canSeeStore(await getStoreScope(staff.user_id), o.store_id)) notFound();
+  const scope = await getStoreScope(staff.user_id);
+  if (!canSeeStore(scope, o.store_id)) notFound();
 
   // histórico (audit_log só é legível pelo superadmin via RLS; o servidor lê para quem tem acesso a pedidos)
-  const [{ data: history }, { data: prof }] = await Promise.all([
+  const [{ data: history }, { data: prof }, { data: storeRow }] = await Promise.all([
     createServiceClient()
       .from("audit_log")
       .select("id, action, data, created_at, actor")
@@ -82,7 +85,13 @@ export default async function PedidoAdminPage({
     o.user_id
       ? createServiceClient().from("profiles").select("phone_is_whatsapp").eq("id", o.user_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    createServiceClient().from("stores").select(STORE_COLUMNS).eq("id", o.store_id).maybeSingle(),
   ]);
+  // multiloja: endereço, horário e assinatura vêm da LOJA DO PEDIDO (STORE fixo só se a loja não for achada)
+  const store = storeRow as unknown as Store | null;
+  const pickupAddress = store?.street ? storeAddress(store) : STORE.address;
+  const pickupHours = store?.hours || STORE.hours;
+  const signature = scope.multi && store ? `${STORE.name} (${store.city})` : STORE.name;
   const isWhatsapp = (prof as { phone_is_whatsapp?: boolean } | null)?.phone_is_whatsapp !== false;
 
   const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
@@ -94,22 +103,28 @@ export default async function PedidoAdminPage({
   const waMsg: Record<string, string> = {
     awaiting_payment:
       o.payment_method === "seller_direct"
-        ? `Olá ${first}! Aqui é da ${STORE.name}. Recebemos seu pedido #${o.number} (${brl(o.total_cents)}). Como prefere pagar: maquininha, transferência ou financiamento?`
-        : `Olá ${first}! Aqui é da ${STORE.name}. Vi que o pedido #${o.number} ainda está aguardando pagamento. Posso ajudar em algo?`,
+        ? `Olá ${first}! Aqui é da ${signature}. Recebemos seu pedido #${o.number} (${brl(o.total_cents)}). Como prefere pagar: maquininha, transferência ou financiamento?`
+        : `Olá ${first}! Aqui é da ${signature}. Vi que o pedido #${o.number} ainda está aguardando pagamento. Posso ajudar em algo?`,
     paid: `Olá ${first}! Recebemos o pagamento do pedido #${o.number}. Já vamos separar seus itens. 🙌`,
     preparing: `Olá ${first}! Seu pedido #${o.number} está sendo separado.`,
     out_for_delivery: `Olá ${first}! Seu pedido #${o.number} saiu para entrega. 🚚`,
-    ready_for_pickup: `Olá ${first}! Seu pedido #${o.number} está pronto para retirada em ${STORE.address}. Horário: ${STORE.hours}.`,
-    delivered: `Olá ${first}! Obrigado pela compra na ${STORE.name}. Qualquer coisa, é só chamar por aqui. ⚡`,
-    cancelled: `Olá ${first}! Aqui é da ${STORE.name}. Seu pedido #${o.number} foi cancelado. Se quiser, podemos montar o pedido de novo por aqui.`,
-    expired: `Olá ${first}! Aqui é da ${STORE.name}. O pedido #${o.number} expirou porque o pagamento não foi concluído a tempo. Ainda tem interesse? Posso ajudar a finalizar.`,
+    ready_for_pickup: `Olá ${first}! Seu pedido #${o.number} está pronto para retirada em ${pickupAddress}. Horário: ${pickupHours}.`,
+    delivered: `Olá ${first}! Obrigado pela compra na ${signature}. Qualquer coisa, é só chamar por aqui. ⚡`,
+    cancelled: `Olá ${first}! Aqui é da ${signature}. Seu pedido #${o.number} foi cancelado. Se quiser, podemos montar o pedido de novo por aqui.`,
+    expired: `Olá ${first}! Aqui é da ${signature}. O pedido #${o.number} expirou porque o pagamento não foi concluído a tempo. Ainda tem interesse? Posso ajudar a finalizar.`,
   };
 
   return (
     <>
       <PageHeader
         title={<>Pedido #{o.number}</>}
-        desc={<>Criado em {fmt(o.created_at)}{o.paid_at && <> · pago em {fmt(o.paid_at)}</>}</>}
+        desc={
+          <>
+            Criado em {fmt(o.created_at)}
+            {o.paid_at && <> · pago em {fmt(o.paid_at)}</>}
+            {scope.multi && store && <> · <b className="text-ink">🏬 {store.name}</b></>}
+          </>
+        }
         actions={
           <>
             <Chip tone={st.tone}>{st.label}</Chip>
@@ -238,6 +253,7 @@ export default async function PedidoAdminPage({
                   <li><span className="text-muted">{fmt(o.paid_at)}</span> · Pagamento aprovado pelo Mercado Pago</li>
                 )}
               </ol>
+              <Authorship table="orders" id={o.id} className="mt-4 border-t border-line-2 pt-3" />
             </Section>
           </Card>
         </div>
@@ -279,7 +295,10 @@ export default async function PedidoAdminPage({
           <Card className="p-6">
             <Section first title={o.delivery === "pickup" ? "Retirada na loja" : "Entrega"}>
               {o.delivery === "pickup" ? (
-                <p className="mt-2 text-sm text-ink-2">O cliente vai buscar em {STORE.address}.</p>
+                <p className="mt-2 text-sm text-ink-2">
+                  O cliente vai buscar em {pickupAddress}.
+                  <span className="mt-1 block text-xs text-muted">Horário: {pickupHours}</span>
+                </p>
               ) : (
                 <p className="mt-2 text-sm text-ink-2">
                   {o.address.street}, {o.address.number}

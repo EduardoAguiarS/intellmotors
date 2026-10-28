@@ -6,7 +6,7 @@
 > **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
 > e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
 
-Última atualização: **27/10/2026**
+Última atualização: **28/10/2026**
 
 ---
 
@@ -192,7 +192,8 @@ dá para **escolher o que receber**, **enviar um teste** e ver o **histórico** 
 
 - **Android**: funciona no app instalado (e até no navegador).
 - **iPhone**: só com o **painel instalado na tela de início** e iOS 16.4 ou mais novo (regra da Apple).
-- Cada pessoa só recebe avisos das áreas que o cargo dela enxerga.
+- Cada pessoa só recebe avisos das áreas que o cargo dela enxerga **e das lojas em que trabalha** (quem tem "Todas as
+  lojas" recebe de todas). Na tela Notificações, o histórico segue a loja escolhida no seletor e mostra a loja de cada aviso.
 
 Ações importantes (liberar venda, cancelar pedido, ajustar estoque, mudar a equipe) ficam gravadas
 num **registro de auditoria**: quem fez, o quê e quando.
@@ -311,6 +312,9 @@ Regras do convite:
 - **Preço e desconto são sempre recalculados no servidor.** Mudar o valor no navegador não adianta.
 - **Segredos** (chave do Mercado Pago, chave mestra do Supabase) ficam só no servidor e nunca vão
   para o navegador.
+- **Quem fez e quando.** Cada cadastro guarda quem criou e quem alterou por último, com data e hora; produtos,
+  preços, cupons, configurações, áreas, lojas e equipe guardam o histórico completo das mudanças. O banco preenche
+  sozinho e só aceita o autor informado pelo servidor do site (detalhes em `docs/AUDITORIA.md`).
 - **Números de pedido e de chamado são sorteados** (6 dígitos), para não revelar quantas vendas a
   loja faz nem permitir adivinhar o pedido de outra pessoa.
 - **CPF e nascimento** são pedidos porque o Mercado Pago exige do pagador. RG não é coletado (LGPD).
@@ -331,7 +335,8 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em desenho.** Proposta completa para revisão em [`docs/MULTILOJA.md`](MULTILOJA.md): decisões, telas, permissões, fases e testes. |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja e painel prontos (até a etapa 3d-3); faltam os avisos push por loja (3d-4) e o site escolher a loja (etapa 4). Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
 | Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
@@ -339,6 +344,52 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 28/10/2026
+
+- **Correção urgente: saída de estoque recusada (multiloja).** Desde a etapa 2 (0031), toda saída de estoque era
+  recusada pelo banco: venda paga pelo site, venda manual e ajuste para baixo. A regra "estoque não fica negativo"
+  era conferida no número da saída (ex.: -2) antes de somar com o saldo da loja. Agora a saída é somada ao saldo
+  primeiro e a regra confere o resultado. Pedido pago pelo site nesse intervalo pode ter ficado "aguardando
+  pagamento" (a verificação automática confirma depois da correção) ou ter expirado (aparece como "pagou depois de
+  expirar" no histórico do pedido). Achado no teste automatizado da 3d-2. Arquivo:
+  `supabase/migrations/0039_fix_stock_exit.sql`.
+- **Regressivo automatizado do multiloja** (Playwright): estoque, venda manual, cancelamento, pedidos por loja, site
+  e celular. Resultado e pendências em `docs/MULTILOJA.md`.
+- **Pedido no painel mostra a loja.** O detalhe do pedido mostra "🏬 loja" no topo; o endereço e o horário de
+  retirada e a assinatura das mensagens de WhatsApp vêm da loja do pedido (antes eram sempre os de Presidente
+  Venceslau). Arquivo: `src/app/admin/pedidos/[id]/page.tsx`.
+- **Produtos mostram o estoque da loja escolhida.** Na lista e na edição do produto, "Disponível" segue o seletor de
+  loja; em "Todas as lojas" é a soma, e a edição mostra o saldo de cada loja embaixo. Arquivos:
+  `src/app/admin/produtos/page.tsx`, `src/app/admin/produtos/[id]/page.tsx`, `src/lib/admin-store.ts` (`stockForScope`).
+- **Multiloja · etapa 3d-3 (Painel inicial, Liberações e Clientes por loja):** os números do Painel inicial, a
+  lista de Liberações e a tela Clientes (com a planilha e a ficha do cliente) seguem a loja escolhida. Com uma loja
+  escolhida, Clientes mostra quem comprou ou abriu chamado nela; quem é só de algumas lojas não abre a ficha de
+  cliente das outras, nem colando o link. A ficha do cliente assinava "Intell Motors" no WhatsApp (corrigido).
+  Arquivos: `src/app/admin/page.tsx`, `src/app/admin/liberacoes/page.tsx`, `src/app/admin/clientes/`,
+  `src/lib/customers.ts`.
+- **Quem fez e quando (autoria).** Todo cadastro e operação passa a guardar data e hora de criação e da última
+  alteração, e quem fez: o nome da pessoa da equipe, "Cliente: fulano", "Visitante do site" ou "Sistema · Mercado
+  Pago" / "Sistema · rotina de expirar pedidos". Quem preenche é o próprio banco; o navegador não consegue escolher
+  o autor. Onde mexe com dinheiro, estoque ou acesso (produtos e preços, cupons, configurações, áreas e fretes,
+  lojas, equipe e cargos) fica também o histórico completo, com o antes e o depois de cada campo. Aparece no rodapé
+  das telas de pedido, produto, cupom, área, loja, configurações, chamado e ficha do cliente, e em "Histórico de
+  alterações". Registros antigos aparecem como "Criado antes do registro de autoria" ou sem o "por". Desenho em
+  `docs/AUDITORIA.md`. Arquivos: `supabase/migrations/0040_autoria.sql`, `src/lib/supabase/server.ts`,
+  `src/lib/authorship.ts`, `src/components/admin/authorship.tsx`, `supabase/functions/` (as três e `_shared/mp.ts`).
+- **Seletor de loja fica na mesma tela.** Trocar de loja recarrega a tela aberta, com a mesma busca e os mesmos
+  filtros (antes, telas de detalhe voltavam para a lista e a busca se perdia). Arquivos:
+  `src/components/admin/store-switcher.tsx`, `src/lib/admin-store-actions.ts`.
+- **Menu do painel para quem é de uma loja só:** mostra a loja da pessoa (no lugar do seletor) e no Painel inicial;
+  títulos de grupo sem nenhum item visível não aparecem mais (ex.: "Catálogo" vazio para o Vendedor); os contadores
+  vermelhos de Liberações e Suporte seguem a loja; "estoque mínimo" usa o saldo da loja da pessoa; e cada aviso de
+  "Precisa de ação" só aparece para quem pode abrir a tela dele (o vendedor via "estoque mínimo" sem ter acesso ao
+  Estoque). Testado com um Vendedor só da Bataguassu. Arquivos: `src/app/admin/layout.tsx`, `src/app/admin/page.tsx`,
+  `src/lib/admin-store.ts`, `src/app/admin/clientes/page.tsx`.
+- **Multiloja · etapa 3d-4 (avisos por loja):** cada aviso no celular grava a loja de onde veio (pedido, chamado,
+  liberação; estoque = loja principal por enquanto) e só vai para quem trabalha nela. O histórico da tela
+  Notificações segue a mesma regra, inclusive no banco. Arquivos: `supabase/migrations/0041_store_push.sql`,
+  `src/app/api/push/dispatch/route.ts`, `src/app/admin/notificacoes/page.tsx`.
 
 ### 27/10/2026
 
@@ -478,6 +529,13 @@ Comparado ao PRD (documento de requisitos):
   Suporte passam a filtrar SEMPRE pela loja da pessoa (`storeFilterIds`), com ou sem seletor, para não
   mostrar no painel as compras/chamados que a pessoa fez como cliente em outra loja; e no banco a exceção
   "próprios pedidos" vale só para ler (`0037_store_rls_owner_read_only.sql`).
+- **Multiloja · etapa 3d-2 (estoque e venda manual por loja):** a tela Estoque mostra o físico, o reservado e
+  o disponível da loja escolhida, e entrada/ajuste vão para ela; em "Todas as lojas" mostra o total da rede
+  com o saldo de cada loja embaixo. A venda manual sai do estoque da loja escolhida. O estoque que o site usa
+  passa a ser o da loja principal (não a soma), até o site escolher loja na etapa 4. Arquivos:
+  `src/app/admin/estoque/`, `src/app/admin/pedidos/novo/`, `supabase/migrations/0038_site_stock_from_principal.sql`.
+  Ajuste na revisão (28/10): em "Todas as lojas", o aviso da Entrada sobre clientes no avise-me deixa claro que o
+  sininho só dispara se a entrada for na loja principal (a que vende pelo site até a etapa 4).
 
 ### Antes de 27/10/2026
 

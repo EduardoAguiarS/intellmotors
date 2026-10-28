@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { CopyButton } from "@/components/admin/copy-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { refuseSale, releaseSale } from "./actions";
+import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Liberação de vendas" };
 
@@ -24,6 +25,7 @@ const TABS = [
 
 type Req = {
   id: string;
+  store_id: string;
   user_id: string;
   cep: string;
   city: string | null;
@@ -52,15 +54,24 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
   const db = createServiceClient(); // precisa ler nome/WhatsApp do cliente e o token, que o cliente não enxerga
   const origin = await currentOrigin();
 
-  const [{ data }, { data: all }] = await Promise.all([
-    db
-      .from("sale_release_requests")
-      .select("id, user_id, cep, city, state, status, admin_note, created_at, decided_at, items, token:sale_release_tokens(token, delivery_fee_cents, expires_at, used_at)")
-      .in("status", [...tab.statuses])
-      .order("created_at", { ascending: tab.id === "pendentes" })
-      .limit(100),
-    db.from("sale_release_requests").select("status, city"),
-  ]);
+  // multiloja (3d-3): a chave de serviço passa por cima do RLS, então a loja é filtrada aqui (seletor + lojas da pessoa)
+  const scope = await getStoreScope(staff.user_id);
+  const ids = storeFilterIds(scope);
+  const storeName = new Map(scope.stores.map((s) => [s.id, shortStoreName(s.name)]));
+  const showStore = scope.multi && !scope.current;
+
+  let qList = db
+    .from("sale_release_requests")
+    .select("id, store_id, user_id, cep, city, state, status, admin_note, created_at, decided_at, items, token:sale_release_tokens(token, delivery_fee_cents, expires_at, used_at)")
+    .in("status", [...tab.statuses])
+    .order("created_at", { ascending: tab.id === "pendentes" })
+    .limit(100);
+  let qAll = db.from("sale_release_requests").select("status, city");
+  if (ids) {
+    qList = qList.in("store_id", ids);
+    qAll = qAll.in("store_id", ids);
+  }
+  const [{ data }, { data: all }] = await Promise.all([qList, qAll]);
   const reqs = (data ?? []) as unknown as Req[];
 
   const userIds = [...new Set(reqs.map((r) => r.user_id))];
@@ -77,7 +88,15 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Liberação de vendas" desc="Clientes com CEP fora da área. Combine pelo WhatsApp, defina o frete e libere." />
+      <PageHeader
+        title="Liberação de vendas"
+        desc={
+          <>
+            Clientes com CEP fora da área. Combine pelo WhatsApp, defina o frete e libere.
+            {scope.multi && <> · <b className="text-ink">🏬 {scope.current?.name ?? "Todas as lojas"}</b></>}
+          </>
+        }
+      />
       <Flash ok={ok} erro={erro} />
 
       <div className="mb-4 flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-white p-1 sm:w-max">
@@ -132,6 +151,7 @@ export default async function LiberacoesPage({ searchParams }: { searchParams: P
                       {p?.whatsapp && <span className="text-sm text-muted"> · {maskPhone(p.whatsapp)}</span>}
                       <div className="text-sm">
                         CEP <b>{formatCep(r.cep)}</b> · {where} · <span className="text-muted">{ago(r.created_at)}</span>
+                        {showStore && <span className="text-muted"> · 🏬 {storeName.get(r.store_id) ?? "loja"}</span>}
                       </div>
                     </div>
                   </div>

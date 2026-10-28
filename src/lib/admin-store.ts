@@ -72,6 +72,14 @@ export function storeFilterIds(scope: StoreScope): string[] | null {
   return scope.stores.map((s) => s.id);
 }
 
+/**
+ * Lojas para a tela Clientes (e exportação): como `storeFilterIds`, mas quem vê a rede toda numa rede de UMA loja
+ * não filtra (assim continua vendo quem se cadastrou e nunca comprou, como antes do multiloja).
+ */
+export function customerStoreIds(scope: StoreScope): string[] | null {
+  return scope.canAll && !scope.multi ? null : storeFilterIds(scope);
+}
+
 /** A pessoa pode ver/agir nesta loja? (mesma regra do can_store do banco) */
 export function canSeeStore(scope: StoreScope, storeId: string | null | undefined): boolean {
   if (!storeId) return false;
@@ -93,12 +101,54 @@ export async function staffCanStore(
   return canSeeStore(scope, (data as { store_id: string } | null)?.store_id);
 }
 
+export type ScopedStock = {
+  stock: number;
+  reserved: number;
+  /** disponível em cada loja que a pessoa vê, na ordem do seletor (só preenchido em "Todas as lojas") */
+  byStore: { name: string; avail: number }[];
+};
+
+/** "Intell Presidente Venceslau" → "Presidente Venceslau" (etiquetas curtas) */
+export const shortStoreName = (name: string) => name.replace(/^Intell\s+/i, "");
+
 /**
- * Loja principal, para o que ainda sai sempre dela (estoque e venda manual até a 3d-2).
- * Retorna null se a pessoa não tem acesso à principal.
+ * Estoque das variações conforme a loja escolhida no painel (Produtos, edição do produto):
+ *   - uma loja → o saldo dela; "Todas as lojas" → a soma das lojas, com o disponível de cada uma.
+ * Variação sem linha na loja = saldo zero. Retorna null só para quem vê a rede toda numa rede de UMA loja (aí o
+ * número da variação já é o dela). Quem é de uma loja só sempre usa o saldo dela (a variação espelha a principal).
  */
-export async function principalIfAllowed(userId: string): Promise<AdminStore | null> {
-  const scope = await getStoreScope(userId);
-  const principal = scope.stores.find((s) => s.is_default);
-  return principal ?? null;
+export async function stockForScope(scope: StoreScope, variantIds?: string[]): Promise<Map<string, ScopedStock> | null> {
+  if (!scope.multi && scope.canAll) return null;
+  const storeIds = storeFilterIds(scope);
+  let q = createServiceClient().from("store_stock").select("variant_id, store_id, stock, reserved");
+  if (storeIds) q = q.in("store_id", storeIds);
+  if (variantIds) q = q.in("variant_id", variantIds);
+  const { data } = await q;
+
+  const rows = data ?? [];
+  const ids = variantIds ?? [...new Set(rows.map((r) => r.variant_id))];
+  const shown = scope.current ? [scope.current] : scope.stores;
+  const map = new Map<string, ScopedStock>();
+  for (const id of ids) {
+    const mine = rows.filter((r) => r.variant_id === id);
+    map.set(id, {
+      stock: mine.reduce((n, r) => n + r.stock, 0),
+      reserved: mine.reduce((n, r) => n + r.reserved, 0),
+      byStore: scope.current
+        ? []
+        : shown.map((s) => {
+            const r = mine.find((x) => x.store_id === s.id);
+            return { name: shortStoreName(s.name), avail: r ? r.stock - r.reserved : 0 };
+          }),
+    });
+  }
+  return map;
+}
+
+/**
+ * Loja onde a pessoa está trabalhando agora (venda manual, entrada de estoque):
+ * a escolhida no seletor; em "Todas as lojas", a principal; sem principal entre as dela, a primeira.
+ */
+export function workingStore(scope: StoreScope): AdminStore | null {
+  return scope.current ?? scope.stores.find((s) => s.is_default) ?? scope.stores[0] ?? null;
 }

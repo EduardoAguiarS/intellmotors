@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { saveArea } from "./actions";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
+import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 
 export const metadata = { title: "Áreas atendidas" };
 
@@ -176,6 +177,12 @@ export default async function AreasPage({ searchParams }: Props) {
                 )}
               </fieldset>
             </form>
+            {editing && (
+              <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
+                <Authorship table="service_areas" id={editing.id} />
+                <ChangeHistory sources={[{ table: "service_areas", keys: [editing.id] }]} />
+              </div>
+            )}
           </Card>
 
           <Card className="p-6">

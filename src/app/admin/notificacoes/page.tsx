@@ -5,6 +5,7 @@ import { PUSH_TOPICS } from "@/lib/push-topics";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { PushSettings } from "@/components/admin/push-settings";
+import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Notificações" };
 
@@ -21,10 +22,22 @@ export default async function NotificacoesPage() {
   const staff = await getStaff();
   if (!staff) redirect("/admin/entrar");
 
+  // multiloja (3d-4): o banco só devolve avisos das áreas do cargo e das lojas da pessoa (0041);
+  // aqui ainda segue a loja escolhida no seletor (aviso sem loja = da rede, aparece sempre)
+  const scope = await getStoreScope(staff.user_id);
+  const ids = storeFilterIds(scope);
+  const showStore = scope.multi && !scope.current;
+  const storeName = new Map(scope.stores.map((s) => [s.id, shortStoreName(s.name)]));
+  let historyQuery = (await createClient())
+    .from("staff_notifications")
+    .select("id, topic, title, body, url, created_at, store_id")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (ids) historyQuery = historyQuery.or(`store_id.is.null,store_id.in.(${ids.join(",")})`);
+
   const [{ data: me }, { data: history }] = await Promise.all([
     createServiceClient().from("staff_users").select("push_muted").eq("user_id", staff.user_id).maybeSingle(),
-    // histórico: o banco só devolve os avisos das áreas que o cargo vê
-    (await createClient()).from("staff_notifications").select("id, topic, title, body, url, created_at").order("created_at", { ascending: false }).limit(30),
+    historyQuery,
   ]);
   const muted = new Set(me?.push_muted ?? []);
   const topics = PUSH_TOPICS.filter((t) => can(staff, t.id, "read")).map((t) => ({ ...t, muted: muted.has(t.id) }));
@@ -32,7 +45,17 @@ export default async function NotificacoesPage() {
 
   return (
     <>
-      <PageHeader title="Notificações" desc="Avisos no celular quando algo precisa de você, mesmo com o painel fechado." />
+      <PageHeader
+        title="Notificações"
+        desc={
+          <>
+            Avisos no celular quando algo precisa de você, mesmo com o painel fechado.
+            {(scope.multi || !scope.canAll) && (
+              <> Você recebe os avisos {scope.canAll ? "de todas as lojas" : <>de <b className="text-ink">🏬 {scope.stores.map((s) => s.name).join(", ")}</b></>}.</>
+            )}
+          </>
+        }
+      />
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_1fr]">
         <PushSettings vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} topics={topics} />
 
@@ -49,6 +72,7 @@ export default async function NotificacoesPage() {
                     <span className="min-w-0 flex-1">
                       <b className="block text-[14px] leading-snug">{n.title}</b>
                       {n.body && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-muted">{n.body}</span>}
+                      {showStore && n.store_id && <span className="mt-0.5 block text-xs text-muted">🏬 {storeName.get(n.store_id) ?? "loja"}</span>}
                     </span>
                     <span className="shrink-0 text-xs text-muted">{ago(n.created_at)}</span>
                   </Link>

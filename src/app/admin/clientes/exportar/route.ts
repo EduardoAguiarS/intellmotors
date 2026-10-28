@@ -1,5 +1,6 @@
 import { can, getStaff } from "@/lib/auth";
 import { filterSortCustomers, fmtPhone, listCustomers } from "@/lib/customers";
+import { customerStoreIds, getStoreScope } from "@/lib/admin-store";
 
 /**
  * Planilha de clientes (CSV que abre direto no Excel em português: separador ";" e acentos certos).
@@ -7,10 +8,12 @@ import { filterSortCustomers, fmtPhone, listCustomers } from "@/lib/customers";
  */
 export async function GET(req: Request) {
   const staff = await getStaff();
-  if (!can(staff, "customers", "read")) return new Response("Sem permissão.", { status: 403 });
+  if (!staff || !can(staff, "customers", "read")) return new Response("Sem permissão.", { status: 403 });
 
   const sp = new URL(req.url).searchParams;
-  const rows = filterSortCustomers(await listCustomers(), {
+  // multiloja: a planilha segue a mesma loja da tela (quem é só de algumas lojas exporta só os clientes delas)
+  const ids = customerStoreIds(await getStoreScope(staff.user_id));
+  const rows = filterSortCustomers(await listCustomers(ids), {
     q: sp.get("q") ?? "",
     filtro: sp.get("filtro") ?? "todos",
     ordem: sp.get("ordem") ?? "recentes",

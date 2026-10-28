@@ -72,6 +72,9 @@ export type Database = {
       banners: {
         Row: {
           active: boolean | null
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: string
           image_path: string
           link: string | null
@@ -79,9 +82,15 @@ export type Database = {
           sort_order: number | null
           subtitle: string | null
           title: string | null
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           image_path: string
           link?: string | null
@@ -89,9 +98,15 @@ export type Database = {
           sort_order?: number | null
           subtitle?: string | null
           title?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           image_path?: string
           link?: string | null
@@ -99,6 +114,9 @@ export type Database = {
           sort_order?: number | null
           subtitle?: string | null
           title?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: []
       }
@@ -187,30 +205,81 @@ export type Database = {
       categories: {
         Row: {
           active: boolean | null
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           description: string | null
           icon: string | null
           id: string
           name: string
           slug: string
           sort_order: number | null
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           icon?: string | null
           id?: string
           name: string
           slug: string
           sort_order?: number | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           icon?: string | null
           id?: string
           name?: string
           slug?: string
           sort_order?: number | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
+        }
+        Relationships: []
+      }
+      change_log: {
+        Row: {
+          actor: string | null
+          at: string
+          changes: Json
+          id: number
+          op: string
+          row_key: string
+          table_name: string
+          via: string | null
+        }
+        Insert: {
+          actor?: string | null
+          at?: string
+          changes: Json
+          id?: number
+          op: string
+          row_key: string
+          table_name: string
+          via?: string | null
+        }
+        Update: {
+          actor?: string | null
+          at?: string
+          changes?: Json
+          id?: number
+          op?: string
+          row_key?: string
+          table_name?: string
+          via?: string | null
         }
         Relationships: []
       }
@@ -253,15 +322,33 @@ export type Database = {
       coupon_stores: {
         Row: {
           coupon_id: string
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           coupon_id: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           store_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           coupon_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -286,6 +373,8 @@ export type Database = {
           category_id: string | null
           code: string
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           description: string | null
           ends_at: string | null
           id: string
@@ -296,6 +385,9 @@ export type Database = {
           product_id: string | null
           scope: Database["public"]["Enums"]["coupon_scope"]
           starts_at: string | null
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           value: number
           variant_id: string | null
         }
@@ -304,6 +396,8 @@ export type Database = {
           category_id?: string | null
           code: string
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           ends_at?: string | null
           id?: string
@@ -314,6 +408,9 @@ export type Database = {
           product_id?: string | null
           scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           value: number
           variant_id?: string | null
         }
@@ -322,6 +419,8 @@ export type Database = {
           category_id?: string | null
           code?: string
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           ends_at?: string | null
           id?: string
@@ -332,6 +431,9 @@ export type Database = {
           product_id?: string | null
           scope?: Database["public"]["Enums"]["coupon_scope"]
           starts_at?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           value?: number
           variant_id?: string | null
         }
@@ -368,16 +470,34 @@ export type Database = {
       }
       featured_products: {
         Row: {
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           product_id: string
           sort_order: number | null
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           product_id: string
           sort_order?: number | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           product_id?: string
           sort_order?: number | null
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -393,6 +513,9 @@ export type Database = {
         Row: {
           active: boolean
           allow_reply: boolean
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           cta_link: string | null
           cta_text: string | null
           id: number
@@ -401,10 +524,14 @@ export type Database = {
           media_type: string | null
           updated_at: string
           updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           active?: boolean
           allow_reply?: boolean
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           cta_link?: string | null
           cta_text?: string | null
           id?: number
@@ -413,10 +540,14 @@ export type Database = {
           media_type?: string | null
           updated_at?: string
           updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           active?: boolean
           allow_reply?: boolean
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           cta_link?: string | null
           cta_text?: string | null
           id?: number
@@ -425,6 +556,7 @@ export type Database = {
           media_type?: string | null
           updated_at?: string
           updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: []
       }
@@ -608,6 +740,8 @@ export type Database = {
           channel: string
           coupon_id: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           customer: Json
           delivery: Database["public"]["Enums"]["delivery_method"]
           delivery_fee_cents: number
@@ -628,6 +762,8 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string | null
         }
         Insert: {
@@ -635,6 +771,8 @@ export type Database = {
           channel?: string
           coupon_id?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           customer: Json
           delivery: Database["public"]["Enums"]["delivery_method"]
           delivery_fee_cents?: number
@@ -655,6 +793,8 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
         }
         Update: {
@@ -662,6 +802,8 @@ export type Database = {
           channel?: string
           coupon_id?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           customer?: Json
           delivery?: Database["public"]["Enums"]["delivery_method"]
           delivery_fee_cents?: number
@@ -682,6 +824,8 @@ export type Database = {
           subtotal_cents?: number
           total_cents?: number
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -749,6 +893,8 @@ export type Database = {
           amount_cents: number
           confirmed_by: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: string
           installments: number | null
           method: Database["public"]["Enums"]["payment_method"]
@@ -757,11 +903,15 @@ export type Database = {
           provider_payment_id: string | null
           status: Database["public"]["Enums"]["payment_status"]
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           amount_cents: number
           confirmed_by?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           installments?: number | null
           method: Database["public"]["Enums"]["payment_method"]
@@ -770,11 +920,15 @@ export type Database = {
           provider_payment_id?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           amount_cents?: number
           confirmed_by?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           installments?: number | null
           method?: Database["public"]["Enums"]["payment_method"]
@@ -783,6 +937,8 @@ export type Database = {
           provider_payment_id?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -797,26 +953,44 @@ export type Database = {
       product_images: {
         Row: {
           alt: string | null
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: string
           product_id: string
           sort_order: number | null
           storage_path: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           variant_id: string | null
         }
         Insert: {
           alt?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           product_id: string
           sort_order?: number | null
           storage_path: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           variant_id?: string | null
         }
         Update: {
           alt?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           product_id?: string
           sort_order?: number | null
           storage_path?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           variant_id?: string | null
         }
         Relationships: [
@@ -846,6 +1020,9 @@ export type Database = {
       product_variants: {
         Row: {
           active: boolean | null
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: string
           min_stock: number | null
           name: string
@@ -855,9 +1032,15 @@ export type Database = {
           reserved: number
           sku: string | null
           stock: number
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           min_stock?: number | null
           name?: string
@@ -867,9 +1050,15 @@ export type Database = {
           reserved?: number
           sku?: string | null
           stock?: number
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           active?: boolean | null
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           min_stock?: number | null
           name?: string
@@ -879,6 +1068,9 @@ export type Database = {
           reserved?: number
           sku?: string | null
           stock?: number
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -899,6 +1091,8 @@ export type Database = {
           category_id: string | null
           code: number
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           description: string | null
           free_shipping: boolean
           id: string
@@ -910,6 +1104,8 @@ export type Database = {
           slug: string
           specs: Json | null
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           video_path: string | null
         }
         Insert: {
@@ -920,6 +1116,8 @@ export type Database = {
           category_id?: string | null
           code?: number
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           free_shipping?: boolean
           id?: string
@@ -931,6 +1129,8 @@ export type Database = {
           slug: string
           specs?: Json | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           video_path?: string | null
         }
         Update: {
@@ -941,6 +1141,8 @@ export type Database = {
           category_id?: string | null
           code?: number
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           description?: string | null
           free_shipping?: boolean
           id?: string
@@ -952,6 +1154,8 @@ export type Database = {
           slug?: string
           specs?: Json | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           video_path?: string | null
         }
         Relationships: [
@@ -972,6 +1176,8 @@ export type Database = {
           complement: string | null
           cpf: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           district: string | null
           full_name: string | null
           id: string
@@ -981,6 +1187,8 @@ export type Database = {
           state: string | null
           street: string | null
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -990,6 +1198,8 @@ export type Database = {
           complement?: string | null
           cpf?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           district?: string | null
           full_name?: string | null
           id: string
@@ -999,6 +1209,8 @@ export type Database = {
           state?: string | null
           street?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -1008,6 +1220,8 @@ export type Database = {
           complement?: string | null
           cpf?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           district?: string | null
           full_name?: string | null
           id?: string
@@ -1017,6 +1231,8 @@ export type Database = {
           state?: string | null
           street?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           whatsapp?: string | null
         }
         Relationships: [
@@ -1065,18 +1281,36 @@ export type Database = {
       role_permissions: {
         Row: {
           action: string
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           module: string
           role_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           action: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           module: string
           role_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           action?: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           module?: string
           role_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -1091,21 +1325,36 @@ export type Database = {
       roles: {
         Row: {
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: string
           is_superadmin: boolean | null
           name: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           is_superadmin?: boolean | null
           name: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           is_superadmin?: boolean | null
           name?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: []
       }
@@ -1115,6 +1364,8 @@ export type Database = {
           cep: string
           city: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           decided_at: string | null
           decided_by: string | null
           id: string
@@ -1122,6 +1373,9 @@ export type Database = {
           state: string | null
           status: Database["public"]["Enums"]["release_status"]
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string
         }
         Insert: {
@@ -1129,6 +1383,8 @@ export type Database = {
           cep: string
           city?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           decided_at?: string | null
           decided_by?: string | null
           id?: string
@@ -1136,6 +1392,9 @@ export type Database = {
           state?: string | null
           status?: Database["public"]["Enums"]["release_status"]
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id: string
         }
         Update: {
@@ -1143,6 +1402,8 @@ export type Database = {
           cep?: string
           city?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           decided_at?: string | null
           decided_by?: string | null
           id?: string
@@ -1150,6 +1411,9 @@ export type Database = {
           state?: string | null
           status?: Database["public"]["Enums"]["release_status"]
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1165,29 +1429,44 @@ export type Database = {
       sale_release_tokens: {
         Row: {
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           delivery_fee_cents: number
           expires_at: string
           id: string
           request_id: string
           token: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           used_at: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           delivery_fee_cents?: number
           expires_at?: string
           id?: string
           request_id: string
           token?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           used_at?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           delivery_fee_cents?: number
           expires_at?: string
           id?: string
           request_id?: string
           token?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           used_at?: string | null
         }
         Relationships: [
@@ -1205,31 +1484,49 @@ export type Database = {
           active: boolean | null
           cep_end: string
           cep_start: string
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           delivery_fee_cents: number
           free_above_cents: number | null
           id: string
           name: string
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           active?: boolean | null
           cep_end: string
           cep_start: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           delivery_fee_cents?: number
           free_above_cents?: number | null
           id?: string
           name: string
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           active?: boolean | null
           cep_end?: string
           cep_start?: string
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           delivery_fee_cents?: number
           free_above_cents?: number | null
           id?: string
           name?: string
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -1247,6 +1544,8 @@ export type Database = {
           accepted_by: string | null
           all_stores: boolean
           created_at: string
+          created_by: string | null
+          created_via: string | null
           display_name: string
           email: string
           expires_at: string
@@ -1256,12 +1555,17 @@ export type Database = {
           role_id: string
           store_ids: string[]
           token: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
           all_stores?: boolean
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           display_name: string
           email: string
           expires_at?: string
@@ -1271,12 +1575,17 @@ export type Database = {
           role_id: string
           store_ids?: string[]
           token?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           accepted_at?: string | null
           accepted_by?: string | null
           all_stores?: boolean
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           display_name?: string
           email?: string
           expires_at?: string
@@ -1286,6 +1595,9 @@ export type Database = {
           role_id?: string
           store_ids?: string[]
           token?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -1343,15 +1655,33 @@ export type Database = {
       }
       staff_store_access: {
         Row: {
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string
         }
         Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           store_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id: string
         }
         Update: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1369,30 +1699,45 @@ export type Database = {
           active: boolean | null
           all_stores: boolean
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           display_name: string | null
           invited_by: string | null
           push_muted: string[]
           role_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string
         }
         Insert: {
           active?: boolean | null
           all_stores?: boolean
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           display_name?: string | null
           invited_by?: string | null
           push_muted?: string[]
           role_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id: string
         }
         Update: {
           active?: boolean | null
           all_stores?: boolean
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           display_name?: string | null
           invited_by?: string | null
           push_muted?: string[]
           role_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1408,28 +1753,43 @@ export type Database = {
       stock_alerts: {
         Row: {
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           email: string
           id: string
           notified_at: string | null
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string | null
           variant_id: string
         }
         Insert: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           email: string
           id?: string
           notified_at?: string | null
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
           variant_id: string
         }
         Update: {
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           email?: string
           id?: string
           notified_at?: string | null
           store_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
           variant_id?: string
         }
@@ -1459,6 +1819,9 @@ export type Database = {
       }
       store_settings: {
         Row: {
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           id: number
           interest_free_installments: number
           max_installments: number
@@ -1473,8 +1836,12 @@ export type Database = {
           seller_direct_hours: number
           updated_at: string | null
           updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: number
           interest_free_installments?: number
           max_installments?: number
@@ -1489,8 +1856,12 @@ export type Database = {
           seller_direct_hours?: number
           updated_at?: string | null
           updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           id?: number
           interest_free_installments?: number
           max_installments?: number
@@ -1505,32 +1876,48 @@ export type Database = {
           seller_direct_hours?: number
           updated_at?: string | null
           updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: []
       }
       store_stock: {
         Row: {
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           min_stock: number | null
           reserved: number
           stock: number
           store_id: string
           updated_at: string
+          updated_by: string | null
+          updated_via: string | null
           variant_id: string
         }
         Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           min_stock?: number | null
           reserved?: number
           stock?: number
           store_id: string
           updated_at?: string
+          updated_by?: string | null
+          updated_via?: string | null
           variant_id: string
         }
         Update: {
+          created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           min_stock?: number | null
           reserved?: number
           stock?: number
           store_id?: string
           updated_at?: string
+          updated_by?: string | null
+          updated_via?: string | null
           variant_id?: string
         }
         Relationships: [
@@ -1565,6 +1952,8 @@ export type Database = {
           cnpj: string | null
           complement: string | null
           created_at: string
+          created_by: string | null
+          created_via: string | null
           district: string | null
           hours: string | null
           id: string
@@ -1581,6 +1970,8 @@ export type Database = {
           state: string
           street: string | null
           updated_at: string
+          updated_by: string | null
+          updated_via: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -1590,6 +1981,8 @@ export type Database = {
           cnpj?: string | null
           complement?: string | null
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           district?: string | null
           hours?: string | null
           id?: string
@@ -1606,6 +1999,8 @@ export type Database = {
           state: string
           street?: string | null
           updated_at?: string
+          updated_by?: string | null
+          updated_via?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -1615,6 +2010,8 @@ export type Database = {
           cnpj?: string | null
           complement?: string | null
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           district?: string | null
           hours?: string | null
           id?: string
@@ -1631,6 +2028,8 @@ export type Database = {
           state?: string
           street?: string | null
           updated_at?: string
+          updated_by?: string | null
+          updated_via?: string | null
           whatsapp?: string | null
         }
         Relationships: []
@@ -1642,8 +2041,13 @@ export type Database = {
           author_id: string | null
           body: string
           created_at: string
+          created_by: string | null
+          created_via: string | null
           id: string
           ticket_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         Insert: {
           attachments?: string[]
@@ -1651,8 +2055,13 @@ export type Database = {
           author_id?: string | null
           body: string
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           ticket_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Update: {
           attachments?: string[]
@@ -1660,8 +2069,13 @@ export type Database = {
           author_id?: string | null
           body?: string
           created_at?: string
+          created_by?: string | null
+          created_via?: string | null
           id?: string
           ticket_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
         }
         Relationships: [
           {
@@ -1680,6 +2094,8 @@ export type Database = {
           attachments: string[] | null
           awaiting_since: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           customer_unread: boolean
           description: string
           email: string | null
@@ -1694,6 +2110,8 @@ export type Database = {
           store_id: string
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string | null
           whatsapp: string | null
         }
@@ -1703,6 +2121,8 @@ export type Database = {
           attachments?: string[] | null
           awaiting_since?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           customer_unread?: boolean
           description: string
           email?: string | null
@@ -1717,6 +2137,8 @@ export type Database = {
           store_id?: string
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
           whatsapp?: string | null
         }
@@ -1726,6 +2148,8 @@ export type Database = {
           attachments?: string[] | null
           awaiting_since?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_via?: string | null
           customer_unread?: boolean
           description?: string
           email?: string | null
@@ -1740,6 +2164,8 @@ export type Database = {
           store_id?: string
           type?: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
+          updated_by?: string | null
+          updated_via?: string | null
           user_id?: string | null
           whatsapp?: string | null
         }
@@ -1790,6 +2216,9 @@ export type Database = {
       }
     }
     Functions: {
+      app_actor: { Args: never; Returns: string }
+      app_trusted: { Args: never; Returns: boolean }
+      app_via: { Args: never; Returns: string }
       brl_text: { Args: { p_cents: number }; Returns: string }
       can_store: { Args: { p_store: string }; Returns: boolean }
       cancel_order: {
@@ -1854,6 +2283,8 @@ export type Database = {
           channel: string
           coupon_id: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           customer: Json
           delivery: Database["public"]["Enums"]["delivery_method"]
           delivery_fee_cents: number
@@ -1874,6 +2305,8 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string | null
         }
         SetofOptions: {
@@ -1895,6 +2328,8 @@ export type Database = {
           channel: string
           coupon_id: string | null
           created_at: string | null
+          created_by: string | null
+          created_via: string | null
           customer: Json
           delivery: Database["public"]["Enums"]["delivery_method"]
           delivery_fee_cents: number
@@ -1915,6 +2350,8 @@ export type Database = {
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
           user_id: string | null
         }
         SetofOptions: {
@@ -1933,11 +2370,17 @@ export type Database = {
           active: boolean | null
           cep_end: string
           cep_start: string
+          created_at: string | null
+          created_by: string | null
+          created_via: string | null
           delivery_fee_cents: number
           free_above_cents: number | null
           id: string
           name: string
           store_id: string
+          updated_at: string | null
+          updated_by: string | null
+          updated_via: string | null
         }
         SetofOptions: {
           from: "*"

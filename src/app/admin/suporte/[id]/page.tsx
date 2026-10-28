@@ -11,6 +11,7 @@ import { ChatScroll } from "@/components/chat-scroll";
 import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { assignToMe, replyAsStaff, saveTicketNote, setTicketStatus } from "../actions";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
+import { Authorship } from "@/components/admin/authorship";
 
 export const metadata = { title: "Chamado" };
 
@@ -320,6 +321,7 @@ export default async function ChamadoPage({
                   Responder no WhatsApp
                 </a>
               )}
+              <Authorship table="support_tickets" id={t.id} className="mt-4 border-t border-line-2 pt-3" />
             </Section>
           </Card>
         </div>

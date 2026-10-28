@@ -41,13 +41,22 @@ export async function allAuthUsers() {
   return out;
 }
 
-export async function listCustomers(): Promise<CustomerRow[]> {
+/**
+ * Lojas (multiloja · 3d-3): `storeIds` null = rede toda (todas as contas). Com lojas, só aparece quem comprou
+ * ou abriu chamado nelas, e pedidos/gasto contam só essas lojas (decisão em docs/MULTILOJA.md, seção 1).
+ */
+export async function listCustomers(storeIds: string[] | null = null): Promise<CustomerRow[]> {
   const sb = createServiceClient();
-  const [users, { data: profiles }, { data: orders }, { data: staff }] = await Promise.all([
+  let qOrders = sb.from("orders").select("user_id, status, total_cents, created_at").not("user_id", "is", null);
+  if (storeIds) qOrders = qOrders.in("store_id", storeIds);
+  const [users, { data: profiles }, { data: orders }, { data: staff }, { data: tickets }] = await Promise.all([
     allAuthUsers(),
     sb.from("profiles").select("id, full_name, whatsapp, cpf, city, state, created_at"),
-    sb.from("orders").select("user_id, status, total_cents, created_at").not("user_id", "is", null),
+    qOrders,
     sb.from("staff_users").select("user_id"),
+    storeIds
+      ? sb.from("support_tickets").select("user_id").in("store_id", storeIds)
+      : Promise.resolve({ data: null as { user_id: string | null }[] | null }),
   ]);
 
   const prof = new Map((profiles ?? []).map((p) => [p.id, p]));
@@ -63,8 +72,12 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     } else if (o.status === "awaiting_payment") a.pending++;
     agg.set(o.user_id, a);
   }
+  // com filtro de loja: só quem tem pedido (qualquer status) ou chamado nessas lojas
+  const inStores = storeIds
+    ? new Set([...agg.keys(), ...(orders ?? []).map((o) => o.user_id), ...(tickets ?? []).map((t) => t.user_id)].filter(Boolean))
+    : null;
 
-  return users.map((u) => {
+  return users.filter((u) => !inStores || inStores.has(u.id)).map((u) => {
     const p = prof.get(u.id);
     const a = agg.get(u.id);
     return {
@@ -122,36 +135,59 @@ export function filterSortCustomers(rows: CustomerRow[], { q = "", filtro = "tod
   return list.sort(by[ordem] ?? by.recentes);
 }
 
-/** Um cliente com dados completos, pedidos, chamados e avise-me. */
-export async function getCustomer(id: string) {
+/** O cliente tem pedido ou chamado em alguma destas lojas? (acesso de quem é só de algumas lojas) */
+export async function customerInStores(id: string, storeIds: string[]) {
   const sb = createServiceClient();
+  const [{ count: o }, { count: t }] = await Promise.all([
+    sb.from("orders").select("*", { count: "exact", head: true }).eq("user_id", id).in("store_id", storeIds),
+    sb.from("support_tickets").select("*", { count: "exact", head: true }).eq("user_id", id).in("store_id", storeIds),
+  ]);
+  return (o ?? 0) + (t ?? 0) > 0;
+}
+
+/**
+ * Um cliente com dados completos, pedidos, chamados e avise-me.
+ * `storeIds` (multiloja): mostra só pedidos, chamados e avise-me dessas lojas; null = todas.
+ */
+export async function getCustomer(id: string, storeIds: string[] | null = null) {
+  const sb = createServiceClient();
+  let qOrders = sb
+    .from("orders")
+    .select("id, number, status, total_cents, created_at, delivery, store_id, items:order_items(product_name, variant_name, quantity)")
+    .eq("user_id", id)
+    .order("created_at", { ascending: false });
+  let qTickets = sb.from("support_tickets").select("id, number, type, status, created_at, store_id").eq("user_id", id).order("created_at", { ascending: false });
+  let qAlerts = sb
+    .from("stock_alerts")
+    .select("id, created_at, notified_at, variant:product_variants(name, product:products(name, slug))")
+    .eq("user_id", id)
+    .order("created_at", { ascending: false });
+  if (storeIds) {
+    qOrders = qOrders.in("store_id", storeIds);
+    qTickets = qTickets.in("store_id", storeIds);
+    qAlerts = qAlerts.in("store_id", storeIds);
+  }
   const [{ data: user }, { data: profile }, { data: orders }, { data: tickets }, { data: alerts }] = await Promise.all([
     sb.auth.admin.getUserById(id),
     sb.from("profiles").select("*").eq("id", id).maybeSingle(),
-    sb
-      .from("orders")
-      .select("id, number, status, total_cents, created_at, delivery, items:order_items(product_name, variant_name, quantity)")
-      .eq("user_id", id)
-      .order("created_at", { ascending: false }),
-    sb.from("support_tickets").select("id, number, type, status, created_at").eq("user_id", id).order("created_at", { ascending: false }),
-    sb
-      .from("stock_alerts")
-      .select("id, created_at, notified_at, variant:product_variants(name, product:products(name, slug))")
-      .eq("user_id", id)
-      .order("created_at", { ascending: false }),
+    qOrders,
+    qTickets,
+    qAlerts,
   ]);
   if (!user?.user) return null;
   return { user: user.user, profile, orders: orders ?? [], tickets: tickets ?? [], alerts: alerts ?? [] };
 }
 
-/** Avise-me: quem está esperando cada produto/variação voltar ao estoque. */
-export async function listStockAlerts() {
+/** Avise-me: quem está esperando cada produto/variação voltar ao estoque. `storeIds` null = todas as lojas. */
+export async function listStockAlerts(storeIds: string[] | null = null) {
   const sb = createServiceClient();
-  const { data } = await sb
+  let q = sb
     .from("stock_alerts")
     .select("id, email, created_at, variant_id, variant:product_variants(name, stock, reserved, product:products(id, name, slug))")
     .is("notified_at", null)
     .order("created_at", { ascending: true });
+  if (storeIds) q = q.in("store_id", storeIds);
+  const { data } = await q;
   type Row = {
     id: string;
     email: string;

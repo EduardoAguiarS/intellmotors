@@ -83,13 +83,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .select("*", { count: "exact", head: true })
     .eq("status", "awaiting_payment")
     .eq("payment_method", "seller_direct");
+  // multiloja: os contadores seguem a loja escolhida (e não contam o que a pessoa fez como cliente em outra loja)
   const storeIds = storeFilterIds(scope);
-  if (storeIds) awaitingQuery = awaitingQuery.in("store_id", storeIds);
+  let releasesQuery = supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending");
+  // abertos ou com mensagem nova do cliente
+  let ticketsQuery = supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true");
+  if (storeIds) {
+    awaitingQuery = awaitingQuery.in("store_id", storeIds);
+    releasesQuery = releasesQuery.in("store_id", storeIds);
+    ticketsQuery = ticketsQuery.in("store_id", storeIds);
+  }
   const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }] = await Promise.all([
-    supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
+    releasesQuery,
     awaitingQuery,
-    // abertos ou com mensagem nova do cliente
-    supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true"),
+    ticketsQuery,
   ]);
   const badges: Record<string, number> = {
     "/admin/liberacoes": pendingReleases ?? 0,
@@ -97,9 +104,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/suporte": openTickets ?? 0,
   };
 
-  const visible = nav.filter(
+  const allowed = nav.filter(
     (i) => "group" in i || (!i.soon && (!i.module || can(staff, i.module, "read")))
   );
+  // título de grupo só aparece se houver pelo menos um item dele que a pessoa vê (ex.: vendedor sem "Catálogo")
+  const visible = allowed.filter((i, idx) => {
+    if (!("group" in i)) return true;
+    const next = allowed[idx + 1];
+    return !!next && !("group" in next);
+  });
+  // quem trabalha numa loja só não tem seletor: mostra a loja dele, para não haver dúvida de onde está
+  const fixedStore = !scope.multi && !scope.canAll ? scope.current : null;
   // itens do celular, com o grupo de cada um (para a gaveta "Mais")
   let group = "Geral";
   const mobileItems: MobileNavItem[] = [];
@@ -118,6 +133,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Link>
         {scope.multi && (
           <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} />
+        )}
+        {fixedStore && (
+          <div className="px-1 pb-4">
+            <span className="mb-1.5 block px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b7080]">Loja</span>
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-3 pr-2.5 text-[13.5px] font-semibold text-white">
+              <span aria-hidden>🏬</span>
+              <span className="min-w-0 flex-1 truncate">{fixedStore.name}</span>
+            </div>
+          </div>
         )}
         {visible.map((item, i) =>
           "group" in item ? (
@@ -161,6 +185,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="min-w-0 truncate text-right text-[12.5px] leading-tight text-[#aeb4c0]">
               <b className="block truncate text-white">{staff.display_name ?? "Operador"}</b>
               {staff.role.name}
+              {fixedStore && <> · 🏬 {fixedStore.name.replace(/^Intell\s+/i, "")}</>}
             </span>
           )}
         </div>

@@ -8,6 +8,7 @@ import { CouponScopeFields, CouponValueFields } from "@/components/admin/coupon-
 import { MoneyInput } from "@/components/admin/money-input";
 import { saveCoupon, toggleCoupon } from "./actions";
 import { getOwner } from "@/lib/settings";
+import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 
 export const metadata = { title: "Cupons" };
 
@@ -225,6 +226,12 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
               )}
             </fieldset>
           </form>
+          {editing && (
+            <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
+              <Authorship table="coupons" id={editing.id} />
+              <ChangeHistory sources={[{ table: "coupons", keys: [editing.id] }]} />
+            </div>
+          )}
         </Card>
       </div>
     </>

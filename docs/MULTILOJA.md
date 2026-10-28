@@ -11,17 +11,19 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 | Etapa | O que é | Situação |
 |---|---|---|
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
-| 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | Escrita (`0031_store_stock.sql`) — aplicar e testar |
-| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 escrita (regra no banco, `0036`) — 3d-2 estoque/venda manual, 3d-3 painel inicial/liberações/clientes/chamados, 3d-4 push a fazer |
+| 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | ✅ Aplicada (`0031`) · correção das saídas de estoque em `0039` · testada no regressivo de 28/10 |
+| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 ✅ (regra no banco, `0036`+`0037`) · 3d-2 ✅ (estoque e venda manual por loja, `0038`, regressivo 28/10) · 3d-3 ✅ (painel inicial, liberações, clientes; pedido e produtos com a loja) · 3d-4 ✅ (avisos push por loja, `0041` aplicada; conferido 28/10 com o Vendedor da Bataguassu) — **fase 3 concluída** |
 | 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
   a regra passa a ser por loja (mesmo e-mail pode pedir em Venceslau e em Assis). → fica para a etapa 4,
   junto com o avise-me por loja no site.
-- Etapa 2 manteve `product_variants.stock/reserved` como **total da rede** (recalculado das lojas). O site e os
-  avisos de estoque ainda leem o total: com uma loja só, é o estoque dela. Na etapa 4 o site passa a ler o
-  estoque da loja escolhida, e os avisos de estoque (push e avise-me) passam a ser por loja.
+- ~~Etapa 2 manteve `product_variants.stock/reserved` como total da rede.~~ **Desde a 0038 (3d-2),
+  `product_variants.stock/reserved` espelham a LOJA PRINCIPAL** (a que vende pelo site até a etapa 4), para o
+  site não mostrar "em estoque" algo que só outra loja tem. O total da rede aparece em Estoque → "Todas as
+  lojas" (soma de `store_stock`). Na etapa 4 o site passa a ler o estoque da loja escolhida, e os avisos de
+  estoque (push e avise-me) passam a ser por loja.
 - Cupons por loja (`coupon_stores`) passam a valer na etapa 4, quando o cálculo do checkout (`checkout_calc`)
   receber a loja.
 - Etapa 3: tela de Estoque e ajuste por contagem passam a trabalhar na loja selecionada (hoje usam o total).
@@ -39,8 +41,33 @@ Notas para as próximas etapas:
   movimentações e avise-me das lojas dela (e nos próprios, como cliente); áreas: só altera as das lojas dela.
   Ações com a chave de serviço conferem no código (`staffCanStore`): pedidos e liberações. Estoque e venda
   manual exigem acesso à loja principal até a 3d-2 (`principalIfAllowed`).
-- **Ainda leem com a chave de serviço (sem a regra do banco) até a 3d-3:** painel inicial (números),
-  lista de Liberações e Clientes. Não colocar ninguém "só de uma loja" em produção antes da 3d-3.
+- 3d-2: Estoque mostra e movimenta a loja escolhida (entrada e ajuste conferem o acesso à loja); em "Todas as
+  lojas" mostra o total da rede com o saldo de cada loja, a entrada pede a loja e o ajuste pede o seletor.
+  Venda manual sai da loja escolhida (em "Todas", da principal), via `create_manual_order(p_store)`.
+- **Regressivo automatizado (28/10, Playwright, superadmin):** entrada e ajuste na principal e na Bataguassu; site
+  continua "esgotado" com estoque só na Bataguassu; "Todas as lojas" soma e mostra o saldo por loja; venda manual
+  bloqueia item sem saldo na loja e baixa da loja certa; cancelamento devolve na loja do pedido; Pedidos filtra por
+  loja; telas do painel e da loja abrem sem erro; seletor e Estoque no celular (390 px). Achou e corrigiu: saídas
+  de estoque recusadas (`0039`). Dados do teste desfeitos (saldos voltaram; o pedido #564747 ficou como cancelado).
+  **Não testado:** pessoa "só de uma loja" (precisa de uma segunda conta da equipe).
+- ~~Achados do regressivo~~ corrigidos na 3d-3: o pedido mostra a loja e usa endereço/horário/assinatura dela;
+  Produtos (lista e edição) mostram o estoque da loja escolhida, ou a soma com o saldo de cada loja.
+- 3d-3: Painel inicial, Liberações e Clientes filtram SEMPRE pela loja (`storeFilterIds`; em Clientes,
+  `customerStoreIds`, que não filtra para quem vê a rede toda numa rede de uma loja só). Clientes de uma loja =
+  quem tem pedido (qualquer status) ou chamado nela; a ficha do cliente confere isso para quem é só de algumas
+  lojas (`customerInStores`). Testado com superadmin nas duas lojas e, em 28/10, com uma conta "só de uma loja"
+  (Vendedor, só Bataguassu, que também comprou como cliente em Presidente Venceslau): Painel inicial, Pedidos,
+  Clientes, planilha, Liberações e Suporte só com a Bataguassu; pedido e ficha de cliente de Presidente Venceslau
+  pelo link → "não encontrado"; Estoque, Produtos, Equipe e Configurações (fora do cargo) → volta ao Painel. Ajustes
+  do teste: o menu mostra a loja da pessoa, grupo de menu vazio some, contadores do menu e "estoque mínimo" seguem
+  a loja, e cada aviso de "Precisa de ação" só aparece para quem pode abrir a tela dele.
+  **Antes de colocar alguém "só de uma loja" em produção: publicar estas mudanças na Vercel** (o site publicado
+  ainda mostrava ao Vendedor os números da loja principal).
+- 3d-4: `notify_staff(..., p_store)` grava a loja do aviso (pedido, chamado, liberação; estoque = principal até a
+  etapa 4); `/api/push/dispatch` envia só para quem tem a loja (`inStore`, mesma regra do `can_store`); histórico com
+  política restritiva `staff_notifications_store` e filtro do seletor. Aviso com `store_id` vazio = da rede (todos).
+  Avisos antigos ficaram com a loja principal (padrão da 0030).
+- Próxima: etapa 4 (site escolhe a loja: "Sua loja", estoque, checkout, WhatsApp e avisos de estoque por loja).
 
 ---
 

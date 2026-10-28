@@ -13,6 +13,7 @@ import { addMember, deleteRole, removeMember, renewInvite, revokeInvite, saveRol
 import { getStoreScope } from "@/lib/admin-store";
 import { storeAccessByUser } from "@/lib/staff-stores";
 import { StoreAccessPicker } from "@/components/admin/store-access-picker";
+import { ChangeHistory } from "@/components/admin/authorship";
 
 export const metadata = { title: "Equipe e cargos" };
 
@@ -61,6 +62,21 @@ export default async function EquipePage({
 
   const until = (iso: string) =>
     new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+
+  // histórico (autoria): nome legível de cada registro (pessoa, cargo, permissão, loja de alguém)
+  const personName = (id: string) => members.find((m) => m.user_id === id)?.display_name || emailOf.get(id) || "pessoa removida";
+  const historyLabels: Record<string, string> = {};
+  for (const m of members) historyLabels[m.user_id] = personName(m.user_id);
+  for (const r of roles) {
+    historyLabels[r.id] = `Cargo ${r.name}`;
+    for (const mod of MODULES) {
+      historyLabels[`${r.id}:${mod.id}:read`] = `Cargo ${r.name} · ${mod.label} (ver)`;
+      historyLabels[`${r.id}:${mod.id}:write`] = `Cargo ${r.name} · ${mod.label} (editar)`;
+    }
+  }
+  for (const m of members)
+    for (const s of storeRows ?? []) historyLabels[`${m.user_id}:${s.id}`] = `${personName(m.user_id)} · loja ${s.name}`;
+  for (const i of invites) historyLabels[i.id] = `Convite de ${i.display_name}`;
 
   return (
     <>
@@ -352,6 +368,22 @@ export default async function EquipePage({
           )}
         </Card>
       </div>
+
+      {/* autoria: quem mudou equipe, cargos, permissões e lojas de cada pessoa */}
+      <Card className="mt-5 p-5 sm:p-6">
+        <ChangeHistory
+          sources={[
+            { table: "staff_users", keys: null },
+            { table: "staff_store_access", keys: null },
+            { table: "roles", keys: null },
+            { table: "role_permissions", keys: null },
+            { table: "staff_invites", keys: null },
+          ]}
+          labels={historyLabels}
+          limit={50}
+          title="Histórico da equipe e dos cargos"
+        />
+      </Card>
     </>
   );
 }

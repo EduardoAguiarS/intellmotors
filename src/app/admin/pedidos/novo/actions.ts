@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { digits, isValidCpf, isValidPhone } from "@/lib/validators";
-import { principalIfAllowed } from "@/lib/admin-store";
+import { getStoreScope, workingStore } from "@/lib/admin-store";
 
 export type ManualOrderInput = {
   customer: { name: string; whatsapp: string; cpf: string; email: string };
@@ -19,9 +19,9 @@ export type ManualOrderInput = {
 export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const staff = await getStaff();
   if (!staff || !can(staff, "orders", "write")) return { ok: false, error: "Seu cargo não pode registrar pedidos." };
-  // multiloja: até a 3d-2 a venda manual sai do estoque da loja principal
-  if (!(await principalIfAllowed(staff.user_id)))
-    return { ok: false, error: "Por enquanto a venda manual sai do estoque da loja principal, e seu acesso não inclui ela." };
+  // multiloja: a venda sai do estoque da loja escolhida no seletor (em "Todas as lojas", da principal)
+  const store = workingStore(await getStoreScope(staff.user_id));
+  if (!store) return { ok: false, error: "Seu acesso não inclui nenhuma loja." };
 
   const name = input.customer.name.trim();
   if (!name) return { ok: false, error: "Informe o nome do cliente." };
@@ -65,9 +65,12 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
     p_fee_cents: input.feeCents,
     p_payment_note: input.paymentNote,
     p_note: input.note,
+    p_store: store.id,
   });
   if (error || !data) {
-    if (error?.message.startsWith("insufficient_stock")) return { ok: false, error: "Algum item não tem estoque disponível suficiente." };
+    if (error?.message.startsWith("insufficient_stock"))
+      return { ok: false, error: `Algum item não tem estoque disponível suficiente em ${store.name}.` };
+    if (error?.message.includes("invalid_store")) return { ok: false, error: `${store.name} está inativa e não pode registrar vendas.` };
     return { ok: false, error: `Não foi possível registrar: ${error?.message}` };
   }
 
@@ -77,7 +80,7 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
     action: "order.manual_create",
     entity: "orders",
     entity_id: order.id,
-    data: { number: order.number, total_cents: order.total_cents, payment: input.paymentNote },
+    data: { number: order.number, total_cents: order.total_cents, payment: input.paymentNote, store: store.name },
   });
   revalidatePath("/admin", "layout");
   revalidatePath("/", "layout");

@@ -17,6 +17,8 @@ import { AutoSubmitForm } from "@/components/store/auto-submit-form";
 import { BinhoFields } from "@/components/admin/binho-fields";
 import { ProductVideoInput } from "@/components/admin/product-video-input";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
+import { getStoreScope, stockForScope, type ScopedStock } from "@/lib/admin-store";
+import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -64,7 +66,16 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
   if (!data) notFound();
   const product = data as unknown as Product;
   const images = sortImages(product.images);
-  const variants = [...product.variants].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  // multiloja: o saldo mostrado segue a loja escolhida no seletor (em "Todas as lojas", a soma, com cada loja embaixo)
+  const scope = await getStoreScope(staff.user_id);
+  const scoped = await stockForScope(scope, product.variants.map((v) => v.id));
+  const stockLabel = scope.multi ? scope.current?.name ?? "todas as lojas" : null;
+  const variants = [...product.variants]
+    .map((v) => {
+      const s = scoped?.get(v.id);
+      return scoped ? { ...v, stock: s?.stock ?? 0, reserved: s?.reserved ?? 0 } : v;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const variantName = new Map(variants.map((v) => [v.id, v.name]));
   // capa do produto = 1ª foto geral; capa de cada variação = 1ª foto dela (a ordem já vem de sort_order)
   const productCoverId = (images.find((im) => !im.variant_id) ?? images[0])?.id;
@@ -133,6 +144,18 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
               )}
             </fieldset>
           </form>
+          {/* autoria: quem criou, última alteração e o histórico de preço e cadastro (produto + variações) */}
+          <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
+            <Authorship table="products" id={product.id} />
+            <ChangeHistory
+              sources={[
+                { table: "products", keys: [product.id] },
+                { table: "product_variants", keys: variants.map((v) => v.id) },
+              ]}
+              labels={Object.fromEntries(variants.map((v) => [v.id, v.name === "Padrão" ? "Preço e variação" : `Variação ${v.name}`]))}
+              title="Histórico de preço e cadastro"
+            />
+          </div>
         </Card>
 
         {/* Fotos */}
@@ -222,11 +245,15 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
         <Section
           first
           title="Variações e preço"
-          desc="Cada variação tem preço e estoque próprios. Para repor estoque use Estoque → Entrada; aqui o saldo é só leitura."
+          desc={
+            stockLabel
+              ? `Cada variação tem preço próprio e estoque por loja. Saldo mostrado: 🏬 ${stockLabel} (troque no seletor de loja). Para repor use Estoque → Entrada; aqui o saldo é só leitura.`
+              : "Cada variação tem preço e estoque próprios. Para repor estoque use Estoque → Entrada; aqui o saldo é só leitura."
+          }
         >
           <div className="mt-2">
             {variants.map((v) => (
-              <VariantRowForm key={v.id} productId={product.id} v={v} canWrite={canWrite} />
+              <VariantRowForm key={v.id} productId={product.id} v={v} canWrite={canWrite} byStore={scoped?.get(v.id)?.byStore} />
             ))}
           </div>
 
@@ -245,7 +272,9 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
   );
 }
 
-function VariantRowForm({ productId, v, canWrite }: { productId: string; v: VariantRow; canWrite: boolean }) {
+function VariantRowForm({
+  productId, v, canWrite, byStore,
+}: { productId: string; v: VariantRow; canWrite: boolean; byStore?: ScopedStock["byStore"] }) {
   const avail = v.stock - v.reserved;
   const tone = avail <= 0 ? "bad" : avail <= (v.min_stock ?? 0) ? "warn" : "ok";
   return (
@@ -271,9 +300,12 @@ function VariantRowForm({ productId, v, canWrite }: { productId: string; v: Vari
         </Field>
         <div>
           <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Estoque</span>
-          <div className="flex h-[42px] flex-col justify-center">
+          <div className="flex min-h-[42px] flex-col justify-center">
             <Chip tone={tone}>{avail <= 0 ? "Esgotado" : `${avail} disponíve${avail === 1 ? "l" : "is"}`}</Chip>
             <span className="mt-0.5 text-[11px] text-muted">{v.stock} físico · {v.reserved} reservado</span>
+            {byStore && byStore.length > 0 && (
+              <span className="text-[11px] text-ink-2">{byStore.map((s) => `${s.name} ${s.avail}`).join(" · ")}</span>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-3 pb-1.5">

@@ -10,9 +10,17 @@ export const cors = {
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-export function adminClient() {
+/**
+ * Cliente com a chave de serviço. `via` e `actor` dizem ao banco quem fez cada gravação (autoria, migration 0040):
+ * via = "mercado_pago" (aviso do Mercado Pago), "mp_verificacao" (verificação automática ou botão do painel),
+ * "site" (cliente pagando); actor = id da pessoa, quando há uma (cliente pagando, operador que clicou).
+ */
+export function adminClient(who: { via: string; actor?: string | null }) {
+  const headers: Record<string, string> = { "x-actor-via": who.via };
+  if (who.actor) headers["x-actor"] = who.actor;
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
+    global: { headers },
   });
 }
 

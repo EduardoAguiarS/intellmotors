@@ -6,6 +6,7 @@ import { STORE_COLUMNS, formatCnpj, formatWhatsapp, storeAddress, type Store } f
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { saveStore } from "./actions";
+import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 
 export const metadata = { title: "Lojas" };
 
@@ -173,6 +174,12 @@ export default async function LojasPage({ searchParams }: Props) {
                 )}
               </fieldset>
             </form>
+            {editing && (
+              <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
+                <Authorship table="stores" id={editing.id} />
+                <ChangeHistory sources={[{ table: "stores", keys: [editing.id] }]} />
+              </div>
+            )}
           </Card>
           <p className="mt-3 flex gap-1.5 text-xs text-muted">
             <span>💡</span>Loja nova começa com estoque zerado e sem áreas de entrega. Por enquanto, as áreas e a equipe continuam valendo para a loja principal.

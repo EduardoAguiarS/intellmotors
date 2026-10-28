@@ -4,6 +4,7 @@ import { filterSortCustomers, fmtPhone, listCustomers, listStockAlerts } from "@
 import { brl } from "@/lib/format";
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { customerStoreIds, getStoreScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Clientes" };
 
@@ -25,11 +26,14 @@ const SORTS = [
 ];
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePermission("customers", "read");
+  const staff = await requirePermission("customers", "read");
   const sp = await searchParams;
   const aba = sp.aba === "avise-me" ? "avise-me" : "clientes";
 
-  const [all, alerts] = await Promise.all([listCustomers(), listStockAlerts()]);
+  // multiloja (3d-3): com uma loja escolhida (ou para quem é só de algumas), só quem comprou ou abriu chamado nela
+  const scope = await getStoreScope(staff.user_id);
+  const ids = customerStoreIds(scope);
+  const [all, alerts] = await Promise.all([listCustomers(ids), listStockAlerts(ids)]);
   const customers = all.filter((c) => !c.isStaff || c.orders > 0);
   const buyers = customers.filter((c) => c.orders > 0);
   const revenue = buyers.reduce((s, c) => s + c.spent, 0);
@@ -41,7 +45,16 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Clientes"
-        desc="Quem se cadastrou na loja, quanto comprou e como falar com cada um."
+        desc={
+          ids && (scope.multi || !scope.canAll) ? (
+            <>
+              Quem comprou ou abriu chamado em <b className="text-ink">🏬 {scope.current?.name ?? "suas lojas"}</b>, quanto gastou e como falar
+              com cada um.
+            </>
+          ) : (
+            "Quem se cadastrou na loja, quanto comprou e como falar com cada um."
+          )
+        }
         actions={
           <a href={`/admin/clientes/exportar${exportQs.size ? `?${exportQs}` : ""}`} className={btn("default", "sm")}>
             ⬇ Exportar planilha
@@ -52,7 +65,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
       {/* números rápidos (dois por linha no celular) */}
       <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
-          { label: "Clientes cadastrados", value: customers.length.toLocaleString("pt-BR") },
+          { label: ids ? "Clientes da loja" : "Clientes cadastrados", value: customers.length.toLocaleString("pt-BR") },
           {
             label: "Já compraram",
             value: `${buyers.length.toLocaleString("pt-BR")}${customers.length ? ` (${Math.round((buyers.length / customers.length) * 100)}%)` : ""}`,
@@ -100,7 +113,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           {list.length === 0 ? (
             <div className="px-6 py-14 text-center text-muted">
               <div className="text-4xl">👤</div>
-              <p className="mt-3 font-semibold text-ink">{customers.length ? "Ninguém com esses filtros." : "Nenhum cliente cadastrado ainda."}</p>
+              <p className="mt-3 font-semibold text-ink">
+                {customers.length
+                  ? "Ninguém com esses filtros."
+                  : ids
+                    ? "Ainda ninguém comprou ou abriu chamado nesta loja."
+                    : "Nenhum cliente cadastrado ainda."}
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">

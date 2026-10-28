@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     console.warn("MP_WEBHOOK_SECRET não configurado: assinatura não verificada (a order ainda é consultada na API)");
   }
 
-  const db = adminClient();
+  const db = adminClient({ via: "mercado_pago" }); // autoria: "Sistema · Mercado Pago"
 
   // idempotência: cada notificação é gravada uma vez
   const eventId = String((body as { id?: string | number }).id ?? req.headers.get("x-request-id") ?? `${dataId}:${Date.now()}`);

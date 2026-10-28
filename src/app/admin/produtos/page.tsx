@@ -8,6 +8,7 @@ import {
 } from "@/lib/products";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { OptimizePhotos } from "@/components/admin/optimize-photos";
+import { getStoreScope, stockForScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Produtos" };
 
@@ -78,14 +79,27 @@ export default async function ProdutosPage({ searchParams }: Props) {
     if (featIds.length) query = query.not("id", "in", `(${featIds.join(",")})`);
   }
 
-  const [{ data, error }, { data: categories }, owner, { count: binhoCount }] = await Promise.all([
+  const scope = await getStoreScope(staff.user_id);
+  const [{ data, error }, { data: categories }, owner, { count: binhoCount }, scoped] = await Promise.all([
     query,
     supabase.from("categories").select("id, name").order("sort_order"),
     getOwner(),
     // quantos produtos ativos têm o selo (vitrine "O Binho recomenda" da home)
     supabase.from("products").select("*", { count: "exact", head: true }).eq("binho_pick", true).eq("active", true),
+    // multiloja: "Disponível" segue a loja escolhida no seletor (em "Todas as lojas", o total da rede)
+    stockForScope(scope),
   ]);
-  const products = (data ?? []) as unknown as Row[];
+  const products = ((data ?? []) as unknown as Row[]).map((p) =>
+    scoped
+      ? {
+          ...p,
+          variants: p.variants.map((v) => {
+            const s = scoped.get(v.id);
+            return { ...v, stock: s?.stock ?? 0, reserved: s?.reserved ?? 0 };
+          }),
+        }
+      : p
+  );
   const filtering = !!(q || cat || vitrine || status !== "ativos");
 
   return (
@@ -154,7 +168,14 @@ export default async function ProdutosPage({ searchParams }: Props) {
                   <th className="px-4 py-3 font-semibold">Produto</th>
                   <th className="px-4 py-3 font-semibold">Categoria</th>
                   <th className="px-4 py-3 font-semibold">Preço</th>
-                  <th className="px-4 py-3 font-semibold">Disponível</th>
+                  <th className="px-4 py-3 font-semibold">
+                    Disponível
+                    {scope.multi && (
+                      <span className="block font-normal normal-case tracking-normal">
+                        🏬 {scope.current?.name ?? "total da rede"}
+                      </span>
+                    )}
+                  </th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3" />
                 </tr>
@@ -224,7 +245,11 @@ export default async function ProdutosPage({ searchParams }: Props) {
         )}
       </Card>
       <p className="mt-3 flex gap-1.5 text-xs text-muted">
-        <span>💡</span>Verde: em estoque · amarelo: no mínimo ou abaixo · vermelho: esgotado. “Disponível” já desconta as reservas de pedidos aguardando pagamento.
+        <span>💡</span>
+        <span>
+          Verde: em estoque · amarelo: no mínimo ou abaixo · vermelho: esgotado. “Disponível” já desconta as reservas de pedidos aguardando pagamento.
+          {scope.multi && ` Números de: ${scope.current?.name ?? "todas as lojas somadas"} (troque no seletor de loja).`}
+        </span>
       </p>
     </>
   );

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { getStaff } from "@/lib/auth";
+import { can, getStaff } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { Card } from "@/components/admin/ui";
 import { Donut, RevenueChart } from "@/components/admin/dashboard-charts";
 import { PushNudge } from "@/components/admin/push-settings";
+import { getStoreScope, stockForScope, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Painel" };
 
@@ -53,22 +54,52 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
 
   const supabase = await createClient();
   const db = createServiceClient();
-  const [{ data }, { data: awaitingRows }, { count: pendingReleases }, { data: variants }, { data: alerts }, { data: releaseCities }, { count: paidToSeparate }] =
+
+  // multiloja (3d-3): todos os números seguem a loja escolhida no seletor. O filtro vale SEMPRE (não só o RLS):
+  // quem é da equipe e também compra lê as próprias compras de qualquer loja, e elas não entram no resumo.
+  const scope = staff ? await getStoreScope(staff.user_id) : null;
+  const ids = scope ? storeFilterIds(scope) : [];
+  // com seletor, ou para quem trabalha numa loja só (sem seletor, mas a loja precisa estar clara)
+  const storeLabel = scope && (scope.multi || !scope.canAll) ? scope.current?.name ?? "todas as lojas" : null;
+
+  let qOrders = supabase
+    .from("orders")
+    .select(
+      "id, status, total_cents, payment_method, channel, created_at, paid_at, items:order_items(quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
+    )
+    .gte("created_at", prevStart.toISOString())
+    .limit(5000);
+  let qAwaiting = supabase.from("orders").select("total_cents, payment_method").eq("status", "awaiting_payment");
+  let qReleases = supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending");
+  let qAlerts = db.from("stock_alerts").select("variant_id").is("notified_at", null);
+  let qCities = db.from("sale_release_requests").select("city").gte("created_at", start.toISOString());
+  let qToSeparate = supabase.from("orders").select("*", { count: "exact", head: true }).eq("status", "paid");
+  if (ids) {
+    qOrders = qOrders.in("store_id", ids);
+    qAwaiting = qAwaiting.in("store_id", ids);
+    qReleases = qReleases.in("store_id", ids);
+    qAlerts = qAlerts.in("store_id", ids);
+    qCities = qCities.in("store_id", ids);
+    qToSeparate = qToSeparate.in("store_id", ids);
+  }
+
+  const [{ data }, { data: awaitingRows }, { count: pendingReleases }, { data: variantRows }, { data: alerts }, { data: releaseCities }, { count: paidToSeparate }, scoped] =
     await Promise.all([
-      supabase
-        .from("orders")
-        .select(
-          "id, status, total_cents, payment_method, channel, created_at, paid_at, items:order_items(quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
-        )
-        .gte("created_at", prevStart.toISOString())
-        .limit(5000),
-      supabase.from("orders").select("total_cents, payment_method").eq("status", "awaiting_payment"),
-      supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
+      qOrders,
+      qAwaiting,
+      qReleases,
       supabase.from("product_variants").select("id, stock, reserved, min_stock, active"),
-      db.from("stock_alerts").select("variant_id").is("notified_at", null),
-      db.from("sale_release_requests").select("city").gte("created_at", start.toISOString()),
-      supabase.from("orders").select("*", { count: "exact", head: true }).eq("status", "paid"),
+      qAlerts,
+      qCities,
+      qToSeparate,
+      scope ? stockForScope(scope) : Promise.resolve(null),
     ]);
+  // estoque mínimo: saldo da loja escolhida (com uma loja só, o número da variação já é o dela)
+  const variants = (variantRows ?? []).map((v) => {
+    if (!scoped) return v;
+    const s = scoped.get(v.id);
+    return { ...v, stock: s?.stock ?? 0, reserved: s?.reserved ?? 0 };
+  });
 
   const orders = (data ?? []) as unknown as Order[];
   const when = (o: Order) => new Date(o.paid_at ?? o.created_at);
@@ -136,12 +167,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   (releaseCities ?? []).forEach((r) => r.city && cities.set(r.city, (cities.get(r.city) ?? 0) + 1));
   const topCities = [...cities.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
 
+  // cada aviso só aparece para quem pode abrir a tela dele (ex.: vendedor sem Estoque não vê "estoque mínimo")
+  const sees = (module: string) => !!staff && can(staff, module, "read");
   const actions = [
-    pendingReleases ? { tone: "bad", icon: "📍", text: <><b>{pendingReleases} liberação(ões)</b> esperando resposta</>, href: "/admin/liberacoes" } : null,
-    sellerWaiting ? { tone: "warn", icon: "⏳", text: <><b>{sellerWaiting} pedido(s)</b> “combinar com o vendedor” para confirmar</>, href: "/admin/pedidos?aba=aguardando" } : null,
-    toSeparate ? { tone: "info", icon: "📦", text: <><b>{toSeparate} pedido(s) pago(s)</b> aguardando separação</>, href: "/admin/pedidos?aba=pagos" } : null,
-    low ? { tone: "warn", icon: "📉", text: <><b>{low} item(ns)</b> no estoque mínimo</>, href: "/admin/estoque?filtro=baixo" } : null,
-    waitingAlerts ? { tone: "info", icon: "🔔", text: <><b>{waitingAlerts} cliente(s)</b> no avise-me</>, href: "/admin/estoque?filtro=esgotado" } : null,
+    pendingReleases && sees("releases") ? { tone: "bad", icon: "📍", text: <><b>{pendingReleases} liberação(ões)</b> esperando resposta</>, href: "/admin/liberacoes" } : null,
+    sellerWaiting && sees("orders") ? { tone: "warn", icon: "⏳", text: <><b>{sellerWaiting} pedido(s)</b> “combinar com o vendedor” para confirmar</>, href: "/admin/pedidos?aba=aguardando" } : null,
+    toSeparate && sees("orders") ? { tone: "info", icon: "📦", text: <><b>{toSeparate} pedido(s) pago(s)</b> aguardando separação</>, href: "/admin/pedidos?aba=pagos" } : null,
+    low && sees("inventory") ? { tone: "warn", icon: "📉", text: <><b>{low} item(ns)</b> no estoque mínimo</>, href: "/admin/estoque?filtro=baixo" } : null,
+    waitingAlerts && sees("inventory") ? { tone: "info", icon: "🔔", text: <><b>{waitingAlerts} cliente(s)</b> no avise-me</>, href: "/admin/estoque?filtro=esgotado" } : null,
   ].filter(Boolean) as { tone: string; icon: string; text: ReactNode; href: string }[];
   const toneCls: Record<string, string> = { bad: "bg-red/10 text-[#7a1f23]", warn: "bg-amber/10 text-[#6b4300]", info: "bg-blue-50 text-blue-800" };
 
@@ -187,7 +220,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">{greeting}, {staff?.display_name ?? "equipe"}</h1>
           <p className="mt-1 text-sm text-muted">
-            {now.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" })} · resumo da loja
+            {now.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" })} ·{" "}
+            {storeLabel ? <b className="text-ink">🏬 {storeLabel}</b> : "resumo da loja"}
           </p>
         </div>
         <div className="flex w-full gap-1 rounded-full border border-line bg-white p-1 sm:w-auto">

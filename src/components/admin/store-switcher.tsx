@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { setAdminStore } from "@/lib/admin-store-actions";
 
 type Opt = { id: string; name: string; city: string; state: string; active: boolean };
@@ -28,6 +29,14 @@ export function StoreSwitcher({
   const box = useRef<HTMLDivElement>(null);
   const current = stores.find((s) => s.id === currentId) ?? null;
   const label = current?.name ?? "Todas as lojas";
+
+  // trocar de loja recarrega A MESMA tela, com os mesmos filtros e busca (só tira o aviso de "salvo"/erro)
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const keep = new URLSearchParams(params.toString());
+  keep.delete("ok");
+  keep.delete("erro");
+  const here = pathname ? `${pathname}${keep.size ? `?${keep}` : ""}` : next;
 
   // fecha ao tocar fora ou apertar Esc
   useEffect(() => {
@@ -103,7 +112,7 @@ export function StoreSwitcher({
             compact ? "right-0 w-[260px]" : "left-1 right-1"
           }`}
         >
-          <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="next" value={here} />
           {canAll && (
             <>
               {option("todas", "Todas as lojas", "Visão da rede inteira", currentId === null)}

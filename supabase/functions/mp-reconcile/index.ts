@@ -47,7 +47,8 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => ({}))) as { order_id?: string };
   if (caller.kind === "staff" && !body.order_id) return json({ error: "order_id_required" }, 400);
 
-  const db = adminClient();
+  // autoria: "Sistema · verificação do Mercado Pago"; pelo botão do painel, fica o nome de quem clicou
+  const db = adminClient({ via: "mp_verificacao", actor: caller.kind === "staff" ? caller.userId : null });
   const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
 
   let query = db

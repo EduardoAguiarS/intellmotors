@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     if (!body.order_id || (body.method !== "pix" && body.method !== "card")) return json({ error: "bad_request" }, 400);
 
     // 2) o pedido precisa ser dele, estar aguardando e dentro da reserva
-    const db = adminClient();
+    const db = adminClient({ via: "site", actor: user.id }); // autoria: o próprio cliente
     const { data: order } = await db
       .from("orders")
       .select("id, number, user_id, status, total_cents, payment_method, max_installments, reserved_until, customer")

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
-import { PAID_STATUSES, fmtPhone, getCustomer } from "@/lib/customers";
+import { PAID_STATUSES, customerInStores, fmtPhone, getCustomer } from "@/lib/customers";
 import { brl } from "@/lib/format";
-import { waTo } from "@/lib/store";
+import { STORE, waTo } from "@/lib/store";
+import { customerStoreIds, getStoreScope, shortStoreName } from "@/lib/admin-store";
 import { ORDER_STATUS } from "@/lib/orders";
 import { TICKET_STATUS, TICKET_TYPE, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, PageHeader, Section, btn } from "@/components/admin/ui";
+import { Authorship } from "@/components/admin/authorship";
 
 export const metadata = { title: "Cliente" };
 
@@ -20,14 +22,21 @@ type Order = {
   total_cents: number;
   created_at: string | null;
   delivery: string;
+  store_id: string;
   items: { product_name: string; variant_name: string; quantity: number }[];
 };
 
 export default async function ClientePage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("customers", "read");
+  const staff = await requirePermission("customers", "read");
   const { id } = await params;
-  const c = await getCustomer(id);
+  // multiloja (3d-3): quem é só de algumas lojas só abre cliente que comprou ou abriu chamado nelas (nem colando o
+  // link); pedidos, chamados e avise-me mostrados seguem a loja escolhida no seletor
+  const scope = await getStoreScope(staff.user_id);
+  if (!scope.canAll && !(await customerInStores(id, scope.stores.map((s) => s.id)))) notFound();
+  const c = await getCustomer(id, customerStoreIds(scope));
   if (!c) notFound();
+  const storeName = new Map(scope.stores.map((s) => [s.id, shortStoreName(s.name)]));
+  const showStore = scope.multi && !scope.current;
 
   const p = c.profile as Record<string, string | null> | null;
   const orders = c.orders as unknown as Order[];
@@ -43,12 +52,22 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
     <>
       <PageHeader
         title={name}
-        desc={`Cliente desde ${date(p?.created_at ?? c.user.created_at)}${c.user.app_metadata?.provider === "google" ? " · entrou com Google" : ""}`}
+        desc={
+          <>
+            Cliente desde {date(p?.created_at ?? c.user.created_at)}
+            {c.user.app_metadata?.provider === "google" && " · entrou com Google"}
+            {scope.multi && scope.current && (
+              <>
+                {" "}· pedidos e chamados de <b className="text-ink">🏬 {scope.current.name}</b>
+              </>
+            )}
+          </>
+        }
         actions={
           <>
             {p?.whatsapp && (
               <a
-                href={waTo(p.whatsapp, `Olá, ${first}! Aqui é da Intell Motors.`)}
+                href={waTo(p.whatsapp, `Olá, ${first}! Aqui é da ${STORE.name}.`)}
                 target="_blank"
                 rel="noopener"
                 className="rounded-full bg-[#25D366] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1DA851]"
@@ -92,7 +111,10 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
                       <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
                         {o.items.map((i) => `${i.quantity}× ${i.product_name}${i.variant_name !== "Padrão" ? ` (${i.variant_name})` : ""}`).join(", ")}
                       </span>
-                      <span className="text-xs text-muted">{date(o.created_at)}</span>
+                      <span className="text-xs text-muted">
+                        {date(o.created_at)}
+                        {showStore && ` · 🏬 ${storeName.get(o.store_id) ?? "loja"}`}
+                      </span>
                       <b className="text-[13px]">{brl(o.total_cents)}</b>
                       <Chip tone={st.tone}>{st.label}</Chip>
                     </li>
@@ -136,6 +158,8 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
               <div><dt className="text-xs text-muted">Nascimento</dt><dd>{p?.birth_date ? new Date(`${p.birth_date}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</dd></div>
               <div><dt className="text-xs text-muted">Endereço</dt><dd>{address ?? "—"}</dd></div>
             </dl>
+            {/* cadastro do cliente: quem mudou os dados por último (ele mesmo, pelo site, ou a equipe) */}
+            <Authorship table="profiles" id={c.user.id} className="mt-4" />
           </Section>
           {c.alerts.length > 0 && (
             <Section title="Esperando produto (avise-me)">

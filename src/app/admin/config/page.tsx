@@ -8,6 +8,7 @@ import { Card, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { updateSettings } from "./actions";
+import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 
 export const metadata = { title: "Configurações" };
 
@@ -89,6 +90,11 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
               {canWrite && <SubmitButton className={`${btn("primary")} mt-6`}>Salvar configurações</SubmitButton>}
             </fieldset>
           </form>
+          {/* configurações são uma linha só: sem id, pega a única */}
+          <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
+            <Authorship table="store_settings" />
+            <ChangeHistory sources={[{ table: "store_settings", keys: null }]} />
+          </div>
         </Card>
 
         <div className="space-y-5 xl:sticky xl:top-6">
