@@ -51,6 +51,16 @@ body:has(.theme-admin),
 }
 
 /*
+ * Painel: fundo da página escuro POR TRÁS do conteúdo (o conteúdo tem o cinza-claro próprio).
+ * No iPhone, a área da barra de status e o "puxar para baixo" mostram este fundo: fica escuro,
+ * emendado com o topo do painel, em vez de uma faixa branca.
+ */
+html:has(.theme-admin),
+body:has(.theme-admin) {
+  background-color: #14161a;
+}
+
+/*
  * TABELA RESPONSIVA (painel). No celular (até 767 px) cada linha vira um cartão; no computador nada muda.
  * Como usar: <table className="rtable …"> e marque as células (<td>):
  *   data-main           célula principal (produto, cliente, código…): primeira linha do cartão, sem rótulo

@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   manifest: "/painel.webmanifest",
   appleWebApp: { capable: true, title: "Painel Intell", statusBarStyle: "black-translucent" },
   icons: { apple: "/pwa/app-icon?size=180" },
+  // o Next 15 só gera "mobile-web-app-capable"; o iPhone ainda precisa da etiqueta antiga para
+  // respeitar a barra de status translúcida (sem ela, a barra fica clara, separada do topo escuro)
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 export const viewport: Viewport = {
   themeColor: "#14161A",
@@ -55,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pathname = (await headers()).get("x-pathname") ?? "";
   if (pathname === "/admin/entrar") {
     return (
-      <div className="theme-admin min-h-screen">
+      <div className="theme-admin min-h-screen bg-bg">
         {children}
         <InstallApp aboveNav={false} />
       </div>
@@ -97,7 +100,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     // theme-admin: no painel, a cor de marca é o azul do logo (ver globals.css)
-    <div className="theme-admin min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
+    <div className="theme-admin min-h-screen bg-bg lg:grid lg:grid-cols-[256px_1fr]">
       {/* desktop */}
       <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
         <Link href="/admin" aria-label="Painel Intell Solar & Motors" className="px-2.5 pb-5">

@@ -73,7 +73,11 @@ export async function createTicket(input: TicketInput): Promise<{ ok: true; numb
     })
     .select("number")
     .single();
-  if (error || !data) return { ok: false, error: "Não foi possível abrir o chamado agora. Tente de novo ou chame no WhatsApp." };
+  if (error || !data) {
+    // o cliente vê a mensagem amigável; o motivo real fica no log do servidor (terminal / Vercel)
+    console.error("createTicket: falha ao gravar o chamado", error);
+    return { ok: false, error: "Não foi possível abrir o chamado agora. Tente de novo ou chame no WhatsApp." };
+  }
 
   revalidatePath("/admin", "layout");
   revalidatePath("/suporte");

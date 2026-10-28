@@ -422,6 +422,19 @@ Comparado ao PRD (documento de requisitos):
   Testado: login do painel (redireciona e mostra erro de senha), manifesto com escopo `/admin`, ícones
   (normal, adaptável, iPhone e silhueta da barra), rota de envio de push recusando acesso sem senha,
   menu da loja abrindo, navegando e fechando.
+- **Bug corrigido: chamado não abria.** O endereço do site foi salvo no cofre sem `https://`; o aviso de
+  "chamado novo" falhava e, como rodava junto com a criação do chamado, derrubava o chamado inteiro.
+  Correção em duas frentes (migration `0029_push_never_blocks.sql`): (1) **aviso nunca derruba a operação
+  principal** — todos os gatilhos de aviso (push da equipe e avise-me) rodam protegidos; se falharem, chamado,
+  pedido, checkout e estoque seguem normalmente; (2) o envio completa o `https://` sozinho. O erro real do
+  chamado agora também aparece no log do servidor.
+  **Push testado em produção:** chamado criado → aviso gerado → banco chamou o site (200) → entregue a 1
+  aparelho. Migration 0029 aplicada.
+- **iPhone: barra de status clara no app do painel.** O Next 15 gera só a etiqueta nova de "app em tela
+  cheia"; o iPhone ainda precisa da antiga (`apple-mobile-web-app-capable`) para usar a barra translúcida.
+  Incluída, e o fundo da página do painel ficou escuro por trás do conteúdo (a área da barra de status e o
+  "puxar para baixo" não mostram mais branco). No iPhone é preciso **remover e adicionar o app de novo**,
+  porque o iOS lê essas etiquetas só na instalação.
 
 ### Antes de 27/10/2026
 
@@ -553,6 +566,7 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
       select vault.update_secret((select id from vault.secrets where name = 'site_url'), 'https://dominio');
       ```
       O `project_url` e os segredos (`push_dispatch_secret`, `mp_reconcile_secret`) **não** mudam.
+      Sempre com `https://` na frente.
 - [ ] **App do painel na equipe:** cada pessoa remove o app antigo, instala de novo por `https://dominio/admin`
       e ativa as notificações de novo (app e notificações ficam ligados ao endereço onde foram instalados).
       Avisar a equipe no dia.
