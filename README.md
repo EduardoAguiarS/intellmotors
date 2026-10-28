@@ -54,6 +54,7 @@ src/components             componentes da loja (store/) e do painel (admin/); br
 public/brand               arquivo da logo (intellsolar.png)
 public/painel.*            app do painel no celular: manifesto e service worker
 docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
+docs/MULTILOJA.md          desenho do multiloja (em revisão)
 ```
 
 ## Publicar

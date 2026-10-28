@@ -1,0 +1,353 @@
+# Multiloja — desenho do sistema
+
+> Proposta para a Intell Solar & Motors vender por **várias lojas em cidades diferentes**, cada uma com
+> estoque, contato e endereço próprios, num site e num painel só.
+> Escrita para revisão antes do código. Linguagem simples; a parte técnica fica no fim (seção 9).
+
+Situação: **aprovado para a fase 1** · Criado em 27/10/2026
+
+---
+
+## Sumário
+
+1. [Decisões já tomadas](#1-decisões-já-tomadas)
+2. [A ideia central](#2-a-ideia-central)
+3. [O que é da rede e o que é de cada loja](#3-o-que-é-da-rede-e-o-que-é-de-cada-loja)
+4. [Experiência do cliente](#4-experiência-do-cliente)
+5. [Painel da equipe](#5-painel-da-equipe)
+6. [Quem vê o quê (permissões)](#6-quem-vê-o-quê-permissões)
+7. [Casos difíceis e como ficam](#7-casos-difíceis-e-como-ficam)
+8. [Fases de entrega](#8-fases-de-entrega)
+9. [Anexo técnico: banco de dados e funções](#9-anexo-técnico-banco-de-dados-e-funções)
+10. [Como migrar sem parar a loja](#10-como-migrar-sem-parar-a-loja)
+11. [Roteiro de testes](#11-roteiro-de-testes)
+12. [Perguntas ainda abertas](#12-perguntas-ainda-abertas)
+
+---
+
+## 1. Decisões já tomadas
+
+| Pergunta | Decisão | O que isso significa |
+|---|---|---|
+| Preço pode variar por loja? | **Mesmo preço em todas** | O preço continua no produto. Promoção de uma loja só sai por **cupom restrito à loja**. |
+| Como o dinheiro é recebido? | **Uma conta Mercado Pago** | Pagamento, verificação automática e aviso do Mercado Pago não mudam. Cada pedido sabe de qual loja é, e isso separa relatórios e avisos. |
+| Todas vendem os mesmos produtos? | **Mesmo catálogo, estoque diferente** | O produto é cadastrado uma vez; muda só a quantidade em cada loja. |
+| Cliente pode comprar de outra cidade? | **Sim, se a loja entregar no CEP** | Cada loja tem as **próprias áreas de entrega**. Compra sempre da loja escolhida; o checkout confere se ela entrega no CEP. |
+| Vendedor de uma loja vê quais clientes? | **Só os da loja dele** | Quem comprou ou abriu chamado na loja. Protege dados de clientes das outras lojas. |
+| Retirar em outra loja? | **Não: retira na loja do pedido** | Retirada em outra loja fica para a fase 3, junto com a transferência de estoque. |
+| Pix e parcelas por loja? | **Iguais na rede toda** | Configurado uma vez em Configurações, como hoje. |
+| Banners e janela de abertura | **Iguais para todas as lojas** | Uma home só para a rede. |
+| Nota fiscal | **Ainda não definido** | Não afeta a fase 1. A loja ganha um campo **CNPJ opcional**, para não precisar mexer depois. |
+| Lojas reais | **Cadastradas depois, pelo painel** | A fase 1 começa só com a Loja 1 (Presidente Venceslau); as outras entram pela tela Lojas. |
+
+---
+
+## 2. A ideia central
+
+Hoje o sistema pensa como **uma** loja: o endereço e o WhatsApp estão escritos no código e o estoque é um
+número só por produto. A proposta é criar o cadastro de **Lojas** e deixar claro, para cada informação, se ela é:
+
+- **da rede**: igual para todas as lojas (catálogo, clientes, marca); ou
+- **da loja**: cada uma tem a sua (estoque, endereço, WhatsApp, entregas, pedidos, equipe).
+
+**Abrir uma loja nova = um cadastro no painel** (Lojas → Nova loja): dados, CEPs atendidos, equipe e estoque
+inicial. Sem programador, sem mexer no código. É isso que dá escala.
+
+Tudo o que existe hoje vira a **Loja 1 — Presidente Venceslau**. Enquanto houver uma loja só, o site e o
+painel continuam iguais ao que são hoje (o seletor de loja nem aparece).
+
+---
+
+## 3. O que é da rede e o que é de cada loja
+
+| Da rede (um só para todas) | De cada loja |
+|---|---|
+| Catálogo: produtos, fotos, descrições, especificações, categorias | **Estoque** de cada variação (físico, reservado, mínimo) |
+| **Preço** e promoção do produto | Nome, cidade, endereço, horário, foto da fachada |
+| Contas dos clientes | **WhatsApp** e telefone |
+| Marca, banners, janela de abertura, selo Escolha do Binho | Retirada na loja (sim/não) |
+| Configurações de pagamento (Pix, parcelas) | **Áreas de entrega** (CEPs e fretes) |
+| Conta do Mercado Pago | **Pedidos**, vendas manuais, chamados, pedidos de liberação |
+| Cupons da rede | Cupons só daquela loja |
+| | Equipe que trabalha nela |
+| | Notificações (push) da equipe dela |
+
+---
+
+## 4. Experiência do cliente
+
+O objetivo é que o cliente **perceba a loja sem tropeçar nela**: a loja aparece onde importa e é pedida
+só quando precisa.
+
+### 4.1 Topo do site: "Sua loja"
+
+```
+┌────────────────────────────────────────────────────────────┐
+│ ☀ INTELL     📍 Sua loja: Presidente Venceslau ▾   🔍 👤 🛍 ☰ │
+└────────────────────────────────────────────────────────────┘
+```
+
+- **Primeira visita:** o site **sugere** uma loja, sem bloquear a navegação:
+  1. se o cliente já informou CEP antes → a loja que atende aquele CEP;
+  2. senão, pela localização aproximada (só se o cliente permitir) → a loja mais próxima;
+  3. senão → a loja principal (Loja 1).
+  Aparece um aviso discreto: "Mostrando estoque de **Presidente Venceslau**. [Trocar]".
+- **Trocar a loja:** abre uma lista com as lojas (cidade, endereço, horário, "aberta agora") e um campo de
+  CEP: "Digite seu CEP e mostramos quem entrega".
+- A escolha fica salva no aparelho e, com login, na conta do cliente (vale no celular e no computador).
+- No celular, a loja aparece também no menu ☰, no topo.
+
+### 4.2 Catálogo e página do produto
+
+- O selo de estoque ("Em estoque", "Últimas 2", "Esgotado") passa a ser **da loja escolhida**.
+- Página do produto:
+  ```
+  ✔ Disponível em Presidente Venceslau · 3 unidades · pronta entrega
+  Ver em outras lojas ›
+  ```
+  "Ver em outras lojas" lista as demais com estoque e cidade, e um botão "Comprar nesta loja".
+- Esgotado na loja escolhida e disponível em outra:
+  ```
+  Esgotado em Presidente Venceslau
+  ✔ Disponível em Assis (2 un.)  [Comprar em Assis]   🔔 Avise-me aqui
+  ```
+- Filtro no catálogo: **"Só o que tem na minha loja"**.
+
+### 4.3 Carrinho
+
+- O carrinho é **de uma loja** (aparece no topo: "Comprando em Presidente Venceslau").
+- Se o cliente **trocar de loja** com itens no carrinho: os itens continuam, a disponibilidade é conferida de
+  novo e o que faltar fica marcado ("Assis tem só 1"), com a opção de voltar para a loja anterior.
+
+### 4.4 Checkout (as três situações de entrega)
+
+O cliente informa o CEP como hoje. O sistema confere com as **áreas da loja escolhida**:
+
+| Situação | O que o cliente vê |
+|---|---|
+| A loja escolhida entrega no CEP | Entrega normal, frete da área dessa loja. |
+| Não entrega, mas **outra loja entrega** | "Presidente Venceslau não entrega no seu CEP. **Assis entrega** (frete R$ 30). [Comprar em Assis] ou [Retirar em Presidente Venceslau]" |
+| Nenhuma loja entrega | Retirada na loja escolhida, ou "Consultar entrega pelo WhatsApp" → pedido de liberação **para a equipe dessa loja**. |
+
+A retirada mostra o endereço e o horário **da loja do pedido**.
+
+### 4.5 WhatsApp (ponto essencial)
+
+- Botão flutuante, "Pedir pelo WhatsApp", rodapé e menu: a conversa abre no **WhatsApp da loja escolhida**,
+  e a mensagem já diz a loja ("Olá! Vim pelo site, loja de Assis…").
+- Sem loja escolhida ainda: o botão abre primeiro a lista "Com qual loja você quer falar?" (cidade e
+  endereço), e só depois o WhatsApp.
+- No pedido, o botão de WhatsApp é sempre o **da loja do pedido** (mesmo que o cliente tenha trocado de loja
+  depois).
+
+### 4.6 Pedido, conta e suporte
+
+- O pedido mostra "Loja: Assis · Rua…, nº… · (18) 9…" e o horário de retirada.
+- Em "Minha conta": loja preferida (dá para trocar) e, em cada pedido, a loja.
+- Abrir chamado (manutenção, garantia, dúvida): o cliente escolhe a loja (já vem marcada a escolhida ou a
+  do pedido). O chamado vai para a equipe **dessa loja**.
+- Avise-me: avisa quando o produto voltar **na loja escolhida pelo cliente** (a mensagem diz qual).
+
+---
+
+## 5. Painel da equipe
+
+### 5.1 Seletor de loja
+
+```
+┌────────────────────────────────────────────┐
+│ ☀ INTELL           🏬 Todas as lojas ▾      │   ← só aparece para quem vê mais de uma loja
+└────────────────────────────────────────────┘
+```
+
+- Opções: **Todas as lojas**, ou uma loja. A escolha vale para todas as telas até trocar.
+- Quem tem acesso a **uma loja só** não vê seletor: o painel já é da loja dele.
+- O nome da loja aparece no topo de cada tela ("Pedidos · Assis"), para ninguém confundir.
+
+### 5.2 Como cada tela muda
+
+| Tela | Com uma loja selecionada | Em "Todas as lojas" |
+|---|---|---|
+| **Painel inicial** | Números e pendências da loja | Consolidado + **comparação entre lojas** (receita, pedidos, ticket médio) |
+| **Pedidos** | Só os da loja | Todos, com a coluna "Loja" e filtro |
+| **Venda manual** | Registra na loja selecionada | Pede para escolher a loja |
+| **Estoque** | Saldo e movimentações da loja; entrada e ajuste nessa loja | Tabela com uma coluna por loja + total |
+| **Produtos** | Catálogo da rede; "Disponível" mostra a loja | Mostra o total e o detalhe por loja |
+| **Liberação de vendas** | Pedidos de liberação da loja | Todos, com a loja |
+| **Suporte** | Chamados da loja | Todos, com a loja |
+| **Áreas atendidas** | CEPs e fretes da loja | Todas as áreas, agrupadas por loja (e alerta de CEP atendido por duas lojas) |
+| **Cupons** | Cupons que valem nessa loja | Todos, com "vale em: todas / X, Y" |
+| **Clientes** | Clientes que compraram ou abriram chamado na loja | Todos |
+| **Equipe e cargos** | — | Cargo **e** lojas de cada pessoa |
+| **Lojas** (nova) | Dados da loja | Lista de lojas, criar e desativar |
+| **Configurações** | — | Da rede (Pix, parcelas, prazos) |
+| **Notificações** | Avisos das lojas que a pessoa acompanha | |
+
+### 5.3 Tela "Lojas" (nova)
+
+Cadastro: nome ("Intell Assis"), cidade/UF, endereço com CEP, localização no mapa, WhatsApp, telefone,
+horário de funcionamento, retirada na loja (sim/não), foto, ativa/inativa, ordem na lista.
+Atalhos: "Áreas de entrega desta loja", "Equipe desta loja", "Estoque inicial" (copiar zerado ou importar).
+
+---
+
+## 6. Quem vê o quê (permissões)
+
+Duas perguntas independentes para cada pessoa da equipe:
+
+- **O que ela faz?** → o **cargo**, como hoje (Vendedor, Estoque, Gerente…).
+- **Onde ela faz?** → **Todas as lojas** ou **só as lojas marcadas**.
+
+| Pessoa | Cargo | Lojas | Resultado |
+|---|---|---|---|
+| Binho (dono) | Superadmin | Todas | Vê e faz tudo, em todas as lojas |
+| Gerente regional | Gerente | Venceslau e Assis | Tudo de gerente, só nessas duas |
+| Maria | Vendedor | Assis | Pedidos, liberações, clientes e suporte **só de Assis**; não vê seletor |
+| João | Estoque | Venceslau | Estoque **só de Venceslau** |
+
+Regras:
+- A regra vale **no banco de dados**, não só na tela (como as permissões de hoje): a Maria não consegue ver
+  um pedido de Venceslau nem digitando o endereço da página.
+- **Catálogo, cupons da rede, configurações, lojas e equipe** são da rede: só cargos com essa permissão e
+  acesso a "Todas as lojas" mexem.
+- Os **avisos (push)** seguem a mesma regra: pedido pago em Assis avisa só quem tem acesso a Assis.
+- Convite de equipe passa a pedir também as lojas.
+
+---
+
+## 7. Casos difíceis e como ficam
+
+| Caso | Como fica |
+|---|---|
+| Cliente troca de loja com o carrinho cheio | Itens ficam; disponibilidade conferida de novo; o que faltar fica marcado, com opção de voltar à loja anterior. |
+| CEP atendido por duas lojas | Vale a loja escolhida pelo cliente, se ela atender; senão o checkout sugere a outra. O painel avisa quando duas lojas cobrem o mesmo CEP. |
+| Cupom de uma loja e o cliente troca de loja | O cupom deixa de valer, com a mensagem "Este cupom vale só na loja de Assis". |
+| Cupom da rede | Vale em todas, como hoje. |
+| Pedido aguardando pagamento e a loja zera o estoque | Não acontece: a reserva já separou a unidade **daquela loja**. |
+| Avise-me | Avisa quando voltar na loja que o cliente tinha escolhido; a mensagem cita a loja. |
+| Venda manual | Baixa o estoque da loja onde foi feita. |
+| Liberação fora da área | Vai para a equipe da loja escolhida; ela define frete e libera. |
+| Loja desativada | Some do seletor do site; pedidos antigos continuam visíveis no painel. |
+| Produto inativo | Some em todas as lojas (catálogo é da rede). |
+| Transferir estoque entre lojas | Fase 3: "Transferir 2 un. de Venceslau para Assis" (saída numa, entrada na outra, histórico nas duas). |
+| Pedido feito antes do multiloja | Fica como Loja 1. |
+| Cliente sem loja escolhida chega direto num produto pelo Instagram | Vê o estoque da loja sugerida (seção 4.1), com "Trocar". |
+
+---
+
+## 8. Fases de entrega
+
+Cada fase termina com um **teste de aceite** no ambiente real antes da próxima.
+
+### Fase 1 — Base (o essencial para abrir a 2ª loja)
+- Cadastro de lojas (tela Lojas); tudo que existe vira Loja 1.
+- Estoque por loja (entrada, ajuste, reserva, venda, devolução, venda manual).
+- Pedidos, chamados, liberações e áreas de entrega ligados à loja.
+- Site: seletor "Sua loja", estoque da loja escolhida, carrinho e checkout por loja (as três situações de
+  entrega), endereço/WhatsApp/horário vindos da loja.
+- Painel: seletor de loja, telas filtradas, acesso da equipe por loja (no banco), push por loja.
+- **Aceite:** cadastrar a 2ª loja, dar entrada de estoque nela, comprar nela com entrega e retirada, e a
+  equipe dela ver só os pedidos dela.
+
+### Fase 2 — Experiência
+- "Ver em outras lojas" e "Comprar nesta loja" no produto; filtro "só o que tem na minha loja".
+- WhatsApp com escolha de loja em todos os botões.
+- Cupons por loja.
+- Painel inicial com comparação entre lojas.
+- Loja sugerida por localização.
+- **Aceite:** homologação com a loja.
+
+### Fase 3 — Depois
+- Transferência de estoque entre lojas.
+- Página de cada loja (`/lojas/assis`), boa para busca local no Google.
+- Contas Mercado Pago separadas por loja (se um dia houver CNPJs separados).
+
+---
+
+## 9. Anexo técnico: banco de dados e funções
+
+### 9.1 Tabelas novas
+
+| Tabela | Campos principais |
+|---|---|
+| `stores` | `id`, `slug`, `name`, `city`, `state`, `cep`, `street`, `number`, `district`, `lat`, `lng`, `whatsapp`, `phone`, `hours` (texto), `pickup_enabled`, `cnpj` (opcional), `active`, `sort_order`, `is_default` |
+| `store_stock` | `store_id`, `variant_id` (chave dupla), `stock`, `reserved`, `min_stock` — com as mesmas travas de hoje (`stock >= 0`, `reserved <= stock`) |
+| `staff_store_access` | `user_id`, `store_id` — lojas de quem **não** tem acesso a todas |
+| `coupon_stores` | `coupon_id`, `store_id` — vazio = vale em todas |
+
+### 9.2 Colunas novas
+
+| Tabela | Coluna | Observação |
+|---|---|---|
+| `orders` | `store_id` (obrigatória) | Loja do pedido |
+| `inventory_movements` | `store_id` (obrigatória) | Toda movimentação é de uma loja |
+| `service_areas` | `store_id` (obrigatória) | Áreas de entrega por loja |
+| `sale_release_requests` | `store_id` | Para a equipe certa |
+| `support_tickets` | `store_id` | Idem |
+| `stock_alerts` | `store_id` | Avise-me por loja |
+| `carts` | `store_id` | Carrinho de uma loja |
+| `profiles` | `preferred_store_id` | Loja preferida do cliente |
+| `staff_users` | `all_stores` (padrão: sim) | Acesso a todas as lojas |
+| `staff_notifications` | `store_id` | Push só para a equipe da loja |
+
+`product_variants.stock / reserved / min_stock` deixam de ser usados (mantidos durante a transição, depois
+removidos). A visão `product_availability` passa a ser por loja.
+
+### 9.3 Funções do banco que passam a receber a loja
+
+`checkout_calc`, `checkout_quote`, `create_order`, `mark_order_paid`, `release_order_stock`, `cancel_order`,
+`create_manual_order`, `apply_inventory_movement` (gatilho), `expire_stale_orders`, `find_service_area`
+(passa a devolver as lojas que atendem o CEP), `release_sale`, gatilhos de avise-me (0027) e de push (0028).
+
+### 9.4 Permissões no banco
+
+- Nova função `can_store(store_id)`: verdadeiro para superadmin, para quem tem `all_stores` e para quem tem
+  a loja em `staff_store_access`.
+- As regras de acesso (RLS) de pedidos, estoque, chamados, liberações e áreas passam de
+  `has_permission(módulo, ação)` para `has_permission(módulo, ação) and can_store(store_id)`.
+- O envio de push filtra a equipe também por `can_store`.
+
+### 9.5 No site (Next.js)
+
+- `STORE` (endereço e WhatsApp fixos em `src/lib/store.ts`) é substituído pela loja vinda do banco.
+- Loja escolhida pelo cliente: cookie `loja` + `profiles.preferred_store_id`.
+- Loja selecionada no painel: cookie `painel_loja`, validado contra `can_store`.
+
+---
+
+## 10. Como migrar sem parar a loja
+
+1. Criar `stores` e cadastrar a **Loja 1** com os dados de hoje (`src/lib/store.ts`).
+2. Criar `store_stock` copiando o estoque atual de cada variação para a Loja 1.
+3. Preencher `store_id` = Loja 1 em pedidos, movimentações, áreas, chamados, liberações, avise-me e carrinhos.
+4. Trocar as funções do banco pelas versões com loja (com Loja 1 como padrão enquanto o site não manda a loja).
+5. Publicar o site novo. Com uma loja só, o seletor não aparece: nada muda para o cliente.
+6. Conferir que os saldos batem (estoque antigo = estoque da Loja 1) e só então desligar as colunas antigas.
+
+Tudo em migrations numeradas, com a conferência de saldo no próprio script (se não bater, a migration
+para e nada é alterado).
+
+---
+
+## 11. Roteiro de testes
+
+- [ ] Com uma loja só, o site e o painel funcionam exatamente como antes (sem seletor).
+- [ ] Saldo de estoque de cada variação = saldo da Loja 1 depois da migração.
+- [ ] Cadastrar a Loja 2 com áreas de entrega e equipe.
+- [ ] Entrada de estoque só na Loja 2: o produto aparece "Esgotado" na Loja 1 e "Disponível" na Loja 2.
+- [ ] Comprar na Loja 2 com entrega: reserva e baixa saem da Loja 2; Loja 1 intacta.
+- [ ] CEP da área da Loja 1 comprando na Loja 2: checkout sugere a Loja 1.
+- [ ] Pedido expirado/cancelado devolve a reserva **na loja certa**.
+- [ ] Vendedor só da Loja 2: não vê pedidos, estoque, chamados nem clientes só da Loja 1 (inclusive
+      tentando abrir o endereço de um pedido da Loja 1).
+- [ ] Push de "pedido pago" na Loja 2 chega só para quem acompanha a Loja 2.
+- [ ] Cupom só da Loja 2 recusado na Loja 1, com a mensagem certa.
+- [ ] WhatsApp do site e do pedido abre o número da loja certa.
+- [ ] Verificação automática do Mercado Pago e expiração de pedidos continuam funcionando.
+
+---
+
+## 12. Perguntas ainda abertas
+
+Todas as perguntas da primeira versão foram respondidas em 27/10/2026 (ver a tabela da seção 1).
+Novas dúvidas que surgirem durante a construção entram aqui.

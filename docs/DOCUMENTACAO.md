@@ -331,6 +331,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em desenho.** Proposta completa para revisão em [`docs/MULTILOJA.md`](MULTILOJA.md): decisões, telas, permissões, fases e testes. |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
 | Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
@@ -438,6 +439,8 @@ Comparado ao PRD (documento de requisitos):
 - **Ajustes do teste no iPhone:** topo do painel com um tom único de preto (antes eram dois tons, que pareciam
   uma sombra sob a barra de status); itens do pedido no painel com o preço unitário embaixo do nome no celular
   (três colunas não cabiam); status "informativo" do pedido do cliente com azul legível.
+- **Multiloja: desenho para revisão** em `docs/MULTILOJA.md` (decisões: mesmo preço, uma conta Mercado Pago,
+  mesmo catálogo com estoque por loja, compra de outra cidade se a loja entregar no CEP).
 
 ### Antes de 27/10/2026
 
