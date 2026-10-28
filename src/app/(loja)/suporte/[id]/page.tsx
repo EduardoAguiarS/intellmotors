@@ -4,6 +4,7 @@ import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { STORE, waLink } from "@/lib/store";
+import { getStoreById, storeContact } from "@/lib/site-store";
 import { ChatScroll } from "@/components/chat-scroll";
 import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { replyAsCustomer } from "../actions";
@@ -20,6 +21,7 @@ type Ticket = {
   created_at: string | null;
   customer_unread: boolean;
   awaiting_since: string | null;
+  store_id: string;
   order: { id: string; number: number } | null;
 };
 type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; attachments: string[]; created_at: string };
@@ -44,12 +46,14 @@ export default async function ChamadoClientePage({
   const supabase = await createClient();
   const { data } = await supabase
     .from("support_tickets")
-    .select("id, number, type, status, description, attachments, created_at, customer_unread, awaiting_since, order:orders(id, number)")
+    .select("id, number, type, status, description, attachments, created_at, customer_unread, awaiting_since, store_id, order:orders(id, number)")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
   if (!data) notFound();
   const t = data as unknown as Ticket;
+  // multiloja: o WhatsApp do chamado é o da loja do chamado
+  const store = storeContact(await getStoreById(t.store_id));
 
   const service = createServiceClient();
   const [{ data: msgRows }, { data: staffRows }, { data: signed }] = await Promise.all([
@@ -185,7 +189,7 @@ export default async function ChamadoClientePage({
             inputClass="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
             footer={
               <a
-                href={waLink(`Olá! Sobre o meu chamado #${t.number} no site.`)}
+                href={waLink(`Olá! Sobre o meu chamado #${t.number} no site.`, store.whatsapp)}
                 target="_blank"
                 rel="noopener"
                 className="text-[13.5px] font-medium text-[#128C7E] hover:underline"

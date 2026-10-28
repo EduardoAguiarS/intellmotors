@@ -137,6 +137,7 @@ const FIELDS: Record<string, Record<string, { label: string; kind: Kind }>> = {
     name: F("Nome"), city: F("Cidade"), state: F("UF"), cep: F("CEP"), street: F("Rua"), number: F("Número"),
     district: F("Bairro"), complement: F("Complemento"), whatsapp: F("WhatsApp"), phone: F("Telefone"), hours: F("Horário"),
     pickup_enabled: F("Retirada na loja", "bool"), cnpj: F("CNPJ"), active: F("Ativa", "bool"), sort_order: F("Ordem"),
+    online: F("Vende pelo site", "bool"), is_default: F("Loja principal", "bool"),
   },
   staff_users: {
     display_name: F("Nome"), role_id: F("Cargo", "ref"), active: F("Ativo", "bool"), all_stores: F("Todas as lojas", "bool"),

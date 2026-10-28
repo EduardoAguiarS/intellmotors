@@ -414,6 +414,14 @@ Comparado ao PRD (documento de requisitos):
   até hoje às…"), Minha conta e o sininho. Também no gráfico de 12 meses do Painel inicial: o rótulo do mês e o mês dos
   pedidos eram calculados em fusos diferentes, e o mês atual podia ficar sem barras nas primeiras horas do mês.
   Arquivos: `src/lib/format.ts`, `src/lib/support.ts` e as telas citadas.
+- **Multiloja · etapa 4a (base do site):** o site passa a ler as lojas do banco. WhatsApp, endereço e horário do botão
+  flutuante, do rodapé, de Minha conta e do Suporte vêm do cadastro da loja (Painel → Lojas), e não mais de dados fixos
+  no código; no pedido e no chamado do cliente, vêm sempre da loja do pedido/chamado. Cada loja ganha "Vende pelo
+  site" (só a principal ligada por enquanto) e a conta do cliente guarda a loja preferida. Com uma loja só no site,
+  nada muda para o cliente. Arquivos: `supabase/migrations/0042_site_stores.sql`, `src/lib/site-store.ts`,
+  `src/lib/store.ts`, `src/app/(loja)/layout.tsx`, `src/components/store/footer.tsx`,
+  `src/components/store/whatsapp-float.tsx`, `src/app/(loja)/pedido/[id]/page.tsx`, `src/app/(loja)/conta/page.tsx`,
+  `src/app/(loja)/suporte/`.
 
 ### 27/10/2026
 

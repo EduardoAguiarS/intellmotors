@@ -6,7 +6,8 @@ import { brl, fmtWith } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { isoToBr, maskCpf, maskPhone } from "@/lib/validators";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
+import { getSiteContact } from "@/lib/site-store";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AddressFields } from "@/components/store/address-fields";
 import { saveProfile } from "./actions";
@@ -51,6 +52,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
       .neq("status", "resolved"),
   ]);
   const orders = (data ?? []) as unknown as Order[];
+  const contact = await getSiteContact(); // loja que o site está mostrando (multiloja)
   const missing = [!p?.cpf && "CPF", !p?.birth_date && "data de nascimento", !p?.whatsapp && "telefone"].filter(Boolean);
 
   return (
@@ -79,7 +81,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
                 </span>
               )}
             </Link>
-            <a href={waLink("Olá! Preciso de ajuda com minha conta/pedido.")} target="_blank" rel="noopener" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">
+            <a href={waLink("Olá! Preciso de ajuda com minha conta/pedido.", contact.whatsapp)} target="_blank" rel="noopener" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">
               💬 Falar com a loja
             </a>
             <form action="/auth/sair" method="post">
@@ -162,7 +164,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
             </form>
           </section>
 
-          <p className="text-center text-xs text-muted">Dúvidas? {STORE.whatsappDisplay} · {STORE.hours}</p>
+          <p className="text-center text-xs text-muted">Dúvidas? {contact.whatsappDisplay} · {contact.hours}</p>
         </div>
       </div>
     </div>

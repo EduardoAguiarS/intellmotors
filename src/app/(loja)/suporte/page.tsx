@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
+import { getSiteContact } from "@/lib/site-store";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { SupportForm } from "@/components/store/support-form";
 import { ChatIcon, WrenchIcon } from "@/components/store/icons";
@@ -19,6 +20,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
   const { tipo, pedido } = await searchParams;
   const user = await getUser();
   const supabase = await createClient();
+  const contact = await getSiteContact(); // loja que o site está mostrando (multiloja)
 
   let defaults = { name: "", whatsapp: "", email: "" };
   let orders: { id: string; label: string }[] = [];
@@ -111,12 +113,12 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
       <SupportForm userId={user?.id ?? null} orders={orders} defaults={defaults} defaultType={tipo} defaultOrder={pedido} />
 
       <a
-        href={waLink("Olá! Preciso de ajuda com meu produto.")}
+        href={waLink("Olá! Preciso de ajuda com meu produto.", contact.whatsapp)}
         target="_blank"
         rel="noopener"
         className="mt-5 flex items-center justify-center gap-2 text-[14px] font-medium text-[#128C7E] hover:underline"
       >
-        <ChatIcon /> Prefere falar direto? Chame no WhatsApp {STORE.whatsappDisplay}
+        <ChatIcon /> Prefere falar direto? Chame no WhatsApp {contact.whatsappDisplay}
       </a>
     </div>
   );

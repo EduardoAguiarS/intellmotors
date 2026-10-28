@@ -2,9 +2,11 @@ import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
+import { getSiteContact } from "@/lib/site-store";
 
 export async function StoreFooter() {
-  const categories = await getCategories();
+  // contato e endereço da loja que o site está mostrando (multiloja, etapa 4a)
+  const [categories, contact] = await Promise.all([getCategories(), getSiteContact()]);
   return (
     <footer className="mt-24 bg-bg text-[12px] text-muted">
       <div className="mx-auto max-w-[1200px] px-5">
@@ -33,10 +35,10 @@ export async function StoreFooter() {
           </div>
           <div>
             <h4 className="mb-2.5 font-semibold text-ink">Atendimento</h4>
-            <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`)} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
-              WhatsApp {STORE.whatsappDisplay}
+            <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`, contact.whatsapp)} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+              WhatsApp {contact.whatsappDisplay}
             </a>
-            <a href={waLink("Olá! Quero agendar um test drive.")} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
+            <a href={waLink("Olá! Quero agendar um test drive.", contact.whatsapp)} target="_blank" rel="noopener" className="block py-1 hover:text-ink hover:underline">
               Agendar test drive
             </a>
             <Link href="/suporte?tipo=maintenance" className="block py-1 hover:text-ink hover:underline">Assistência técnica</Link>
@@ -45,15 +47,15 @@ export async function StoreFooter() {
           </div>
           <div>
             <h4 className="mb-2.5 font-semibold text-ink">Visite a loja</h4>
-            <p className="py-1">{STORE.address}</p>
-            <p className="py-1">{STORE.hours}</p>
+            <p className="py-1">{contact.address}</p>
+            <p className="py-1">{contact.hours}</p>
             <p className="py-1">Pix, cartão em até 12x e Mercado Pago</p>
           </div>
         </div>
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">
           <span>Copyright © {new Date().getFullYear()} Intell Solar &amp; Motors.</span>
-          <span>Presidente Venceslau, SP</span>
+          <span>{contact.city}</span>
         </div>
       </div>
     </footer>

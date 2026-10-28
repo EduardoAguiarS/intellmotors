@@ -2,8 +2,9 @@
  * Dados de contato da loja usados no site.
  * Regras de pagamento (Pix, parcelas) NÃO ficam aqui: vêm de store_settings (lib/settings.ts + lib/payment.ts).
  *
- * PROVISÓRIO (multiloja): enquanto o site não lê as lojas do banco (etapa 4 em docs/MULTILOJA.md), estes dados
- * precisam ficar IGUAIS aos da loja principal em Painel → Lojas. Na etapa 4 o contato passa a vir da loja.
+ * Multiloja (etapa 4a): o site lê o contato da LOJA (Painel → Lojas) por `getSiteContact()` em lib/site-store.ts.
+ * Os dados abaixo são só a reserva caso o banco não responda; `STORE.name` continua sendo a marca da rede
+ * (assinatura "Aqui é da …").
  */
 export const STORE = {
   name: "Intell Solar & Motors", // assinatura nas mensagens de WhatsApp ("Aqui é da …")
@@ -26,9 +27,12 @@ function waUrl(phone: string | null, text?: string) {
   return `https://api.whatsapp.com/send?${q.toString().replace(/\+/g, "%20")}`;
 }
 
-/** WhatsApp da loja. */
-export function waLink(text?: string) {
-  return waUrl(STORE.whatsapp, text);
+/**
+ * WhatsApp da loja. `phone`: número da loja (contato de `getSiteContact()` ou da loja do pedido);
+ * sem ele, usa o número reserva de `STORE`.
+ */
+export function waLink(text?: string, phone?: string | null) {
+  return waUrl(phone || STORE.whatsapp, text);
 }
 
 /** Compartilhar no WhatsApp (a pessoa escolhe o contato). */

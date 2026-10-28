@@ -1962,6 +1962,7 @@ export type Database = {
           lng: number | null
           name: string
           number: string | null
+          online: boolean
           phone: string | null
           photo_path: string | null
           pickup_enabled: boolean
@@ -1991,6 +1992,7 @@ export type Database = {
           lng?: number | null
           name: string
           number?: string | null
+          online?: boolean
           phone?: string | null
           photo_path?: string | null
           pickup_enabled?: boolean
@@ -2020,6 +2022,7 @@ export type Database = {
           lng?: number | null
           name?: string
           number?: string | null
+          online?: boolean
           phone?: string | null
           photo_path?: string | null
           pickup_enabled?: boolean
@@ -2401,6 +2404,7 @@ export type Database = {
       notify_staff: {
         Args: {
           p_body: string
+          p_store?: string
           p_title: string
           p_topic: string
           p_url: string

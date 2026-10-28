@@ -15,7 +15,15 @@ const BUBBLE_KEY = "im-wa-bubble";
  * Um balão "Oi! Eu sou o Binho" aparece uma vez por sessão.
  * Some no checkout e no pagamento, onde cobriria o formulário no celular.
  */
-export function WhatsAppFloat({ photo, name }: { photo: string | null; name: string }) {
+export function WhatsAppFloat({
+  photo, name, whatsapp, hours,
+}: {
+  photo: string | null;
+  name: string;
+  /** WhatsApp e horário da loja que o site está mostrando (multiloja) */
+  whatsapp: string;
+  hours: string;
+}) {
   const pathname = usePathname();
   const [bubble, setBubble] = useState(false);
   const [open, setOpen] = useState(false);
@@ -81,7 +89,7 @@ export function WhatsAppFloat({ photo, name }: { photo: string | null; name: str
 
           <div className="p-2">
             <Option
-              href={waLink(`Olá, ${name}! Vim pelo site da ${STORE.name}.`)}
+              href={waLink(`Olá, ${name}! Vim pelo site da ${STORE.name}.`, whatsapp)}
               external
               icon={<span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-[18px] text-white"><ChatIcon /></span>}
               title="Conversar no WhatsApp"
@@ -100,7 +108,7 @@ export function WhatsAppFloat({ photo, name }: { photo: string | null; name: str
               text="Status, pagamento e entrega"
             />
           </div>
-          <p className="border-t border-line-2 px-4 py-2.5 text-center text-[11.5px] text-muted">{STORE.hours}</p>
+          <p className="border-t border-line-2 px-4 py-2.5 text-center text-[11.5px] text-muted">{hours}</p>
         </div>
       )}
 

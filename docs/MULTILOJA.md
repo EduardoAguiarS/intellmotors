@@ -13,7 +13,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | ✅ Aplicada (`0031`) · correção das saídas de estoque em `0039` · testada no regressivo de 28/10 |
 | 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 ✅ (regra no banco, `0036`+`0037`) · 3d-2 ✅ (estoque e venda manual por loja, `0038`, regressivo 28/10) · 3d-3 ✅ (painel inicial, liberações, clientes; pedido e produtos com a loja) · 3d-4 ✅ (avisos push por loja, `0041` aplicada; conferido 28/10 com o Vendedor da Bataguassu) — **fase 3 concluída** |
-| 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
+| 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) — 4b a fazer |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
@@ -67,7 +67,21 @@ Notas para as próximas etapas:
   etapa 4); `/api/push/dispatch` envia só para quem tem a loja (`inStore`, mesma regra do `can_store`); histórico com
   política restritiva `staff_notifications_store` e filtro do seletor. Aviso com `store_id` vazio = da rede (todos).
   Avisos antigos ficaram com a loja principal (padrão da 0030).
-- Próxima: etapa 4 (site escolhe a loja: "Sua loja", estoque, checkout, WhatsApp e avisos de estoque por loja).
+- Etapa 4 dividida em 4a/4b/4c (tabela acima), cada uma testada antes da próxima.
+- 4a: `stores.online` ("Vende pelo site", só a principal ligada; a principal é obrigatoriamente ativa e online) e
+  `profiles.preferred_store_id`. Regra da loja do site em `src/lib/site-store.ts` (`getSiteStore`): cookie `loja` →
+  loja preferida da conta → principal, só entre lojas ativas e online. Contato pronto para a tela: `getSiteContact()` /
+  `storeContact(loja)`; `waLink(texto, telefone)` recebe o número da loja. Já usam a loja: layout da loja (botão
+  flutuante), rodapé, Minha conta, Suporte, e pedido e chamado do cliente (sempre a loja DO PEDIDO / DO CHAMADO).
+  Com uma loja só no site, nada muda para o cliente. Sem a 0042 aplicada, cai na loja principal (não quebra).
+  **Ainda com o contato fixo de `STORE` (trocar na 4b, junto com o seletor):** topo/menu, página do produto, carrinho,
+  checkout, consulta de CEP e home. Enquanto só a principal vende pelo site, mostram os mesmos dados.
+- 4b: a opção "Vende pelo site" entra na tela Lojas junto com o seletor do site: ligar uma segunda loja antes disso
+  mostraria o estoque dela sem o checkout saber vender por ela. Corrigir também a dica da tela Lojas ("as áreas e a
+  equipe continuam valendo para a loja principal"), desatualizada desde a 3b/3c.
+- Teste da 4a (28/10, localhost, 0042 aplicada): histórico da loja principal mostra "Sistema · Vende pelo site: não →
+  sim"; home, Minha conta, Suporte e pedido do cliente abrem com o WhatsApp e o endereço da principal vindos do
+  banco; um aparelho com a Bataguassu gravada (cookie) continua vendo a principal, porque ela não vende pelo site.
 
 ---
 

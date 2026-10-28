@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { brl, fmtDateTime } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
+import { getStoreById, storeContact } from "@/lib/site-store";
 import { SLA_HOURS } from "@/lib/support";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { CardPaymentForm, PixPayment } from "@/components/store/payment-panel";
@@ -29,6 +30,7 @@ type Order = {
   reserved_until: string | null;
   created_at: string;
   paid_at: string | null;
+  store_id: string;
   max_installments: number | null;
   customer: { name?: string; cpf?: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
@@ -47,12 +49,14 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, max_installments, customer, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
+      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, store_id, max_installments, customer, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const o = data as unknown as Order;
+  // multiloja: WhatsApp, endereço e horário são SEMPRE da loja do pedido (mesmo que o cliente troque de loja depois)
+  const store = storeContact(await getStoreById(o.store_id));
 
   // já existe chamado em andamento sobre este pedido? (mostra o atalho em vez de abrir outro)
   const { data: openTicket } = await supabase
@@ -101,7 +105,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
                 {o.reserved_until && <> até <b>{fmtDate(o.reserved_until)}</b></>}. Fale com a loja para combinar o pagamento
                 (maquininha, transferência ou financiamento).
                 <a
-                  href={waLink(waText)}
+                  href={waLink(waText, store.whatsapp)}
                   target="_blank"
                   rel="noopener"
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-semibold text-white sm:w-auto sm:px-6"
@@ -187,7 +191,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
           <section className="rounded-2xl border border-line bg-white p-6 text-sm">
             <h2 className="font-display text-lg font-bold">{o.delivery === "pickup" ? "Retirada" : "Entrega"}</h2>
             {o.delivery === "pickup" ? (
-              <p className="mt-2 text-ink-2">🏬 Retirar na loja: {STORE.address}. {STORE.hours}. Avisamos no WhatsApp quando estiver pronto.</p>
+              <p className="mt-2 text-ink-2">🏬 Retirar na loja: {store.address}. {store.hours}. Avisamos no WhatsApp quando estiver pronto.</p>
             ) : (
               <p className="mt-2 text-ink-2">
                 🚚 {o.address.street}, {o.address.number}
@@ -251,7 +255,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
               </Link>
             )}
             <a
-              href={waLink(waText)}
+              href={waLink(waText, store.whatsapp)}
               target="_blank"
               rel="noopener"
               className="mt-2 flex items-center gap-3 rounded-2xl border border-line px-4 py-3 transition hover:shadow-md"

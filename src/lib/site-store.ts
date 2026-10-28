@@ -1,0 +1,123 @@
+/**
+ * Loja do cliente no SITE (multiloja, etapa 4 em docs/MULTILOJA.md). Só servidor.
+ *
+ * Qual loja o site mostra para cada pessoa, nesta ordem:
+ *   1. a escolhida neste aparelho (cookie "loja"), se ela vender pelo site;
+ *   2. a preferida da conta (profiles.preferred_store_id), para quem está logado;
+ *   3. a loja principal.
+ * Só entram lojas ativas com "Vende pelo site" ligado (stores.online, 0042). Com uma loja só no site,
+ * o cliente nem vê escolha: tudo é da principal, como antes.
+ *
+ * Se o banco falhar, o site continua de pé com os dados de `STORE` (lib/store.ts): nunca quebra a loja.
+ */
+import { cache } from "react";
+import { cookies } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { STORE } from "@/lib/store";
+import { STORE_COLUMNS, formatWhatsapp, storeAddress, type Store } from "@/lib/stores";
+
+export const SITE_STORE_COOKIE = "loja";
+
+/** Dados de contato prontos para a tela (WhatsApp, endereço, horário) de uma loja. */
+export type StoreContact = {
+  id: string | null;
+  name: string;
+  city: string;
+  /** "5518997664152" (para o link do WhatsApp) */
+  whatsapp: string;
+  /** "(18) 99766-4152" */
+  whatsappDisplay: string;
+  address: string;
+  hours: string;
+  pickup: boolean;
+};
+
+/** Dados fixos do código: só se o banco não responder (o site não pode cair por causa disso). */
+const FALLBACK: StoreContact = {
+  id: null,
+  name: "Intell Presidente Venceslau",
+  city: "Presidente Venceslau",
+  whatsapp: STORE.whatsapp,
+  whatsappDisplay: STORE.whatsappDisplay,
+  address: STORE.address,
+  hours: STORE.hours,
+  pickup: true,
+};
+
+export function storeContact(s: Store | null | undefined): StoreContact {
+  if (!s) return FALLBACK;
+  const whatsapp = s.whatsapp || FALLBACK.whatsapp;
+  return {
+    id: s.id,
+    name: s.name,
+    city: s.city,
+    whatsapp,
+    whatsappDisplay: formatWhatsapp(whatsapp),
+    address: s.street ? storeAddress(s) : FALLBACK.address,
+    hours: s.hours || FALLBACK.hours,
+    pickup: s.pickup_enabled !== false,
+  };
+}
+
+// sem tipos de propósito: a coluna "online" (0042) entra nos tipos com `npm run db:types`
+const db = () => createServiceClient() as unknown as SupabaseClient;
+
+/** Lojas que vendem pelo site, na ordem do painel (a principal primeiro em caso de empate). Uma vez por requisição. */
+export const getOnlineStores = cache(async (): Promise<Store[]> => {
+  const { data, error } = await db()
+    .from("stores")
+    .select(STORE_COLUMNS)
+    .eq("active", true)
+    .eq("online", true)
+    .order("is_default", { ascending: false })
+    .order("sort_order")
+    .order("name");
+  if (error) {
+    // 0042 ainda não aplicada (sem a coluna "online"): só a principal, como antes
+    const { data: principal } = await db().from("stores").select(STORE_COLUMNS).eq("is_default", true).maybeSingle();
+    return principal ? [principal as Store] : [];
+  }
+  return (data ?? []) as Store[];
+});
+
+/** Uma loja pelo id (ativa ou não): pedido, chamado. Uma vez por requisição. */
+export const getStoreById = cache(async (id: string | null | undefined): Promise<Store | null> => {
+  if (!id) return null;
+  const { data } = await db().from("stores").select(STORE_COLUMNS).eq("id", id).maybeSingle();
+  return (data as Store) ?? null;
+});
+
+/** A loja que o site está mostrando para quem abriu esta página. */
+export const getSiteStore = cache(async (): Promise<Store | null> => {
+  const stores = await getOnlineStores();
+  if (!stores.length) return null;
+  const pick = (id: string | null | undefined) => (id ? stores.find((s) => s.id === id) ?? null : null);
+
+  const fromCookie = pick((await cookies()).get(SITE_STORE_COOKIE)?.value);
+  if (fromCookie) return fromCookie;
+
+  if (stores.length > 1) {
+    try {
+      const sb = await createClient();
+      const { data: auth } = await sb.auth.getUser();
+      if (auth.user) {
+        const { data: prof } = await (sb as unknown as SupabaseClient)
+          .from("profiles")
+          .select("preferred_store_id")
+          .eq("id", auth.user.id)
+          .maybeSingle();
+        const preferred = pick((prof as { preferred_store_id?: string | null } | null)?.preferred_store_id);
+        if (preferred) return preferred;
+      }
+    } catch {
+      /* sem sessão: segue para a principal */
+    }
+  }
+  return stores.find((s) => s.is_default) ?? stores[0];
+});
+
+/** Contato da loja que o site está mostrando (WhatsApp, endereço, horário). */
+export async function getSiteContact(): Promise<StoreContact> {
+  return storeContact(await getSiteStore());
+}
