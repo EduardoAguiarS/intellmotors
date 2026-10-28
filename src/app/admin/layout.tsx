@@ -8,6 +8,8 @@ import { NavLink } from "@/components/admin/nav-link";
 import { BrandLogo } from "@/components/brand";
 import { AdminMobileNav, type MobileNavItem } from "@/components/admin/mobile-nav";
 import { InstallApp } from "@/components/admin/install-app";
+import { StoreSwitcher } from "@/components/admin/store-switcher";
+import { getStoreScope } from "@/lib/admin-store";
 
 /*
  * App do painel no celular (PWA): manifesto em public/painel.webmanifest, ícones em /pwa/app-icon,
@@ -70,15 +72,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Logado mas sem cargo: volta para o login do painel com o aviso (sem sair do app instalado).
   if (!staff) redirect("/admin/entrar?sem_acesso=1");
 
+  // loja escolhida no seletor (multiloja); null = todas
+  const scope = await getStoreScope(staff.user_id);
+  const storeId = scope.current?.id ?? null;
+
   // contadores do menu (RLS: cada cargo só conta o que pode ver)
   const supabase = await createClient();
+  let awaitingQuery = supabase
+    .from("orders")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "awaiting_payment")
+    .eq("payment_method", "seller_direct");
+  if (storeId && scope.multi) awaitingQuery = awaitingQuery.eq("store_id", storeId);
   const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }] = await Promise.all([
     supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
-    supabase
-      .from("orders")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "awaiting_payment")
-      .eq("payment_method", "seller_direct"),
+    awaitingQuery,
     // abertos ou com mensagem nova do cliente
     supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true"),
   ]);
@@ -107,6 +115,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin" aria-label="Painel Intell Solar & Motors" className="px-2.5 pb-5">
           <BrandLogo size="sm" />
         </Link>
+        {scope.multi && (
+          <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} />
+        )}
         {visible.map((item, i) =>
           "group" in item ? (
             <div key={i} className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-[#6b7080]">
@@ -143,10 +154,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" aria-label="Painel Intell Solar & Motors">
             <BrandLogo size="xs" priority />
           </Link>
-          <span className="min-w-0 truncate text-right text-[12.5px] leading-tight text-[#aeb4c0]">
-            <b className="block truncate text-white">{staff.display_name ?? "Operador"}</b>
-            {staff.role.name}
-          </span>
+          {scope.multi ? (
+            <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} compact />
+          ) : (
+            <span className="min-w-0 truncate text-right text-[12.5px] leading-tight text-[#aeb4c0]">
+              <b className="block truncate text-white">{staff.display_name ?? "Operador"}</b>
+              {staff.role.name}
+            </span>
+          )}
         </div>
       </header>
 

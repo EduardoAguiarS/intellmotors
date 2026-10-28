@@ -5,6 +5,7 @@ import { brl } from "@/lib/format";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { maskPhone } from "@/lib/validators";
 import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { getStoreScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Pedidos" };
 
@@ -33,6 +34,7 @@ type Row = {
   customer: { name?: string; whatsapp?: string };
   address: { city?: string; district?: string };
   area: { name: string } | null;
+  store: { name: string } | null;
   items: { product_name: string; variant_name: string; quantity: number }[];
 };
 
@@ -43,23 +45,27 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   const { aba = "todos", q = "" } = await searchParams;
   const tab = TABS.find((t) => t.id === aba) ?? TABS[0];
   const supabase = await createClient();
+  // multiloja: loja escolhida no seletor do painel (null = todas)
+  const scope = await getStoreScope(staff.user_id);
+  const storeId = scope.multi ? scope.current?.id ?? null : null;
+  const showStore = scope.multi && !storeId;
 
   let query = supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, total_cents, delivery_fee_cents, reserved_until, created_at, release_token_id, channel, customer, address, area:service_areas(name), items:order_items(product_name, variant_name, quantity)"
+      "id, number, status, delivery, payment_method, total_cents, delivery_fee_cents, reserved_until, created_at, release_token_id, channel, customer, address, area:service_areas(name), store:stores(name), items:order_items(product_name, variant_name, quantity)"
     )
     .order("created_at", { ascending: false })
     .limit(100);
+  if (storeId) query = query.eq("store_id", storeId);
   if (tab.statuses) query = query.in("status", [...tab.statuses]);
   const term = q.trim().replace(/^#/, "");
   if (/^\d+$/.test(term)) query = query.eq("number", Number(term));
   else if (term) query = query.ilike("customer->>name", `%${term.replace(/[%,()]/g, " ")}%`);
 
-  const [{ data }, { data: statuses }] = await Promise.all([
-    query,
-    supabase.from("orders").select("status").limit(2000),
-  ]);
+  let statusQuery = supabase.from("orders").select("status").limit(2000);
+  if (storeId) statusQuery = statusQuery.eq("store_id", storeId);
+  const [{ data }, { data: statuses }] = await Promise.all([query, statusQuery]);
   const orders = (data ?? []) as unknown as Row[];
   const count = (st: readonly string[] | null) => (statuses ?? []).filter((s) => !st || st.includes(s.status)).length;
 
@@ -67,7 +73,11 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Pedidos"
-        desc="Acompanhe pagamentos, separe e marque entregas."
+        desc={
+          scope.multi
+            ? <>Acompanhe pagamentos, separe e marque entregas · <b className="text-ink">🏬 {scope.current?.name ?? "Todas as lojas"}</b></>
+            : "Acompanhe pagamentos, separe e marque entregas."
+        }
         actions={can(staff, "orders", "write") && <Link href="/admin/pedidos/novo" className={btn("primary", "sm")}>+ Venda manual</Link>}
       />
 
@@ -126,6 +136,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                     </div>
                     <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">{items}</p>
                     <p className="mt-0.5 text-xs text-muted">
+                      {showStore && o.store && <b className="font-semibold text-ink-2">🏬 {o.store.name} · </b>}
                       {o.delivery === "pickup" ? "Retirada na loja" : `Entrega · ${o.area?.name ?? o.address?.city ?? "—"}`}
                       {" · "}
                       {o.channel === "manual" ? "venda manual" : o.payment_method ? PAYMENT_LABEL[o.payment_method] : "—"}
@@ -167,6 +178,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                       <td className="px-4 py-3">
                         <Link href={`/admin/pedidos/${o.id}`} className="font-bold hover:text-brand-700">{o.number}</Link>
                         <span className="block text-xs text-muted">{fmt(o.created_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                        {showStore && o.store && <span className="block whitespace-nowrap text-xs font-semibold text-ink-2">🏬 {o.store.name}</span>}
                       </td>
                       <td className="px-4 py-3">
                         {o.customer?.name ?? "—"}

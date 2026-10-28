@@ -12,7 +12,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 |---|---|---|
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | Escrita (`0031_store_stock.sql`) — aplicar e testar |
-| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a escrita (`/admin/lojas`) — 3b a 3d a fazer |
+| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b escrita (seletor + Pedidos + Áreas por loja, `0034`) — 3c e 3d a fazer |
 | 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
 
 Notas para as próximas etapas:
@@ -25,6 +25,10 @@ Notas para as próximas etapas:
 - Cupons por loja (`coupon_stores`) passam a valer na etapa 4, quando o cálculo do checkout (`checkout_calc`)
   receber a loja.
 - Etapa 3: tela de Estoque e ajuste por contagem passam a trabalhar na loja selecionada (hoje usam o total).
+- 3b: o checkout procura CEP só nas áreas da loja principal (`find_service_area` sem loja = principal) até a
+  etapa 4, porque o pedido ainda sai do estoque da principal. A venda manual também sai da principal até a 3d.
+- 3b: a escolha de loja do painel fica no cookie `painel_loja` (id da loja ou `todas`); regras em
+  `src/lib/admin-store.ts`. Com uma loja só, o seletor e a coluna "Loja" não aparecem.
 
 ---
 

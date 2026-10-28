@@ -1922,7 +1922,7 @@ export type Database = {
       dispatch_staff_push: { Args: never; Returns: number }
       expire_stale_orders: { Args: never; Returns: number }
       find_service_area: {
-        Args: { p_cep: string }
+        Args: { p_cep: string; p_store?: string }
         Returns: {
           active: boolean | null
           cep_end: string

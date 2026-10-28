@@ -456,6 +456,15 @@ Comparado ao PRD (documento de requisitos):
 - **Multiloja · etapa 3a (tela Lojas):** `/admin/lojas` (menu Operação, permissão "Lojas") para cadastrar e editar
   lojas: nome, cidade/UF, endereço, WhatsApp, telefone, horário, CNPJ opcional, retirada e ativa/inativa. A loja
   principal não pode ser desativada. Arquivos: `src/app/admin/lojas/`, `src/lib/stores.ts`.
+- **Segurança (alerta do Supabase "Security Definer View"):** a view `product_availability` passou a respeitar
+  as regras de acesso de quem consulta (`security_invoker`). Regra daqui em diante: **toda view nova deve ser
+  criada com `with (security_invoker = true)`**. Arquivo: `supabase/migrations/0033_view_security_invoker.sql`.
+- **Multiloja · etapa 3b (seletor de loja):** com mais de uma loja, o painel ganha o seletor "🏬 Loja" (embaixo
+  da logo no computador, no topo no celular); a escolha fica salva no aparelho. Pedidos e Áreas atendidas passam
+  a mostrar a loja escolhida (em "Todas as lojas", cada linha mostra a loja). Cada loja cadastra as próprias
+  áreas; o checkout continua usando só as da loja principal até a etapa 4. Arquivos: `src/lib/admin-store.ts`,
+  `src/lib/admin-store-actions.ts`, `src/components/admin/store-switcher.tsx`,
+  `supabase/migrations/0034_area_by_store.sql`.
 
 ### Antes de 27/10/2026
 

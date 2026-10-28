@@ -6,6 +6,7 @@ import { can, getStaff } from "@/lib/auth";
 import { parseBRL } from "@/lib/format";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { digits } from "@/lib/validators";
+import { getStoreScope } from "@/lib/admin-store";
 
 const PATH = "/admin/areas";
 
@@ -29,6 +30,11 @@ export async function saveArea(id: string | null, fd: FormData) {
   if (fee !== null && (Number.isNaN(fee) || fee < 0)) fail("Taxa de entrega inválida. Use 0 para grátis.", id);
   if (freeAbove !== null && (Number.isNaN(freeAbove) || freeAbove < 0)) fail("“Grátis acima de” inválido. Deixe em branco para não usar.", id);
 
+  // multiloja: a área é da loja escolhida no formulário (só lojas que a pessoa pode ver)
+  const scope = await getStoreScope(staff.user_id);
+  const storeId = String(fd.get("store_id") ?? "");
+  if (storeId && !scope.stores.some((s) => s.id === storeId)) fail("Você não tem acesso a essa loja.", id);
+
   const values = {
     name,
     cep_start,
@@ -36,6 +42,7 @@ export async function saveArea(id: string | null, fd: FormData) {
     delivery_fee_cents: fee ?? 0,
     free_above_cents: freeAbove,
     active: fd.get("active") === "on",
+    ...(storeId ? { store_id: storeId } : {}),
   };
 
   const supabase = await createClient();

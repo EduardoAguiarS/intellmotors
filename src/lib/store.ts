@@ -1,13 +1,16 @@
 /**
  * Dados de contato da loja usados no site.
  * Regras de pagamento (Pix, parcelas) NÃO ficam aqui: vêm de store_settings (lib/settings.ts + lib/payment.ts).
+ *
+ * PROVISÓRIO (multiloja): enquanto o site não lê as lojas do banco (etapa 4 em docs/MULTILOJA.md), estes dados
+ * precisam ficar IGUAIS aos da loja principal em Painel → Lojas. Na etapa 4 o contato passa a vir da loja.
  */
 export const STORE = {
   name: "Intell Solar & Motors", // assinatura nas mensagens de WhatsApp ("Aqui é da …")
   whatsapp: "5518997664152", // DDI + DDD + número, só dígitos
   whatsappDisplay: "(18) 99766-4152",
-  address: "Av. Tiradentes, 646 — Presidente Venceslau/SP",
-  hours: "Seg–Sex 8h–18h · Sáb 8h–12h",
+  address: "Av. Tiradentes, 646 — Parque São Francisco — Presidente Venceslau/SP",
+  hours: "Seg–Sex 9h–18h · Sáb 9h–13h",
 };
 
 /* O dono da loja (selo "Escolha do Binho") é configurado no painel: veja getOwner() em lib/settings.ts. */

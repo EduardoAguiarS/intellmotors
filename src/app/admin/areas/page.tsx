@@ -9,6 +9,7 @@ import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, input
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { saveArea } from "./actions";
+import { getStoreScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Áreas atendidas" };
 
@@ -20,6 +21,8 @@ type Area = {
   delivery_fee_cents: number;
   free_above_cents: number | null;
   active: boolean | null;
+  store_id: string;
+  store: { name: string } | null;
 };
 
 type Props = { searchParams: Promise<{ editar?: string; testar?: string; ok?: string; erro?: string; novo_cep?: string; nome?: string }> };
@@ -31,18 +34,27 @@ export default async function AreasPage({ searchParams }: Props) {
   // vindo de "Liberação de vendas → + Incluir CEP nas áreas"
   const prefillCep = novo_cep && digits(novo_cep).length === 8 ? formatCep(novo_cep) : "";
   const supabase = await createClient();
+  // multiloja: áreas da loja escolhida no seletor (null = todas)
+  const scope = await getStoreScope(staff.user_id);
+  const storeId = scope.multi ? scope.current?.id ?? null : null;
+  const showStore = scope.multi && !storeId;
+  const principal = scope.stores.find((s) => s.is_default) ?? scope.stores[0];
+  // loja do teste de CEP e da área nova: a escolhida, ou a principal em "Todas"
+  const targetStore = scope.current ?? principal;
 
-  const { data } = await supabase
+  let areasQuery = supabase
     .from("service_areas")
-    .select("id, name, cep_start, cep_end, delivery_fee_cents, free_above_cents, active")
+    .select("id, name, cep_start, cep_end, delivery_fee_cents, free_above_cents, active, store_id, store:stores(name)")
     .order("cep_start");
-  const areas = (data ?? []) as Area[];
+  if (storeId) areasQuery = areasQuery.eq("store_id", storeId);
+  const { data } = await areasQuery;
+  const areas = (data ?? []) as unknown as Area[];
   const editing = areas.find((a) => a.id === editar) ?? null;
 
-  // testar CEP: usa a mesma função do checkout
+  // testar CEP: usa a mesma função do checkout, nas áreas da loja escolhida
   let test: { cep: string; area: Area | null } | null = null;
   if (testar && digits(testar).length === 8) {
-    const { data: found } = await supabase.rpc("find_service_area", { p_cep: digits(testar) });
+    const { data: found } = await supabase.rpc("find_service_area", { p_cep: digits(testar), p_store: targetStore?.id });
     const a = found as Area | null;
     test = { cep: formatCep(testar), area: a?.id ? a : null };
   }
@@ -51,7 +63,18 @@ export default async function AreasPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Áreas atendidas"
-        desc="CEP fora destas faixas não finaliza a compra: vai para “Liberação de vendas”."
+        desc={
+          scope.multi ? (
+            <>
+              Cada loja tem as próprias áreas · <b className="text-ink">🏬 {scope.current?.name ?? "Todas as lojas"}</b>
+              <span className="mt-1 block text-xs">
+                Até o site escolher a loja do cliente, o checkout usa só as áreas da {principal?.name ?? "loja principal"}.
+              </span>
+            </>
+          ) : (
+            "CEP fora destas faixas não finaliza a compra: vai para “Liberação de vendas”."
+          )
+        }
         actions={canWrite && <Link href="/admin/areas#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova área</Link>}
       />
       <Flash ok={ok} erro={erro} />
@@ -71,9 +94,19 @@ export default async function AreasPage({ searchParams }: Props) {
                 </tr>
               </thead>
               <tbody>
+                {areas.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-muted">
+                      Nenhuma área cadastrada {scope.current ? `para ${scope.current.name}` : ""} ainda.
+                    </td>
+                  </tr>
+                )}
                 {areas.map((a) => (
                   <tr key={a.id} className={`border-t border-line-2 ${a.id === editar ? "bg-brand-50" : ""} ${a.active ? "" : "text-muted"}`}>
-                    <td data-main className="px-4 py-3 font-semibold">{a.name}</td>
+                    <td data-main className="px-4 py-3 font-semibold">
+                      {a.name}
+                      {showStore && a.store && <span className="block text-xs font-normal text-muted">🏬 {a.store.name}</span>}
+                    </td>
                     <td data-label="CEPs" className="whitespace-nowrap px-4 py-3">
                       {a.cep_start === a.cep_end ? formatCep(a.cep_start) : `${formatCep(a.cep_start)} a ${formatCep(a.cep_end)}`}
                     </td>
@@ -91,7 +124,9 @@ export default async function AreasPage({ searchParams }: Props) {
                   <td data-main className="px-4 py-3">🏬 Retirada na loja</td>
                   <td data-label="CEPs" className="px-4 py-3">qualquer CEP</td>
                   <td data-label="Entrega" className="px-4 py-3"><Chip tone="ok">Grátis</Chip></td>
-                  <td data-label="Endereço" colSpan={3} className="px-4 py-3 text-xs">{STORE.address}</td>
+                  <td data-label="Endereço" colSpan={3} className="px-4 py-3 text-xs">
+                    {!scope.multi || targetStore?.is_default ? STORE.address : <Link href="/admin/lojas" className="underline">endereço em Lojas</Link>}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -103,6 +138,15 @@ export default async function AreasPage({ searchParams }: Props) {
             <form action={saveArea.bind(null, editing?.id ?? null)} key={editing?.id ?? "nova"}>
               <fieldset disabled={!canWrite}>
                 <Section first title={editing ? `Editar: ${editing.name}` : "Nova área"}>
+                  {scope.multi && (
+                    <Field label="Loja" required hint="Qual loja entrega nesta região.">
+                      <select name="store_id" defaultValue={editing?.store_id ?? targetStore?.id} className={inputCls}>
+                        {scope.stores.map((s) => (
+                          <option key={s.id} value={s.id}>{s.name}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
                   <Field label="Nome da região" required hint="O cliente vê: “Entregamos em Álvares Machado”.">
                     <input name="name" required defaultValue={editing?.name ?? nome ?? ""} placeholder="Ex.: Álvares Machado" className={inputCls} />
                   </Field>
@@ -135,7 +179,11 @@ export default async function AreasPage({ searchParams }: Props) {
           </Card>
 
           <Card className="p-6">
-            <Section first title="Testar CEP" desc="Mostra qual área atende o CEP, como no checkout.">
+            <Section
+              first
+              title="Testar CEP"
+              desc={scope.multi ? `Mostra qual área da ${targetStore?.name ?? "loja"} atende o CEP.` : "Mostra qual área atende o CEP, como no checkout."}
+            >
               <form className="mt-3 flex gap-2">
                 {editar && <input type="hidden" name="editar" value={editar} />}
                 <input name="testar" defaultValue={testar ?? ""} placeholder="00000-000" inputMode="numeric" className={inputCls} />
