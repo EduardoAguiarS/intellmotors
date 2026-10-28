@@ -29,6 +29,25 @@ export async function saveSubscription(sub: SubJSON, userAgent: string): Promise
   return { ok: true };
 }
 
+/**
+ * Liga este aparelho à conta de quem está logado agora (chamado em toda tela do painel, uma vez por sessão).
+ * Sem isso, quem entrava com outra conta no mesmo aparelho continuava recebendo os avisos da conta anterior.
+ * Só grava se o dono mudou; não recarrega a tela.
+ */
+export async function claimSubscription(sub: SubJSON, userAgent: string): Promise<void> {
+  const me = await getStaff();
+  if (!me || !sub.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return;
+  const db = createServiceClient();
+  const { data: row } = await db.from("push_subscriptions").select("user_id").eq("endpoint", sub.endpoint).maybeSingle();
+  if (row?.user_id === me.user_id) return;
+  await db
+    .from("push_subscriptions")
+    .upsert(
+      { user_id: me.user_id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, user_agent: userAgent.slice(0, 300) },
+      { onConflict: "endpoint" }
+    );
+}
+
 export async function removeSubscription(endpoint: string) {
   const me = await getStaff();
   if (!me) return;

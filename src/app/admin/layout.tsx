@@ -10,6 +10,7 @@ import { AdminMobileNav, type MobileNavItem } from "@/components/admin/mobile-na
 import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
+import { LogoutForm, PushOwnerSync } from "@/components/admin/push-device";
 
 /*
  * App do painel no celular (PWA): manifesto em public/painel.webmanifest, ícones em /pwa/app-icon,
@@ -164,9 +165,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {staff.role.name}
             <div className="mt-2 flex gap-3">
               <a href="/" target="_blank" rel="noopener" className="text-[#aeb4c0] hover:text-white">Ver loja ↗</a>
-              <form action="/admin/sair" method="post">
+              <LogoutForm>
                 <button className="text-[#aeb4c0] hover:text-white">Sair</button>
-              </form>
+              </LogoutForm>
             </div>
           </div>
         </div>
@@ -198,6 +199,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       <AdminMobileNav items={mobileItems} name={staff.display_name ?? "Operador"} role={staff.role.name} />
       <InstallApp />
+      {/* notificações deste aparelho acompanham quem está logado (trocar de conta no mesmo celular) */}
+      <PushOwnerSync userId={staff.user_id} />
     </div>
   );
 }

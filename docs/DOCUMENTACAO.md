@@ -194,6 +194,9 @@ dá para **escolher o que receber**, **enviar um teste** e ver o **histórico** 
 - **iPhone**: só com o **painel instalado na tela de início** e iOS 16.4 ou mais novo (regra da Apple).
 - Cada pessoa só recebe avisos das áreas que o cargo dela enxerga **e das lojas em que trabalha** (quem tem "Todas as
   lojas" recebe de todas). Na tela Notificações, o histórico segue a loja escolhida no seletor e mostra a loja de cada aviso.
+- **Celular usado por mais de uma pessoa:** ao tocar em **Sair**, o aparelho para de receber os avisos de quem saiu. Quem
+  entrar depois no mesmo aparelho passa a receber os próprios avisos sozinho, ao abrir o painel (não precisa reinstalar
+  nem reativar).
 
 Ações importantes (liberar venda, cancelar pedido, ajustar estoque, mudar a equipe) ficam gravadas
 num **registro de auditoria**: quem fez, o quê e quando.
@@ -390,6 +393,12 @@ Comparado ao PRD (documento de requisitos):
   liberação; estoque = loja principal por enquanto) e só vai para quem trabalha nela. O histórico da tela
   Notificações segue a mesma regra, inclusive no banco. Arquivos: `supabase/migrations/0041_store_push.sql`,
   `src/app/api/push/dispatch/route.ts`, `src/app/admin/notificacoes/page.tsx`.
+- **Correção: trocar de conta no mesmo celular.** Achado no teste do push por loja: depois de sair e entrar com a conta
+  da Bataguassu, o celular continuava recebendo os avisos de Presidente Venceslau (a inscrição do aparelho ficava com a
+  conta anterior; só trocava abrindo a tela Notificações ou reinstalando). Agora "Sair" desliga o aparelho da conta
+  que saiu, e qualquer tela do painel liga o aparelho a quem entrou. Arquivos: `src/components/admin/push-device.tsx`,
+  `src/app/admin/sair/route.ts`, `src/app/admin/notificacoes/actions.ts` (`claimSubscription`),
+  `src/app/admin/layout.tsx`, `src/components/admin/mobile-nav.tsx`.
 
 ### 27/10/2026
 
