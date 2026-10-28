@@ -6,6 +6,7 @@ import { can, getStaff } from "@/lib/auth";
 import { ALLOWED_TRANSITIONS, ORDER_STATUS } from "@/lib/orders";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { staffCanStore } from "@/lib/admin-store";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
@@ -18,6 +19,9 @@ function back(id: string, kind: "ok" | "erro", msg: string): never {
 async function guard(orderId: string) {
   const staff = await getStaff();
   if (!staff || !can(staff, "orders", "write")) back(orderId, "erro", "Seu cargo não pode alterar pedidos.");
+  // multiloja: as ações abaixo usam a chave de serviço (passam por cima do RLS), então a loja é conferida aqui
+  if (!(await staffCanStore(staff.user_id, "orders", orderId)))
+    redirect(`/admin/pedidos?erro=${encodeURIComponent("Este pedido é de uma loja que você não acessa.")}`);
   return staff;
 }
 

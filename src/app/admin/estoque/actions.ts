@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
+import { principalIfAllowed } from "@/lib/admin-store";
 
 const PATH = "/admin/estoque";
 
@@ -14,6 +15,9 @@ function back(kind: "ok" | "erro", msg: string, variant?: string): never {
 async function guard() {
   const staff = await getStaff();
   if (!staff || !can(staff, "inventory", "write")) back("erro", "Seu cargo não pode movimentar estoque.");
+  // multiloja: até a 3d-2 as movimentações vão para a loja principal
+  if (!(await principalIfAllowed(staff.user_id)))
+    back("erro", "Por enquanto o estoque é lançado na loja principal, e seu acesso não inclui ela.");
   return staff;
 }
 

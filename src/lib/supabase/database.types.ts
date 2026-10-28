@@ -1245,6 +1245,7 @@ export type Database = {
         Row: {
           accepted_at: string | null
           accepted_by: string | null
+          all_stores: boolean
           created_at: string
           display_name: string
           email: string
@@ -1253,11 +1254,13 @@ export type Database = {
           invited_by: string | null
           revoked_at: string | null
           role_id: string
+          store_ids: string[]
           token: string
         }
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
+          all_stores?: boolean
           created_at?: string
           display_name: string
           email: string
@@ -1266,11 +1269,13 @@ export type Database = {
           invited_by?: string | null
           revoked_at?: string | null
           role_id: string
+          store_ids?: string[]
           token?: string
         }
         Update: {
           accepted_at?: string | null
           accepted_by?: string | null
+          all_stores?: boolean
           created_at?: string
           display_name?: string
           email?: string
@@ -1279,6 +1284,7 @@ export type Database = {
           invited_by?: string | null
           revoked_at?: string | null
           role_id?: string
+          store_ids?: string[]
           token?: string
         }
         Relationships: [

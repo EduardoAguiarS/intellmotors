@@ -10,6 +10,9 @@ import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } 
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CopyButton } from "@/components/admin/copy-button";
 import { addMember, deleteRole, removeMember, renewInvite, revokeInvite, saveRole, updateMember } from "./actions";
+import { getStoreScope } from "@/lib/admin-store";
+import { storeAccessByUser } from "@/lib/staff-stores";
+import { StoreAccessPicker } from "@/components/admin/store-access-picker";
 
 export const metadata = { title: "Equipe e cargos" };
 
@@ -18,6 +21,7 @@ type Member = {
   user_id: string;
   display_name: string | null;
   active: boolean | null;
+  all_stores: boolean;
   created_at: string | null;
   role: { id: string; name: string; is_superadmin: boolean } | null;
 };
@@ -32,13 +36,22 @@ export default async function EquipePage({
   const { cargo, convite, ok, erro } = await searchParams;
 
   const sb = createServiceClient();
-  const [{ data: memberRows }, { data: roleRows }, users, invites, origin] = await Promise.all([
-    sb.from("staff_users").select("user_id, display_name, active, created_at, role:roles(id, name, is_superadmin)").order("created_at"),
+  const [{ data: memberRows }, { data: roleRows }, users, invites, origin, scope, { data: storeRows }, accessOf] = await Promise.all([
+    sb.from("staff_users").select("user_id, display_name, active, all_stores, created_at, role:roles(id, name, is_superadmin)").order("created_at"),
     sb.from("roles").select("id, name, is_superadmin, role_permissions(module, action)").order("created_at"),
     allAuthUsers(),
     listOpenInvites(),
     currentOrigin(),
+    getStoreScope(me.user_id),
+    sb.from("stores").select("id, name").order("sort_order").order("name"),
+    storeAccessByUser(),
   ]);
+  // multiloja: campo "Lojas" só aparece com mais de uma loja cadastrada
+  const multiStores = (storeRows ?? []).length > 1;
+  const storeName = new Map((storeRows ?? []).map((s) => [s.id, s.name]));
+  const namesOf = (ids: string[]) => ids.map((id) => storeName.get(id)).filter((n): n is string => !!n);
+  const storesLabel = (all: boolean, ids: string[], superadmin = false) =>
+    superadmin ? "Todas as lojas (superadmin)" : all ? "Todas as lojas" : namesOf(ids).join(", ") || "Nenhuma loja";
   const members = (memberRows ?? []) as unknown as Member[];
   const roles = ((roleRows ?? []) as unknown as Role[]).sort((a, b) => Number(b.is_superadmin) - Number(a.is_superadmin));
   const emailOf = new Map(users.map((u) => [u.id, u.email ?? ""]));
@@ -66,7 +79,7 @@ export default async function EquipePage({
                 const state = inviteState(i);
                 const expired = state === "expired";
                 const link = inviteLink(origin, i.token);
-                const msg = inviteMessage(i, link);
+                const msg = inviteMessage(i, link, i.all_stores ? [] : namesOf(i.store_ids));
                 const locked = !canWrite || (!!i.role?.is_superadmin && !me.role.is_superadmin);
                 const justCreated = convite === i.id;
                 return (
@@ -76,6 +89,11 @@ export default async function EquipePage({
                         <b>{i.display_name}</b>
                         <span className="text-xs text-muted"> · {i.role?.name ?? "cargo removido"}</span>
                         <span className="block truncate text-xs text-muted">{i.email}</span>
+                        {multiStores && (
+                          <span className="block truncate text-xs font-medium text-ink-2">
+                            🏬 {storesLabel(i.all_stores, i.store_ids, !!i.role?.is_superadmin)}
+                          </span>
+                        )}
                       </div>
                       <Chip tone={expired ? "bad" : "warn"}>{expired ? "link vencido" : `vale até ${until(i.expires_at)}`}</Chip>
                     </div>
@@ -163,6 +181,30 @@ export default async function EquipePage({
                       {emailOf.get(m.user_id)}
                       {isMe && " · você"}
                     </span>
+
+                    {/* lojas da pessoa (multiloja): toca na etiqueta para mudar; salva no mesmo "Salvar" */}
+                    {multiStores &&
+                      (m.role?.is_superadmin || locked || (!scope.canAll && m.all_stores) ? (
+                        <span className="mt-2 inline-flex max-w-full items-center gap-1 truncate rounded-full bg-bg px-3 py-1 text-xs font-medium text-ink-2">
+                          🏬 {storesLabel(m.all_stores, accessOf.get(m.user_id) ?? [], !!m.role?.is_superadmin)}
+                        </span>
+                      ) : (
+                        <details className="group mt-2">
+                          <summary className="inline-flex max-w-full cursor-pointer list-none items-center gap-1.5 truncate rounded-full bg-bg px-3 py-1 text-xs font-medium text-ink-2 hover:bg-line-2 [&::-webkit-details-marker]:hidden">
+                            🏬 {storesLabel(m.all_stores, accessOf.get(m.user_id) ?? [])}
+                            <span aria-hidden className="text-[9px] text-muted transition-transform group-open:rotate-180">▼</span>
+                          </summary>
+                          <div className="mt-2 max-w-md rounded-2xl bg-bg/70 p-3">
+                            <StoreAccessPicker
+                              stores={scope.stores}
+                              defaultAll={m.all_stores}
+                              defaultIds={accessOf.get(m.user_id) ?? []}
+                              canAll={scope.canAll}
+                            />
+                            <p className="mt-2 text-xs text-muted">Depois de escolher, toque em <b>Salvar</b> na linha da pessoa.</p>
+                          </div>
+                        </details>
+                      ))}
                   </form>
                   {!locked && !isMe && (
                     <form action={removeMember.bind(null, m.user_id)} className="mt-2">
@@ -207,6 +249,11 @@ export default async function EquipePage({
                     ))}
                   </select>
                 </Field>
+                {multiStores && (
+                  <Field label="Lojas" required hint="Superadmin vê todas as lojas, independentemente desta escolha.">
+                    <StoreAccessPicker stores={scope.stores} defaultAll={scope.canAll} defaultIds={[]} canAll={scope.canAll} />
+                  </Field>
+                )}
               </Section>
               <SubmitButton className={`${btn("primary")} mt-5 w-full`}>Adicionar à equipe</SubmitButton>
             </form>

@@ -10,9 +10,11 @@ import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment } from "../actions";
+import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 
 type Order = {
   id: string;
+  store_id: string;
   user_id: string | null;
   number: number;
   status: string;
@@ -58,13 +60,16 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("admin/pedido", error); // erro de consulta ≠ pedido inexistente
   if (!data) notFound();
   const o = data as unknown as Order;
+  // multiloja: o banco deixa a pessoa ler as próprias compras de qualquer loja (como cliente),
+  // mas no painel só aparecem pedidos das lojas dela
+  if (!canSeeStore(await getStoreScope(staff.user_id), o.store_id)) notFound();
 
   // histórico (audit_log só é legível pelo superadmin via RLS; o servidor lê para quem tem acesso a pedidos)
   const [{ data: history }, { data: prof }] = await Promise.all([

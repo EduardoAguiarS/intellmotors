@@ -8,6 +8,10 @@ import { allAuthUsers } from "@/lib/customers";
 import { newExpiry, newToken } from "@/lib/invites";
 import { MODULES } from "@/lib/permissions";
 import type { Json } from "@/lib/supabase/database.types";
+import { getStoreScope } from "@/lib/admin-store";
+import { readStoreAccess, saveStoreAccess, storeAccessByUser, type StoreAccess } from "@/lib/staff-stores";
+
+const ALL: StoreAccess = { all: true, ids: [] };
 
 /*
  * Equipe e cargos. As tabelas de equipe só aceitam escrita pela chave de serviço;
@@ -65,10 +69,15 @@ export async function addMember(fd: FormData) {
   if (!role) go("erro", "Escolha um cargo.");
   if (role.is_superadmin && !me.role.is_superadmin) go("erro", "Só um superadmin pode dar acesso total.");
 
+  // lojas (multiloja): superadmin vê todas sempre
+  const read = readStoreAccess(fd, await getStoreScope(me.user_id));
+  if ("error" in read) go("erro", read.error);
+  const access = role.is_superadmin ? ALL : read;
+
   const user = (await allAuthUsers()).find((u) => u.email?.toLowerCase() === email);
   if (!user) {
-    const inviteId = await createInvite(me, email, name, role.id);
-    await audit(me.user_id, "staff.invite", inviteId, { email, role: role.name, name });
+    const inviteId = await createInvite(me, email, name, role.id, access);
+    await audit(me.user_id, "staff.invite", inviteId, { email, role: role.name, name, all_stores: access.all, store_ids: access.ids });
     revalidatePath(PATH);
     go("ok", `${email} ainda não tem conta. Criamos um convite: mande o link abaixo pelo WhatsApp.`, `convite=${inviteId}`);
   }
@@ -78,8 +87,10 @@ export async function addMember(fd: FormData) {
     .from("staff_users")
     .upsert({ user_id: user.id, role_id: role.id, display_name: name, active: true, invited_by: me.user_id }, { onConflict: "user_id" });
   if (error) go("erro", error.message);
+  const storeErr = await saveStoreAccess(user.id, access);
+  if (storeErr) go("erro", `Entrou na equipe, mas as lojas não foram salvas: ${storeErr}`);
 
-  await audit(me.user_id, "staff.add", user.id, { email, role: role.name, name });
+  await audit(me.user_id, "staff.add", user.id, { email, role: role.name, name, all_stores: access.all, store_ids: access.ids });
   revalidatePath(PATH);
   go("ok", `${name} entrou na equipe como ${role.name}. No próximo acesso, o painel já aparece para essa pessoa.`);
 }
@@ -87,7 +98,7 @@ export async function addMember(fd: FormData) {
 export async function updateMember(userId: string, fd: FormData) {
   const me = await guard();
   const sb = createServiceClient();
-  const { data: cur } = await sb.from("staff_users").select("user_id, role_id, active, role:roles(is_superadmin)").eq("user_id", userId).maybeSingle();
+  const { data: cur } = await sb.from("staff_users").select("user_id, role_id, active, all_stores, role:roles(is_superadmin)").eq("user_id", userId).maybeSingle();
   if (!cur) go("erro", "Pessoa não encontrada na equipe.");
 
   const role = await roleById(text(fd, "role_id"));
@@ -101,10 +112,31 @@ export async function updateMember(userId: string, fd: FormData) {
   if (wasSuper && (!role.is_superadmin || !active) && (await superadminsLeft(userId)) === 0)
     go("erro", "A loja precisa de pelo menos um superadmin ativo.");
 
+  // lojas (multiloja): só quando o campo aparece no formulário (mais de uma loja)
+  let access: StoreAccess | null = null;
+  if (fd.has("store_access")) {
+    const scope = await getStoreScope(me.user_id);
+    const read = readStoreAccess(fd, scope);
+    if ("error" in read) go("erro", read.error);
+    access = role.is_superadmin ? ALL : read;
+    if (!scope.canAll && !role.is_superadmin) {
+      // quem vê só algumas lojas não mexe em quem vê todas, e preserva as lojas que ele mesmo não vê
+      if (cur.all_stores) go("erro", "Só quem vê todas as lojas pode mudar as lojas de quem vê todas.");
+      const hidden = ((await storeAccessByUser()).get(userId) ?? []).filter((id) => !scope.stores.some((s) => s.id === id));
+      access = { all: false, ids: [...new Set([...access.ids, ...hidden])] };
+    }
+  }
+
   const { error } = await sb.from("staff_users").update({ role_id: role.id, active, display_name: name }).eq("user_id", userId);
   if (error) go("erro", error.message);
+  if (access) {
+    const storeErr = await saveStoreAccess(userId, access);
+    if (storeErr) go("erro", `Cargo salvo, mas as lojas não: ${storeErr}`);
+  }
 
-  await audit(me.user_id, "staff.update", userId, { role: role.name, active, name });
+  await audit(me.user_id, "staff.update", userId, {
+    role: role.name, active, name, ...(access ? { all_stores: access.all, store_ids: access.ids } : {}),
+  });
   revalidatePath(PATH);
   go("ok", "Alterações salvas.");
 }
@@ -129,13 +161,16 @@ export async function removeMember(userId: string) {
 
 /* ---------- convites ---------- */
 
-async function createInvite(me: Staff, email: string, name: string, roleId: string) {
+async function createInvite(me: Staff, email: string, name: string, roleId: string, access: StoreAccess) {
   const sb = createServiceClient();
   // um convite em aberto por e-mail: o novo substitui o anterior
   await sb.from("staff_invites").update({ revoked_at: new Date().toISOString() }).eq("email", email).is("accepted_at", null).is("revoked_at", null);
   const { data, error } = await sb
     .from("staff_invites")
-    .insert({ email, display_name: name, role_id: roleId, invited_by: me.user_id, token: newToken(), expires_at: newExpiry() })
+    .insert({
+      email, display_name: name, role_id: roleId, invited_by: me.user_id, token: newToken(), expires_at: newExpiry(),
+      all_stores: access.all, store_ids: access.ids,
+    })
     .select("id")
     .single();
   if (error || !data) go("erro", `Não foi possível criar o convite: ${error?.message ?? "erro desconhecido"}`);

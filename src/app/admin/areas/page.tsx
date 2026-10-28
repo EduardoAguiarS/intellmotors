@@ -9,7 +9,7 @@ import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, input
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { saveArea } from "./actions";
-import { getStoreScope } from "@/lib/admin-store";
+import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Áreas atendidas" };
 
@@ -36,8 +36,8 @@ export default async function AreasPage({ searchParams }: Props) {
   const supabase = await createClient();
   // multiloja: áreas da loja escolhida no seletor (null = todas)
   const scope = await getStoreScope(staff.user_id);
-  const storeId = scope.multi ? scope.current?.id ?? null : null;
-  const showStore = scope.multi && !storeId;
+  const storeIds = storeFilterIds(scope);
+  const showStore = scope.multi && !scope.current;
   const principal = scope.stores.find((s) => s.is_default) ?? scope.stores[0];
   // loja do teste de CEP e da área nova: a escolhida, ou a principal em "Todas"
   const targetStore = scope.current ?? principal;
@@ -46,7 +46,7 @@ export default async function AreasPage({ searchParams }: Props) {
     .from("service_areas")
     .select("id, name, cep_start, cep_end, delivery_fee_cents, free_above_cents, active, store_id, store:stores(name)")
     .order("cep_start");
-  if (storeId) areasQuery = areasQuery.eq("store_id", storeId);
+  if (storeIds) areasQuery = areasQuery.in("store_id", storeIds);
   const { data } = await areasQuery;
   const areas = (data ?? []) as unknown as Area[];
   const editing = areas.find((a) => a.id === editar) ?? null;

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { readMessagePhotos, supportPhotoPrefix, type TicketStatus } from "@/lib/support";
+import { staffCanStore } from "@/lib/admin-store";
 
 function back(id: string, key: "ok" | "erro", msg: string): never {
   redirect(`/admin/suporte/${id}?${key}=${encodeURIComponent(msg)}`);
@@ -13,6 +14,9 @@ function back(id: string, key: "ok" | "erro", msg: string): never {
 async function guard(id: string) {
   const staff = await getStaff();
   if (!staff || !can(staff, "support", "write")) back(id, "erro", "Seu cargo não pode alterar chamados.");
+  // multiloja: só chamados das lojas da pessoa (o banco deixa ela mexer nos próprios, como cliente)
+  if (!(await staffCanStore(staff.user_id, "support_tickets", id)))
+    redirect(`/admin/suporte?erro=${encodeURIComponent("Este chamado é de uma loja que você não acessa.")}`);
   return staff;
 }
 

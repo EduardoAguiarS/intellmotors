@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { brl, parseBRL } from "@/lib/format";
 import { createServiceClient } from "@/lib/supabase/server";
+import { staffCanStore } from "@/lib/admin-store";
 
 const PATH = "/admin/liberacoes";
 
@@ -12,14 +13,17 @@ function back(kind: "ok" | "erro", msg: string, extra = ""): never {
   redirect(`${PATH}?${extra}${kind}=${encodeURIComponent(msg)}`);
 }
 
-async function guard() {
+async function guard(requestId: string) {
   const staff = await getStaff();
   if (!staff || !can(staff, "releases", "write")) back("erro", "Seu cargo não pode liberar ou recusar vendas.");
+  // multiloja: ações com a chave de serviço conferem a loja da solicitação
+  if (!(await staffCanStore(staff.user_id, "sale_release_requests", requestId)))
+    back("erro", "Esta solicitação é de uma loja que você não acessa.");
   return staff;
 }
 
 export async function releaseSale(requestId: string, fd: FormData) {
-  const staff = await guard();
+  const staff = await guard(requestId);
   const fee = parseBRL(fd.get("fee"));
   if (fee === null || Number.isNaN(fee) || fee < 0) back("erro", "Informe o frete combinado (0 para grátis).");
   const note = String(fd.get("note") ?? "").trim();
@@ -43,7 +47,7 @@ export async function releaseSale(requestId: string, fd: FormData) {
 }
 
 export async function refuseSale(requestId: string, fd: FormData) {
-  const staff = await guard();
+  const staff = await guard(requestId);
   const note = String(fd.get("note") ?? "").trim();
   const db = createServiceClient();
 

@@ -465,6 +465,19 @@ Comparado ao PRD (documento de requisitos):
   áreas; o checkout continua usando só as da loja principal até a etapa 4. Arquivos: `src/lib/admin-store.ts`,
   `src/lib/admin-store-actions.ts`, `src/components/admin/store-switcher.tsx`,
   `supabase/migrations/0034_area_by_store.sql`.
+- **Multiloja · etapa 3c (equipe por loja):** em Equipe, cada pessoa tem "Todas as lojas" ou as lojas em que
+  trabalha (etiqueta 🏬 na lista; tocar abre a escolha). "Adicionar pessoa" e o convite por link já levam as
+  lojas; a mensagem do WhatsApp cita a loja. Quem trabalha numa loja só vê só ela no seletor. Arquivos:
+  `src/lib/staff-stores.ts`, `src/components/admin/store-access-picker.tsx`,
+  `supabase/migrations/0035_invite_stores.sql`.
+- **Multiloja · etapa 3d-1 (regra no banco):** quem é só de algumas lojas não vê nem mexe em pedidos,
+  chamados, liberações, movimentações e áreas das outras, nem colando o link (políticas restritivas no banco +
+  conferência nas ações de pedido e liberação). Estoque e venda manual exigem acesso à loja principal até a
+  3d-2. Arquivo: `supabase/migrations/0036_store_rls.sql`.
+  Ajuste (teste com conta da equipe que também comprou): as listas e telas de detalhe de Pedidos, Áreas e
+  Suporte passam a filtrar SEMPRE pela loja da pessoa (`storeFilterIds`), com ou sem seletor, para não
+  mostrar no painel as compras/chamados que a pessoa fez como cliente em outra loja; e no banco a exceção
+  "próprios pedidos" vale só para ler (`0037_store_rls_owner_read_only.sql`).
 
 ### Antes de 27/10/2026
 

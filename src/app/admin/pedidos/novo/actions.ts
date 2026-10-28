@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { digits, isValidCpf, isValidPhone } from "@/lib/validators";
+import { principalIfAllowed } from "@/lib/admin-store";
 
 export type ManualOrderInput = {
   customer: { name: string; whatsapp: string; cpf: string; email: string };
@@ -18,6 +19,9 @@ export type ManualOrderInput = {
 export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const staff = await getStaff();
   if (!staff || !can(staff, "orders", "write")) return { ok: false, error: "Seu cargo não pode registrar pedidos." };
+  // multiloja: até a 3d-2 a venda manual sai do estoque da loja principal
+  if (!(await principalIfAllowed(staff.user_id)))
+    return { ok: false, error: "Por enquanto a venda manual sai do estoque da loja principal, e seu acesso não inclui ela." };
 
   const name = input.customer.name.trim();
   if (!name) return { ok: false, error: "Informe o nome do cliente." };

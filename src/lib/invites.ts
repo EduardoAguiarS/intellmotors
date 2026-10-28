@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/server";
 import { STORE } from "@/lib/store";
+import { saveStoreAccess } from "@/lib/staff-stores";
 
 /*
  * Convite de equipe por link (tabela staff_invites, migration 0026).
@@ -21,12 +22,16 @@ export type Invite = {
   revoked_at: string | null;
   invited_by: string | null;
   created_at: string;
+  /** multiloja: true = todas as lojas; false = só store_ids */
+  all_stores: boolean;
+  store_ids: string[];
   role: { name: string; is_superadmin: boolean } | null;
 };
 
 export type InviteState = "valid" | "accepted" | "revoked" | "expired";
 
-const COLUMNS = "id, email, display_name, role_id, token, expires_at, accepted_at, revoked_at, invited_by, created_at, role:roles(name, is_superadmin)";
+const COLUMNS =
+  "id, email, display_name, role_id, token, expires_at, accepted_at, revoked_at, invited_by, created_at, all_stores, store_ids, role:roles(name, is_superadmin)";
 
 export const newToken = () => randomBytes(24).toString("hex");
 export const newExpiry = () => new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString();
@@ -58,11 +63,15 @@ export async function listOpenInvites(): Promise<Invite[]> {
   return (data ?? []) as unknown as Invite[];
 }
 
-/** Texto pronto para o admin mandar pelo WhatsApp. */
-export function inviteMessage(i: Pick<Invite, "display_name" | "expires_at" | "role">, link: string) {
+/**
+ * Texto pronto para o admin mandar pelo WhatsApp.
+ * storeNames: lojas do convite quando não é "todas" (ex.: "Intell Bataguassu").
+ */
+export function inviteMessage(i: Pick<Invite, "display_name" | "expires_at" | "role">, link: string, storeNames: string[] = []) {
   const first = i.display_name.split(/\s+/)[0];
   const until = new Date(i.expires_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
-  return `Oi, ${first}! Você foi convidado(a) para a equipe da ${STORE.name}${i.role ? ` como ${i.role.name}` : ""}. Abra este link para criar seu acesso ao painel (vale até ${until}): ${link}`;
+  const where = storeNames.length ? ` (${storeNames.join(", ")})` : "";
+  return `Oi, ${first}! Você foi convidado(a) para a equipe da ${STORE.name}${where}${i.role ? ` como ${i.role.name}` : ""}. Abra este link para criar seu acesso ao painel (vale até ${until}): ${link}`;
 }
 
 /**
@@ -89,7 +98,9 @@ export async function acceptInvite(invite: Invite, userId: string): Promise<{ ok
     { user_id: userId, role_id: invite.role_id, display_name: invite.display_name, active: true, invited_by: invite.invited_by },
     { onConflict: "user_id" }
   );
-  if (error) {
+  // lojas do convite (multiloja); superadmin vê todas de qualquer jeito
+  const storeErr = error ? null : await saveStoreAccess(userId, { all: invite.all_stores !== false, ids: invite.store_ids ?? [] });
+  if (error || storeErr) {
     // devolve o convite para poder tentar de novo
     await sb.from("staff_invites").update({ accepted_at: null, accepted_by: null }).eq("id", invite.id);
     return { ok: false, error: "Não foi possível liberar o acesso agora. Tente de novo em instantes." };

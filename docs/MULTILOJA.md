@@ -12,7 +12,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 |---|---|---|
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | Escrita (`0031_store_stock.sql`) — aplicar e testar |
-| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b escrita (seletor + Pedidos + Áreas por loja, `0034`) — 3c e 3d a fazer |
+| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 escrita (regra no banco, `0036`) — 3d-2 estoque/venda manual, 3d-3 painel inicial/liberações/clientes/chamados, 3d-4 push a fazer |
 | 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
 
 Notas para as próximas etapas:
@@ -29,6 +29,18 @@ Notas para as próximas etapas:
   etapa 4, porque o pedido ainda sai do estoque da principal. A venda manual também sai da principal até a 3d.
 - 3b: a escolha de loja do painel fica no cookie `painel_loja` (id da loja ou `todas`); regras em
   `src/lib/admin-store.ts`. Com uma loja só, o seletor e a coluna "Loja" não aparecem.
+- 3c: cada pessoa tem "Todas as lojas" (`staff_users.all_stores`) ou lojas escolhidas (`staff_store_access`);
+  o convite guarda a escolha (`staff_invites.all_stores` / `store_ids`) e aplica no aceite. Quem vê só algumas
+  lojas não libera "todas" nem lojas que não vê, não mexe nas lojas de quem vê todas, e ao salvar preserva as
+  lojas da pessoa que ele mesmo não vê. Por enquanto isso controla o painel (seletor e listas); a regra no
+  banco (RLS com `can_store`) entra na 3d.
+- 3d-1: regra no banco por **políticas restritivas** (`as restrictive`), uma condição a mais que não apaga
+  as regras antigas: equipe só vê/mexe em pedidos, itens, pagamentos, chamados, mensagens, liberações, links,
+  movimentações e avise-me das lojas dela (e nos próprios, como cliente); áreas: só altera as das lojas dela.
+  Ações com a chave de serviço conferem no código (`staffCanStore`): pedidos e liberações. Estoque e venda
+  manual exigem acesso à loja principal até a 3d-2 (`principalIfAllowed`).
+- **Ainda leem com a chave de serviço (sem a regra do banco) até a 3d-3:** painel inicial (números),
+  lista de Liberações e Clientes. Não colocar ninguém "só de uma loja" em produção antes da 3d-3.
 
 ---
 

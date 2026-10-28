@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { SLA_HOURS, SLA_WARN_HOURS, TICKET_STATUS, TICKET_TYPE, slaState, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Suporte" };
 
@@ -47,16 +48,20 @@ function ago(iso: string | null) {
 }
 
 export default async function SuportePage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; ok?: string; erro?: string }> }) {
-  await requirePermission("support", "read");
+  const me = await requirePermission("support", "read");
   const { aba = "open", q = "", ok, erro } = await searchParams;
   const supabase = await createClient();
+  // multiloja: só chamados das lojas da pessoa (não os que ela mesma abriu como cliente em outra loja)
+  const storeIds = storeFilterIds(await getStoreScope(me.user_id));
+  let ticketsQuery = supabase
+    .from("support_tickets")
+    .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, staff_unread, awaiting_since, order:orders(number)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (storeIds) ticketsQuery = ticketsQuery.in("store_id", storeIds);
 
   const [{ data }, { data: staff }] = await Promise.all([
-    supabase
-      .from("support_tickets")
-      .select("id, number, type, status, name, whatsapp, description, attachments, assigned_to, created_at, staff_unread, awaiting_since, order:orders(number)")
-      .order("created_at", { ascending: false })
-      .limit(500),
+    ticketsQuery,
     createServiceClient().from("staff_users").select("user_id, display_name"),
   ]);
   const all = (data ?? []) as unknown as Ticket[];

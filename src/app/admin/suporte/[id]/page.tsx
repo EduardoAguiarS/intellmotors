@@ -10,11 +10,13 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { ChatScroll } from "@/components/chat-scroll";
 import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { assignToMe, replyAsStaff, saveTicketNote, setTicketStatus } from "../actions";
+import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Chamado" };
 
 type Ticket = {
   id: string;
+  store_id: string;
   number: number;
   user_id: string | null;
   type: TicketType;
@@ -58,6 +60,8 @@ export default async function ChamadoPage({
     .maybeSingle();
   if (!data) notFound();
   const t = data as unknown as Ticket;
+  // multiloja: no painel só chamados das lojas da pessoa (não os que ela abriu como cliente em outra loja)
+  if (!canSeeStore(await getStoreScope(staff.user_id), t.store_id)) notFound();
 
   const service = createServiceClient();
   const [{ data: signed }, { data: assignee }, { data: msgRows }, { data: staffRows }] = await Promise.all([

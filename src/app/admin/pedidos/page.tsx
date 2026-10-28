@@ -4,8 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { maskPhone } from "@/lib/validators";
-import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
-import { getStoreScope } from "@/lib/admin-store";
+import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 
 export const metadata = { title: "Pedidos" };
 
@@ -40,15 +40,15 @@ type Row = {
 
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("pt-BR", opts);
 
-export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string }> }) {
+export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; ok?: string; erro?: string }> }) {
   const staff = await requirePermission("orders", "read");
-  const { aba = "todos", q = "" } = await searchParams;
+  const { aba = "todos", q = "", ok, erro } = await searchParams;
   const tab = TABS.find((t) => t.id === aba) ?? TABS[0];
   const supabase = await createClient();
   // multiloja: loja escolhida no seletor do painel (null = todas)
   const scope = await getStoreScope(staff.user_id);
-  const storeId = scope.multi ? scope.current?.id ?? null : null;
-  const showStore = scope.multi && !storeId;
+  const storeIds = storeFilterIds(scope);
+  const showStore = scope.multi && !scope.current;
 
   let query = supabase
     .from("orders")
@@ -57,14 +57,14 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
     )
     .order("created_at", { ascending: false })
     .limit(100);
-  if (storeId) query = query.eq("store_id", storeId);
+  if (storeIds) query = query.in("store_id", storeIds);
   if (tab.statuses) query = query.in("status", [...tab.statuses]);
   const term = q.trim().replace(/^#/, "");
   if (/^\d+$/.test(term)) query = query.eq("number", Number(term));
   else if (term) query = query.ilike("customer->>name", `%${term.replace(/[%,()]/g, " ")}%`);
 
   let statusQuery = supabase.from("orders").select("status").limit(2000);
-  if (storeId) statusQuery = statusQuery.eq("store_id", storeId);
+  if (storeIds) statusQuery = statusQuery.in("store_id", storeIds);
   const [{ data }, { data: statuses }] = await Promise.all([query, statusQuery]);
   const orders = (data ?? []) as unknown as Row[];
   const count = (st: readonly string[] | null) => (statuses ?? []).filter((s) => !st || st.includes(s.status)).length;
@@ -80,6 +80,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
         }
         actions={can(staff, "orders", "write") && <Link href="/admin/pedidos/novo" className={btn("primary", "sm")}>+ Venda manual</Link>}
       />
+      <Flash ok={ok} erro={erro} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-white p-1">

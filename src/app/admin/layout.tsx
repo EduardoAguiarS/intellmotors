@@ -9,7 +9,7 @@ import { BrandLogo } from "@/components/brand";
 import { AdminMobileNav, type MobileNavItem } from "@/components/admin/mobile-nav";
 import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
-import { getStoreScope } from "@/lib/admin-store";
+import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 
 /*
  * App do painel no celular (PWA): manifesto em public/painel.webmanifest, ícones em /pwa/app-icon,
@@ -83,7 +83,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .select("*", { count: "exact", head: true })
     .eq("status", "awaiting_payment")
     .eq("payment_method", "seller_direct");
-  if (storeId && scope.multi) awaitingQuery = awaitingQuery.eq("store_id", storeId);
+  const storeIds = storeFilterIds(scope);
+  if (storeIds) awaitingQuery = awaitingQuery.in("store_id", storeIds);
   const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }] = await Promise.all([
     supabase.from("sale_release_requests").select("*", { count: "exact", head: true }).eq("status", "pending"),
     awaitingQuery,
