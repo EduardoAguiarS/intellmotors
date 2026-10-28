@@ -73,7 +73,11 @@ export async function actorNames(ids: (string | null | undefined)[]): Promise<Ma
 
 /** "Maria" · "Cliente: João" · "Sistema · Mercado Pago" · null quando não há informação (registro antigo). */
 export function whoLabel(id: string | null, via: string | null, names: Map<string, string>): string | null {
-  if (id) return names.get(id) ?? "usuário removido";
+  if (id) {
+    const name = names.get(id) ?? "usuário removido";
+    // pessoa da equipe comprando como cliente: deixa claro que foi pelo site, não pelo painel
+    return via === "site" && !name.startsWith("Cliente:") ? `${name} (pelo site)` : name;
+  }
   if (!via) return null;
   if (via === "site") return "Visitante do site"; // sem login (ex.: avise-me sem conta)
   const v = VIA_LABEL[via] ?? via;

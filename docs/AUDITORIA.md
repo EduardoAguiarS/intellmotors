@@ -12,6 +12,10 @@ linha de autoria (registros antigos sem o "por"); celular sem rolagem lateral.
 Compra de teste no site (28/10, cliente "Eduardo teste", cartão aprovado na hora, pedido #562567): "Criado … por
 Cliente: Eduardo teste · Alterado … por Cliente: Eduardo teste" — certo, porque o cartão aprovado na hora é confirmado
 dentro da própria compra do cliente.
+Compra com Pix no site publicado (28/10, pedido #649167, conta que também é da equipe): pedido e pagamento com o horário
+certo; o Pix foi confirmado em segundos pela própria página do cliente (a consulta de reforço a cada 15 s), antes do
+aviso do Mercado Pago, então aparece o nome de quem comprou, não "Sistema" — correto. Ajuste: quando quem age pelo
+site é da equipe, a linha mostra "Nome (pelo site)", para não parecer ação feita no painel.
 **Falta ver acontecer:** "Sistema · Mercado Pago" (só aparece quando a confirmação chega depois: Pix, pelo aviso do
 Mercado Pago ou pela verificação automática) e "Sistema · rotina de expirar pedidos" (pedido não pago que vence).
 Os dois podem ser conferidos no primeiro Pix e no primeiro pedido expirado de verdade.
