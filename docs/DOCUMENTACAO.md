@@ -435,6 +435,9 @@ Comparado ao PRD (documento de requisitos):
   Incluída, e o fundo da página do painel ficou escuro por trás do conteúdo (a área da barra de status e o
   "puxar para baixo" não mostram mais branco). No iPhone é preciso **remover e adicionar o app de novo**,
   porque o iOS lê essas etiquetas só na instalação.
+- **Ajustes do teste no iPhone:** topo do painel com um tom único de preto (antes eram dois tons, que pareciam
+  uma sombra sob a barra de status); itens do pedido no painel com o preço unitário embaixo do nome no celular
+  (três colunas não cabiam); status "informativo" do pedido do cliente com azul legível.
 
 ### Antes de 27/10/2026
 

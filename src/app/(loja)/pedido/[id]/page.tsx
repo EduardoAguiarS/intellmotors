@@ -72,7 +72,8 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
       .find((p) => p.status === "pending" && p.provider_data?.pix)?.provider_data?.pix ?? null;
   const awaiting = o.status === "awaiting_payment";
   const toneCls = {
-    ok: "bg-green/10 text-green", warn: "bg-amber/10 text-amber", bad: "bg-red/10 text-red", info: "bg-blue/10 text-blue", neutral: "bg-line-2 text-ink-2",
+    // info: azul escuro no texto (o azul da logo puro é claro demais para letra sobre fundo claro)
+    ok: "bg-green/10 text-green", warn: "bg-amber/10 text-amber", bad: "bg-red/10 text-red", info: "bg-blue-50 text-blue-700", neutral: "bg-line-2 text-ink-2",
   }[st.tone];
 
   const waText =

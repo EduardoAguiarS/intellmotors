@@ -158,13 +158,17 @@ export default async function PedidoAdminPage({
               <table className="mt-3 w-full text-sm">
                 <tbody>
                   {o.items.map((i) => (
-                    <tr key={i.id} className="border-b border-line-2 last:border-0">
-                      <td className="py-2.5">
+                    <tr key={i.id} className="border-b border-line-2 align-top last:border-0">
+                      <td className="py-2.5 pr-3">
                         <b>{i.quantity}x {i.product_name}</b>
                         {i.variant_name !== "Padrão" && <span className="text-muted"> · {i.variant_name}</span>}
+                        {/* celular: o preço unitário fica embaixo do nome (três colunas não cabem) */}
+                        <span className="mt-0.5 block text-xs text-muted sm:hidden">
+                          {i.quantity} × {brl(i.unit_price_cents)}
+                        </span>
                       </td>
-                      <td className="py-2.5 text-right text-muted">{brl(i.unit_price_cents)} un.</td>
-                      <td className="py-2.5 text-right font-medium">{brl(i.unit_price_cents * i.quantity)}</td>
+                      <td className="hidden whitespace-nowrap py-2.5 pr-3 text-right text-muted sm:table-cell">{brl(i.unit_price_cents)} un.</td>
+                      <td className="whitespace-nowrap py-2.5 text-right font-medium">{brl(i.unit_price_cents * i.quantity)}</td>
                     </tr>
                   ))}
                 </tbody>

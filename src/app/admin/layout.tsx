@@ -135,8 +135,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
 
-      {/* celular: topo compacto (o menu fica embaixo, no alcance do polegar) */}
-      <header className="sticky top-0 z-40 bg-ink pt-[env(safe-area-inset-top)] lg:hidden">
+      {/* celular: topo compacto (o menu fica embaixo, no alcance do polegar).
+          Cor #14161A = a mesma do fundo atrás da barra de status do iPhone e do theme-color: sem faixa de dois tons. */}
+      <header className="sticky top-0 z-40 bg-[#14161A] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-3 px-4">
           <Link href="/admin" aria-label="Painel Intell Solar & Motors">
             <BrandLogo size="xs" priority />
