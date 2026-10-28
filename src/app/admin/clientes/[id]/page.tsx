@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { PAID_STATUSES, customerInStores, fmtPhone, getCustomer } from "@/lib/customers";
-import { brl } from "@/lib/format";
+import { brl, fmtDate } from "@/lib/format";
 import { STORE, waTo } from "@/lib/store";
 import { customerStoreIds, getStoreScope, shortStoreName } from "@/lib/admin-store";
 import { ORDER_STATUS } from "@/lib/orders";
@@ -12,7 +12,7 @@ import { Authorship } from "@/components/admin/authorship";
 
 export const metadata = { title: "Cliente" };
 
-const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
+const date = (iso: string | null | undefined) => fmtDate(iso); // horário de Brasília sempre
 const fmtCpf = (c: string | null) => (c && c.length === 11 ? `${c.slice(0, 3)}.${c.slice(3, 6)}.${c.slice(6, 9)}-${c.slice(9)}` : c ?? "—");
 
 type Order = {

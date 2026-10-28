@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtWith } from "@/lib/format";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { maskPhone } from "@/lib/validators";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
@@ -38,7 +38,8 @@ type Row = {
   items: { product_name: string; variant_name: string; quantity: number }[];
 };
 
-const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("pt-BR", opts);
+// horário de Brasília sempre (lib/format)
+const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => fmtWith(iso, opts);
 
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; ok?: string; erro?: string }> }) {
   const staff = await requirePermission("orders", "read");

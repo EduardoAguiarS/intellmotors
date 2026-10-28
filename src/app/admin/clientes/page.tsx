@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { filterSortCustomers, fmtPhone, listCustomers, listStockAlerts } from "@/lib/customers";
-import { brl } from "@/lib/format";
+import { brl, fmtDate } from "@/lib/format";
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { customerStoreIds, getStoreScope } from "@/lib/admin-store";
@@ -10,7 +10,7 @@ export const metadata = { title: "Clientes" };
 
 type SP = { q?: string; filtro?: string; ordem?: string; aba?: string };
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
+const date = (iso: string | null) => fmtDate(iso); // horário de Brasília sempre
 
 const FILTERS = [
   { id: "todos", label: "Todos" },

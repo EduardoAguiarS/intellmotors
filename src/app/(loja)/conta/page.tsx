@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtWith } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { isoToBr, maskCpf, maskPhone } from "@/lib/validators";
@@ -64,7 +64,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
             <div className="min-w-0">
               <b className="block truncate">{p?.full_name ?? "Cliente"}</b>
               {p?.created_at && (
-                <span className="text-xs text-muted">cliente desde {new Date(p.created_at).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}</span>
+                <span className="text-xs text-muted">cliente desde {fmtWith(p.created_at, { month: "short", year: "numeric" })}</span>
               )}
             </div>
           </div>
@@ -109,7 +109,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
                     <Link key={o.id} href={`/pedido/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3.5 hover:bg-bg/60 sm:flex-nowrap">
                       <div className="w-16 shrink-0">
                         <b>#{o.number}</b>
-                        <span className="block text-xs text-muted">{new Date(o.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>
+                        <span className="block text-xs text-muted">{fmtWith(o.created_at, { day: "2-digit", month: "2-digit" })}</span>
                       </div>
                       <div className="min-w-0 flex-1 text-sm">
                         <span className="line-clamp-1">{o.items.map((i) => `${i.quantity > 1 ? `${i.quantity}x ` : ""}${i.product_name}`).join(", ")}</span>

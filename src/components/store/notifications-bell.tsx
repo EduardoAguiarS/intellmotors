@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { fmtDate } from "@/lib/format";
 
 type Notification = {
   id: string;
@@ -35,7 +36,7 @@ function ago(iso: string) {
   const h = Math.round(min / 60);
   if (h < 24) return `há ${h} h`;
   const d = Math.round(h / 24);
-  return d === 1 ? "ontem" : d < 7 ? `há ${d} dias` : new Date(iso).toLocaleDateString("pt-BR");
+  return d === 1 ? "ontem" : d < 7 ? `há ${d} dias` : fmtDate(iso);
 }
 
 /**

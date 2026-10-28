@@ -1,3 +1,37 @@
+/* ---------- datas: SEMPRE no horário de Brasília ----------
+ * O servidor da Vercel roda em UTC: `toLocaleString` sem fuso mostrava a hora 3 h adiantada no site publicado
+ * (e, em componente de navegador, a data do servidor e a do celular podiam não bater). Use estas funções em vez de
+ * `toLocaleString`/`toLocaleDateString` direto. Arquivo puro (servidor e navegador). */
+
+export const TZ = "America/Sao_Paulo";
+
+type DateInput = string | number | Date | null | undefined;
+const toDate = (v: DateInput) => (v === null || v === undefined || v === "" ? null : v instanceof Date ? v : new Date(v));
+
+/** "28/10/2026, 07:55" (vazio → fallback) */
+export function fmtDateTime(v: DateInput, fallback = "—") {
+  const d = toDate(v);
+  return d ? d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TZ }) : fallback;
+}
+
+/** "28/10/2026" */
+export function fmtDate(v: DateInput, fallback = "—") {
+  const d = toDate(v);
+  return d ? d.toLocaleDateString("pt-BR", { timeZone: TZ }) : fallback;
+}
+
+/** "28/10, 07:55" (listas: sem o ano) */
+export function fmtDayTime(v: DateInput, fallback = "—") {
+  const d = toDate(v);
+  return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ }) : fallback;
+}
+
+/** Formato livre, mas sempre no horário de Brasília: fmtWith(d, { weekday: "short", hour: "2-digit" }) */
+export function fmtWith(v: DateInput, opts: Intl.DateTimeFormatOptions, fallback = "—") {
+  const d = toDate(v);
+  return d ? d.toLocaleString("pt-BR", { ...opts, timeZone: TZ }) : fallback;
+}
+
 /** Centavos → "R$ 4.490,00" */
 export function brl(cents: number) {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

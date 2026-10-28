@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtDateTime } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { ORDER_STATUS, PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { STORE, waLink } from "@/lib/store";
@@ -35,7 +35,7 @@ type Order = {
   payments: { status: string; provider_data: { pix?: { qr_code: string; qr_code_base64: string | null; ticket_url: string | null } | null } | null; created_at: string }[];
 };
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmtDate = (iso: string) => fmtDateTime(iso); // horário de Brasília sempre
 
 export default async function PedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();

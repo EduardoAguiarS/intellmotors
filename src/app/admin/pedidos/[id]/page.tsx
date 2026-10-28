@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtDateTime } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { maskCpf, maskPhone } from "@/lib/validators";
 import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod } from "@/lib/orders";
@@ -41,7 +41,7 @@ type Order = {
   payments: { id: string; method: PaymentMethod; status: string; amount_cents: number; installments: number | null; provider_payment_id: string | null; created_at: string }[];
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmt = (iso: string) => fmtDateTime(iso); // horário de Brasília sempre
 const PAY_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "neutral" }> = {
   pending: { label: "pendente", tone: "warn" },
   approved: { label: "aprovado", tone: "ok" },

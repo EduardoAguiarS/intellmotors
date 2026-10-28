@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fmtPhone } from "@/lib/customers";
-import { siteUrl, waTo } from "@/lib/store";
+import { STORE, siteUrl, waTo } from "@/lib/store";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, slaDeadline, slaState, type TicketStatus, type TicketType } from "@/lib/support";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -39,7 +39,9 @@ type Ticket = {
 
 type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; attachments: string[]; created_at: string };
 
-const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
+// horário de Brasília sempre (o servidor da Vercel roda em UTC)
+const dt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }) : "—";
 
 export default async function ChamadoPage({
   params,
@@ -91,8 +93,8 @@ export default async function ChamadoPage({
   const lastStaff = [...messages].reverse().find((m) => m.author === "staff");
   const ticketUrl = `${siteUrl()}/suporte/${t.id}`;
   const notifyMsg = t.user_id
-    ? `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Respondemos o seu chamado #${t.number} na Intell Motors. Veja e responda por aqui: ${ticketUrl}`
-    : `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Sobre o seu chamado #${t.number} na Intell Motors: ${lastStaff?.body ?? ""}`;
+    ? `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Respondemos o seu chamado #${t.number} na ${STORE.name}. Veja e responda por aqui: ${ticketUrl}`
+    : `Olá, ${(t.name ?? "").split(" ")[0] || "tudo bem"}! Sobre o seu chamado #${t.number} na ${STORE.name}: ${lastStaff?.body ?? ""}`;
   const photos = (signed ?? []).map((s) => s.signedUrl).filter(Boolean) as string[];
 
   const ty = TICKET_TYPE[t.type];
@@ -100,7 +102,7 @@ export default async function ChamadoPage({
   const sla = slaState(t.awaiting_since);
   const deadline = slaDeadline(t.awaiting_since);
   const first = (t.name ?? "").split(" ")[0] || "tudo bem";
-  const waMsg = `Olá, ${first}! Aqui é da Intell Motors, sobre o seu chamado #${t.number} (${ty.label.toLowerCase()}).`;
+  const waMsg = `Olá, ${first}! Aqui é da ${STORE.name}, sobre o seu chamado #${t.number} (${ty.label.toLowerCase()}).`;
 
   return (
     <>
@@ -126,7 +128,7 @@ export default async function ChamadoPage({
           <span className="text-[20px]">⏱</span>
           <span className="flex-1">
             <b>{sla.label}</b> · o cliente espera resposta até{" "}
-            {deadline.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (prazo de{" "}
+            {deadline.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })} (prazo de{" "}
             {SLA_HOURS} h). Responder na conversa abaixo cumpre o prazo.
           </span>
         </div>

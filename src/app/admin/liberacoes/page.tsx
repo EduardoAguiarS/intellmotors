@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtDateTime } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { maskPhone } from "@/lib/validators";
 import { STORE, waTo } from "@/lib/store";
@@ -44,7 +44,7 @@ const ago = (iso: string) => {
   if (min < 60 * 24) return `há ${Math.round(min / 60)} h`;
   return `há ${Math.round(min / 1440)} dia(s)`;
 };
-const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmt = (iso: string) => fmtDateTime(iso); // horário de Brasília sempre
 
 export default async function LiberacoesPage({ searchParams }: { searchParams: Promise<{ aba?: string; ok?: string; erro?: string }> }) {
   const staff = await requirePermission("releases", "read");

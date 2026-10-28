@@ -1,6 +1,7 @@
 import { can, getStaff } from "@/lib/auth";
 import { filterSortCustomers, fmtPhone, listCustomers } from "@/lib/customers";
 import { customerStoreIds, getStoreScope } from "@/lib/admin-store";
+import { fmtDate } from "@/lib/format";
 
 /**
  * Planilha de clientes (CSV que abre direto no Excel em português: separador ";" e acentos certos).
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
     const s = v === null || v === undefined ? "" : String(v);
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
+  const date = (iso: string | null) => fmtDate(iso, ""); // horário de Brasília sempre
   const money = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const header = ["Nome", "E-mail", "WhatsApp", "CPF", "Cidade", "UF", "Cliente desde", "Pedidos pagos", "Total gasto (R$)", "Última compra", "Cadastro por"];
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
   );
 
   const csv = "\uFEFF" + [header.join(";"), ...lines].join("\r\n"); // BOM: Excel reconhece os acentos
-  const today = new Date().toLocaleDateString("sv-SE");
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

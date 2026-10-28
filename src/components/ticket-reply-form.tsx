@@ -54,7 +54,9 @@ export function TicketReplyForm({
 
   return (
     <form action={action} onSubmit={() => setTimeout(() => setPhotos([]), 0)}>
-      {label}
+      {/* fragmento próprio: o título vem pronto da página (servidor) e, solto entre os campos, o React acusava
+          "each child in a list should have a unique key" em desenvolvimento. Não muda nada na tela. */}
+      {label ? <>{label}</> : null}
       <textarea name="body" rows={3} maxLength={4000} placeholder={placeholder} className={inputClass} />
       {photos.map((p) => (
         <input key={p.path} type="hidden" name="attachments" value={p.path} />

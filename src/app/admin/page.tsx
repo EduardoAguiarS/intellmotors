@@ -88,7 +88,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       qOrders,
       qAwaiting,
       qReleases,
-      supabase.from("product_variants").select("id, stock, reserved, min_stock, active"),
+      supabase.from("product_variants").select("id, stock, reserved, min_stock, active, product:products(active)"),
       qAlerts,
       qCities,
       qToSeparate,
@@ -117,9 +117,13 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   if (period.id === "hoje") {
     for (let h = 0; h < 24; h++) buckets.push({ key: h, label: `${h}h`, revenue: 0, orders: 0 });
   } else if (period.id === "ano") {
+    // mês atual em Brasília (o servidor em UTC já está no mês seguinte nas últimas 3 h do mês)
+    const [cy, cm] = monthKey(now).split("-").map(Number);
     for (let m = 11; m >= 0; m--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
-      buckets.push({ key: monthKey(d), label: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), revenue: 0, orders: 0 });
+      // dia 15: longe da virada do mês, a chave (horário de Brasília) e o rótulo sempre caem no mesmo mês
+      // (com o dia 1, o servidor em UTC rotulava "out" um mês que, em Brasília, ainda era setembro)
+      const d = new Date(Date.UTC(cy, cm - 1 - m, 15, 12));
+      buckets.push({ key: monthKey(d), label: d.toLocaleDateString("pt-BR", { month: "short", timeZone: TZ }).replace(".", ""), revenue: 0, orders: 0 });
     }
   } else {
     for (let i = period.days - 1; i >= 0; i--) {
@@ -160,8 +164,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const awaiting = awaitingRows ?? [];
   const sellerWaiting = awaiting.filter((o) => o.payment_method === "seller_direct").length;
   const toSeparate = paidToSeparate ?? 0;
-  const vs = variants ?? [];
-  const low = vs.filter((v) => v.active !== false && v.stock - v.reserved > 0 && v.stock - v.reserved <= (v.min_stock ?? 0)).length;
+  // só o que está à venda (variação e produto ativos): item desativado esgotado não precisa de ação
+  const vs = (variants ?? []).filter(
+    (v) => v.active !== false && (v as { product?: { active: boolean | null } | null }).product?.active !== false
+  );
+  const low = vs.filter((v) => v.stock - v.reserved > 0 && v.stock - v.reserved <= (v.min_stock ?? 0)).length;
+  const soldOut = vs.filter((v) => v.stock - v.reserved <= 0).length;
   const waitingAlerts = (alerts ?? []).length;
   const cities = new Map<string, number>();
   (releaseCities ?? []).forEach((r) => r.city && cities.set(r.city, (cities.get(r.city) ?? 0) + 1));
@@ -173,6 +181,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     pendingReleases && sees("releases") ? { tone: "bad", icon: "📍", text: <><b>{pendingReleases} liberação(ões)</b> esperando resposta</>, href: "/admin/liberacoes" } : null,
     sellerWaiting && sees("orders") ? { tone: "warn", icon: "⏳", text: <><b>{sellerWaiting} pedido(s)</b> “combinar com o vendedor” para confirmar</>, href: "/admin/pedidos?aba=aguardando" } : null,
     toSeparate && sees("orders") ? { tone: "info", icon: "📦", text: <><b>{toSeparate} pedido(s) pago(s)</b> aguardando separação</>, href: "/admin/pedidos?aba=pagos" } : null,
+    soldOut && sees("inventory") ? { tone: "bad", icon: "🚫", text: <><b>{soldOut} item(ns)</b> esgotado(s)</>, href: "/admin/estoque?filtro=esgotado" } : null,
     low && sees("inventory") ? { tone: "warn", icon: "📉", text: <><b>{low} item(ns)</b> no estoque mínimo</>, href: "/admin/estoque?filtro=baixo" } : null,
     waitingAlerts && sees("inventory") ? { tone: "info", icon: "🔔", text: <><b>{waitingAlerts} cliente(s)</b> no avise-me</>, href: "/admin/estoque?filtro=esgotado" } : null,
   ].filter(Boolean) as { tone: string; icon: string; text: ReactNode; href: string }[];

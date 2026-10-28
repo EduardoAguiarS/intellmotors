@@ -1,4 +1,5 @@
 /** Chamados de suporte: rótulos. Arquivo puro (servidor e navegador). */
+import { fmtWith } from "@/lib/format";
 
 export type TicketType = "question" | "maintenance" | "warranty" | "other";
 export type TicketStatus = "open" | "in_progress" | "resolved";
@@ -66,12 +67,12 @@ export function slaState(awaitingSince: string | null | undefined, now = Date.no
   return { level: "ok", label: `Faltam ${fmt(ms)}`, msLeft: ms };
 }
 
-/** "hoje às 15:40", "amanhã às 09:10", "sáb., 26/10 às 13:00" (para o cliente). */
+/** "hoje às 15:40", "amanhã às 09:10", "sáb., 26/10 às 13:00" (para o cliente; horário e "hoje" de Brasília). */
 export function friendlyDeadline(d: Date, now = new Date()) {
-  const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const day = (x: Date) => x.toLocaleDateString("pt-BR");
+  const time = fmtWith(d, { hour: "2-digit", minute: "2-digit" });
+  const day = (x: Date) => fmtWith(x, { day: "2-digit", month: "2-digit", year: "numeric" });
   const tomorrow = new Date(now.getTime() + 86400_000);
   if (day(d) === day(now)) return `hoje às ${time}`;
   if (day(d) === day(tomorrow)) return `amanhã às ${time}`;
-  return `${d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })} às ${time}`;
+  return `${fmtWith(d, { weekday: "short", day: "2-digit", month: "2-digit" })} às ${time}`;
 }

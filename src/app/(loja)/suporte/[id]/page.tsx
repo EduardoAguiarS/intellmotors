@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
-import { waLink } from "@/lib/store";
+import { STORE, waLink } from "@/lib/store";
 import { ChatScroll } from "@/components/chat-scroll";
 import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { replyAsCustomer } from "../actions";
@@ -24,7 +24,9 @@ type Ticket = {
 };
 type Message = { id: string; author: "customer" | "staff"; author_id: string | null; body: string; attachments: string[]; created_at: string };
 
-const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
+// horário de Brasília sempre (o servidor da Vercel roda em UTC: sem isso, a hora aparecia 3 h adiantada)
+const dt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }) : "";
 const toneCls = { warn: "bg-amber/10 text-amber", info: "bg-[#0A84FF]/10 text-[#0A84FF]", ok: "bg-green/10 text-green" };
 
 export default async function ChamadoClientePage({
@@ -139,7 +141,7 @@ export default async function ChamadoClientePage({
                   }`}
                 >
                   <span className={`mb-1 block text-[11.5px] font-semibold ${mine ? "text-brand-700" : "text-white/60"}`}>
-                    {mine ? "Você" : `${staffName.get(m.author_id ?? "") ?? "Equipe"} · Intell Motors`} · {dt(m.created_at)}
+                    {mine ? "Você" : `${staffName.get(m.author_id ?? "") ?? "Equipe"} · ${STORE.name}`} · {dt(m.created_at)}
                   </span>
                   {m.body && <span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</span>}
                   {m.attachments?.length > 0 && (
@@ -174,7 +176,7 @@ export default async function ChamadoClientePage({
             ticketId={t.id}
             placeholder="Escreva sua mensagem…"
             label={
-              <span className="mb-1.5 block text-[14px] font-semibold">
+              <span key="titulo" className="mb-1.5 block text-[14px] font-semibold">
                 {t.status === "resolved" ? "Ainda precisa de ajuda? Escreva e o chamado reabre" : "Responder"}
               </span>
             }

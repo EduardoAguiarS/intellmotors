@@ -15,6 +15,8 @@
 - Autoria (`docs/AUDITORIA.md`): tabela nova de cadastro entra no carimbo `zz_stamp`; se mexe com dinheiro, estoque ou
   acesso, também no histórico `zz_log_change`. Gravações no servidor usam `createServiceClient()` (já envia quem fez);
   Edge Function nova usa `adminClient({ via })`. Tela de detalhe/edição nova mostra `<Authorship>`.
+- Datas na tela: sempre pelas funções de `src/lib/format.ts` (`fmtDateTime`, `fmtDate`, `fmtDayTime`, `fmtWith`), que
+  fixam o horário de Brasília. Nunca `toLocaleString`/`toLocaleDateString` sem `timeZone` (a Vercel roda em UTC).
 - Textos de interface em português, sem jargão; o operador do painel não é técnico.
 - Painel é usado no celular pelos vendedores: toda tabela nova usa a classe `rtable` (ver o comentário em
   `src/app/globals.css`) com `data-main`, `data-label` e `data-actions` nas células; filtros em largura

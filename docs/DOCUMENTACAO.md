@@ -338,7 +338,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja e painel prontos (até a etapa 3d-3); faltam os avisos push por loja (3d-4) e o site escolher a loja (etapa 4). Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja, painel e avisos por loja prontos (fase 3 concluída); falta o site escolher a loja (etapa 4). Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -399,6 +399,21 @@ Comparado ao PRD (documento de requisitos):
   que saiu, e qualquer tela do painel liga o aparelho a quem entrou. Arquivos: `src/components/admin/push-device.tsx`,
   `src/app/admin/sair/route.ts`, `src/app/admin/notificacoes/actions.ts` (`claimSubscription`),
   `src/app/admin/layout.tsx`, `src/components/admin/mobile-nav.tsx`.
+- **Painel inicial mostra os esgotados.** O "Precisa de ação" ganhou "🚫 X item(ns) esgotado(s)" (antes só mostrava os
+  que estavam no estoque mínimo). Conta só o que está à venda (produto e variação ativos), segue a loja escolhida e
+  leva para Estoque → Esgotados. Arquivo: `src/app/admin/page.tsx`.
+- **Chamado (loja e painel):** some o aviso do React "each child in a list should have a unique key" na conversa do
+  cliente; datas e prazo do chamado sempre no horário de Brasília (o servidor da Vercel roda em UTC e mostrava a hora
+  3 h adiantada); "Intell Motors" trocado por "Intell Solar & Motors" na conversa e nas mensagens de WhatsApp do
+  chamado. Arquivos: `src/components/ticket-reply-form.tsx`, `src/app/(loja)/suporte/[id]/page.tsx`,
+  `src/app/admin/suporte/[id]/page.tsx`.
+- **Datas sempre no horário de Brasília (revisão geral).** O servidor da Vercel roda em UTC: telas que formatavam a
+  data sem fixar o fuso mostravam a hora 3 h adiantada no site publicado. Agora há uma função única em
+  `src/lib/format.ts` (`fmtDateTime`, `fmtDate`, `fmtDayTime`, `fmtWith`), usada em: pedido (painel e cliente), lista
+  de pedidos, estoque, liberações, clientes (lista, ficha e planilha), chamados (painel e cliente, inclusive o "respondemos
+  até hoje às…"), Minha conta e o sininho. Também no gráfico de 12 meses do Painel inicial: o rótulo do mês e o mês dos
+  pedidos eram calculados em fusos diferentes, e o mês atual podia ficar sem barras nas primeiras horas do mês.
+  Arquivos: `src/lib/format.ts`, `src/lib/support.ts` e as telas citadas.
 
 ### 27/10/2026
 

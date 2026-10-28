@@ -6,6 +6,7 @@ import { STORE, waLink } from "@/lib/store";
 import { SLA_HOURS, TICKET_STATUS, TICKET_TYPE, friendlyDeadline, slaDeadline, type TicketStatus, type TicketType } from "@/lib/support";
 import { SupportForm } from "@/components/store/support-form";
 import { ChatIcon, WrenchIcon } from "@/components/store/icons";
+import { fmtDate } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Suporte e assistência técnica",
@@ -52,7 +53,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
     defaults = { name: profile?.full_name ?? "", whatsapp: profile?.whatsapp ?? "", email: user.email ?? "" };
     orders = ((myOrders ?? []) as unknown as { id: string; number: number; created_at: string | null; items: { product_name: string }[] }[]).map((o) => ({
       id: o.id,
-      label: `#${o.number} · ${o.items.map((i) => i.product_name).join(", ").slice(0, 60)} · ${o.created_at ? new Date(o.created_at).toLocaleDateString("pt-BR") : ""}`,
+      label: `#${o.number} · ${o.items.map((i) => i.product_name).join(", ").slice(0, 60)} · ${fmtDate(o.created_at, "")}`,
     }));
     tickets = myTickets ?? [];
   }
@@ -96,7 +97,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                         return d ? <span className="block text-xs font-medium text-[#0f5132]">⏱ Resposta até {friendlyDeadline(d)}</span> : null;
                       })()}
                     </span>
-                    <span className="text-xs text-muted">{t.created_at ? new Date(t.created_at).toLocaleDateString("pt-BR") : ""}</span>
+                    <span className="text-xs text-muted">{fmtDate(t.created_at, "")}</span>
                     {st && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${toneCls[st.tone]}`}>{st.label}</span>}
                     <span className="text-[13px] text-brand-700">Ver conversa →</span>
                   </Link>

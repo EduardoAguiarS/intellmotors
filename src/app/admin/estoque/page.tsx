@@ -2,6 +2,7 @@ import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
+import { fmtDayTime } from "@/lib/format";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -40,7 +41,7 @@ type Movement = {
 
 type StockRow = { variant_id: string; store_id: string; stock: number; reserved: number; min_stock: number | null };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const fmt = (iso: string) => fmtDayTime(iso); // horário de Brasília sempre
 const label = (v: Variant) => `${v.product?.name ?? "?"}${v.name !== "Padrão" ? ` · ${v.name}` : ""}`;
 /** "Intell Presidente Venceslau" → "Presidente Venceslau" (etiquetas curtas) */
 const shortName = (name: string) => name.replace(/^Intell\s+/i, "");
