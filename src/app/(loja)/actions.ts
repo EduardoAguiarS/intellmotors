@@ -134,10 +134,11 @@ export async function subscribeStockAlert(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) return { ok: false, error: "Digite um e-mail válido." };
-  const user = await getUser();
+  // multiloja (0044): o aviso é da loja que o site está mostrando; chega quando o produto entrar NELA
+  const [user, store] = await Promise.all([getUser(), getSiteStore()]);
   const { error } = await createServiceClient()
     .from("stock_alerts")
-    .insert({ variant_id: variantId, email: clean, user_id: user?.id ?? null });
+    .insert({ variant_id: variantId, email: clean, user_id: user?.id ?? null, ...(store ? { store_id: store.id } : {}) });
   if (error && error.code !== "23505") return { ok: false, error: "Não foi possível cadastrar. Tente de novo." };
   return { ok: true }; // 23505 = já estava cadastrado: para o cliente é sucesso igual
 }

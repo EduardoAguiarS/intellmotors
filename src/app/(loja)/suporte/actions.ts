@@ -6,6 +6,7 @@ import { getUser } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isValidPhone } from "@/lib/validators";
 import { MAX_TICKET_PHOTOS, TICKET_TYPE, readMessagePhotos, supportPhotoPrefix, type TicketType } from "@/lib/support";
+import { getSiteStore } from "@/lib/site-store";
 
 export type TicketInput = {
   type: string;
@@ -52,12 +53,16 @@ export async function createTicket(input: TicketInput): Promise<{ ok: true; numb
 
   // pedido: precisa ser do próprio cliente
   let orderId: string | null = null;
+  let storeId: string | null = null;
   if (input.orderId) {
     if (!user) return { ok: false, error: "Entre na sua conta para escolher um pedido." };
-    const { data: o } = await sb.from("orders").select("id").eq("id", input.orderId).eq("user_id", user.id).maybeSingle();
+    const { data: o } = await sb.from("orders").select("id, store_id").eq("id", input.orderId).eq("user_id", user.id).maybeSingle();
     if (!o) return { ok: false, error: "Pedido não encontrado na sua conta." };
     orderId = o.id;
+    storeId = o.store_id; // multiloja: chamado sobre um pedido vai para a loja do pedido
   }
+  // sem pedido: vai para a loja que o site está mostrando (multiloja, 4c)
+  if (!storeId) storeId = (await getSiteStore())?.id ?? null;
 
   const { data, error } = await sb
     .from("support_tickets")
@@ -70,6 +75,7 @@ export async function createTicket(input: TicketInput): Promise<{ ok: true; numb
       order_id: orderId,
       description,
       attachments,
+      ...(storeId ? { store_id: storeId } : {}),
     })
     .select("number")
     .single();

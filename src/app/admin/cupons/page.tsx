@@ -9,6 +9,8 @@ import { MoneyInput } from "@/components/admin/money-input";
 import { saveCoupon, toggleCoupon } from "./actions";
 import { getOwner } from "@/lib/settings";
 import { Authorship, ChangeHistory } from "@/components/admin/authorship";
+import { StoreAccessPicker } from "@/components/admin/store-access-picker";
+import { getStoreScope } from "@/lib/admin-store";
 
 export const metadata = { title: "Cupons" };
 
@@ -44,7 +46,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   const { editar, ok, erro } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data }, { data: categories }, { data: products }, { data: redemptions }, { data: binhoRows }, owner] = await Promise.all([
+  const [{ data }, { data: categories }, { data: products }, { data: redemptions }, { data: binhoRows }, owner, scope, { data: couponStoreRows }] = await Promise.all([
     supabase
       .from("coupons")
       .select("id, code, description, kind, value, scope, category_id, product_id, variant_id, min_subtotal_cents, max_uses, max_uses_per_user, starts_at, ends_at, active, category:categories(name), product:products(name), variant:product_variants(name)")
@@ -54,7 +56,17 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
     createServiceClient().from("coupon_redemptions").select("coupon_id, order:orders(status)"),
     supabase.from("products").select("name").eq("binho_pick", true).eq("active", true).order("name"),
     getOwner(),
+    // multiloja (4c): em que lojas cada cupom vale (sem linha = todas)
+    getStoreScope(staff.user_id),
+    createServiceClient().from("coupon_stores").select("coupon_id, store_id"),
   ]);
+  const storesOf = new Map<string, string[]>();
+  for (const r of couponStoreRows ?? []) storesOf.set(r.coupon_id, [...(storesOf.get(r.coupon_id) ?? []), r.store_id]);
+  const storeName = new Map(scope.stores.map((s) => [s.id, s.name]));
+  const whereLabel = (couponId: string) => {
+    const ids = storesOf.get(couponId);
+    return ids?.length ? ids.map((id) => storeName.get(id) ?? "outra loja").join(", ") : "todas as lojas";
+  };
   const coupons = (data ?? []) as unknown as Coupon[];
   const editing = coupons.find((c) => c.id === editar) ?? null;
 
@@ -134,6 +146,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                           <b>{discountLabel(c)}</b>
                           <span className="block text-xs text-muted">{scopeLabel(c)}</span>
                           {!!c.min_subtotal_cents && <span className="block text-xs text-muted">mín. {brl(c.min_subtotal_cents)}</span>}
+                          {scope.multi && <span className="block text-xs text-muted">🏬 vale em {whereLabel(c.id)}</span>}
                         </td>
                         <td data-label="Usos" className="px-4 py-3 whitespace-nowrap">
                           {u.paid}
@@ -218,6 +231,19 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                   <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativo" />
                 </div>
               </Section>
+              {scope.multi && (
+                <Section title="Vale em" desc="Cupom de uma loja só é recusado no site quando o cliente compra em outra loja.">
+                  <div className="mt-3">
+                    <StoreAccessPicker
+                      stores={scope.stores}
+                      defaultAll={editing ? !storesOf.get(editing.id)?.length : scope.canAll}
+                      defaultIds={editing ? storesOf.get(editing.id) ?? [] : scope.current ? [scope.current.id] : []}
+                      canAll={scope.canAll}
+                      disabled={!canWrite}
+                    />
+                  </div>
+                </Section>
+              )}
               {canWrite && (
                 <div className="mt-6 flex gap-2">
                   <SubmitButton className={btn("primary")}>{editing ? "Salvar cupom" : "Criar cupom"}</SubmitButton>
@@ -229,7 +255,14 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
           {editing && (
             <div className="mt-6 space-y-3 border-t border-line-2 pt-4">
               <Authorship table="coupons" id={editing.id} />
-              <ChangeHistory sources={[{ table: "coupons", keys: [editing.id] }]} />
+              <ChangeHistory
+                sources={[
+                  { table: "coupons", keys: [editing.id] },
+                  // lojas em que o cupom vale (multiloja): "Adicionou/Removeu · Vale em Intell …"
+                  { table: "coupon_stores", keys: scope.stores.map((s) => `${editing.id}:${s.id}`) },
+                ]}
+                labels={Object.fromEntries(scope.stores.map((s) => [`${editing.id}:${s.id}`, `Vale em ${s.name}`]))}
+              />
             </div>
           )}
         </Card>

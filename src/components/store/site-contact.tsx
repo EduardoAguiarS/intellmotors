@@ -6,10 +6,13 @@ import type { StoreContact } from "@/lib/site-store";
  * Contato da loja que o site está mostrando, para os componentes do navegador (botões de WhatsApp,
  * horário). Preenchido pelo layout da loja (multiloja, etapa 4b). Fora do layout (ou sem loja), os componentes
  * caem no número reserva de `STORE` (o `waLink` faz isso quando recebe `null`).
+ * `multi`: há duas ou mais lojas vendendo pelo site (só aí vale citar o nome da loja nos textos).
  */
-const Ctx = createContext<StoreContact | null>(null);
+export type SiteContactValue = StoreContact & { multi: boolean };
 
-export function SiteContactProvider({ value, children }: { value: StoreContact; children: ReactNode }) {
+const Ctx = createContext<SiteContactValue | null>(null);
+
+export function SiteContactProvider({ value, children }: { value: SiteContactValue; children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -201,6 +201,9 @@ export function ProductBuy({
 function StockAlert({ variantId, variantName, defaultEmail }: { variantId: string; variantName: string | null; defaultEmail: string | null }) {
   const loggedIn = !!defaultEmail;
   const pathname = usePathname();
+  const site = useSiteContact();
+  // multiloja: o aviso é da loja que o site está mostrando (o nome só aparece com mais de uma loja no site)
+  const storeName = site?.multi ? site.name : null;
   const [email, setEmail] = useState(defaultEmail ?? "");
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -209,7 +212,7 @@ function StockAlert({ variantId, variantName, defaultEmail }: { variantId: strin
     return (
       <div className="rounded-2xl bg-green/10 px-4 py-3 text-sm text-[#0f5132]">
         {loggedIn ? (
-          <>✔ Pronto! Assim que chegar, avisamos no sininho 🔔 aqui do site.</>
+          <>✔ Pronto! Assim que chegar{storeName ? ` na ${storeName}` : ""}, avisamos no sininho 🔔 aqui do site.</>
         ) : (
           <>
             ✔ Anotado! Se você tiver (ou criar) conta na loja com <b>{email}</b>, o aviso aparece no sininho 🔔 do site assim que chegar.
@@ -221,7 +224,7 @@ function StockAlert({ variantId, variantName, defaultEmail }: { variantId: strin
 
   return (
     <div className="rounded-2xl bg-red/10 px-4 py-3.5 text-sm text-[#7a1f23]">
-      🔔 <b>Esgotado{variantName ? ` na opção ${variantName}` : ""}.</b>{" "}
+      🔔 <b>Esgotado{variantName ? ` na opção ${variantName}` : ""}{storeName ? ` (${storeName})` : ""}.</b>{" "}
       {loggedIn ? "Toque em Avise-me e avisamos aqui no site quando chegar." : "Deixe seu e-mail para ser avisado quando chegar."}
       <form
         className="mt-2.5 flex gap-2"

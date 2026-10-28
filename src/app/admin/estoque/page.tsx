@@ -60,7 +60,6 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   const storeIds = storeFilterIds(scope);
   const showBreakdown = scope.multi && !store;
   const entryDefault = workingStore(scope);
-  const principal = scope.stores.find((s) => s.is_default) ?? null;
 
   let stockQuery = db.from("store_stock").select("variant_id, store_id, stock, reserved, min_stock");
   if (storeIds) stockQuery = stockQuery.in("store_id", storeIds);
@@ -302,17 +301,11 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                   <Field label="Observação">
                     <input name="note" placeholder="Ex.: 1 avariado no lote" className={inputCls} />
                   </Field>
-                  {/* avise-me: até a etapa 4 o site vende só pela loja principal, então só a entrada nela dispara o aviso */}
+                  {/* avise-me por loja (0044): a entrada avisa quem espera esta variação NA LOJA da entrada */}
                   {selected && (waiting.get(selected.id) ?? 0) > 0 && (
                     <p className="mt-4 rounded-xl bg-blue-50 px-3.5 py-2.5 text-[13px] text-blue-800">
-                      🔔 <b>{waiting.get(selected.id)} cliente(s)</b> esperam esta variação no avise-me.{" "}
-                      {store || !principal ? (
-                        <>Ao registrar a entrada, quem tem conta na loja recebe o aviso no sininho na hora.</>
-                      ) : (
-                        <>
-                          O aviso no sininho sai na hora se a entrada for em <b>{principal.name}</b>, a loja que vende pelo site.
-                        </>
-                      )}
+                      🔔 <b>{waiting.get(selected.id)} cliente(s)</b> esperam esta variação no avise-me{store ? "" : " (somando as lojas)"}.{" "}
+                      Ao registrar a entrada, quem espera nesta loja e tem conta no site recebe o aviso no sininho na hora.
                     </p>
                   )}
                   <SubmitButton className={`${btn("primary")} mt-5 w-full`}>Registrar entrada</SubmitButton>

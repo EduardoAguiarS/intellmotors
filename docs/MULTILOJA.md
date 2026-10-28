@@ -13,7 +13,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | ✅ Aplicada (`0031`) · correção das saídas de estoque em `0039` · testada no regressivo de 28/10 |
 | 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 ✅ (regra no banco, `0036`+`0037`) · 3d-2 ✅ (estoque e venda manual por loja, `0038`, regressivo 28/10) · 3d-3 ✅ (painel inicial, liberações, clientes; pedido e produtos com a loja) · 3d-4 ✅ (avisos push por loja, `0041` aplicada; conferido 28/10 com o Vendedor da Bataguassu) — **fase 3 concluída** |
-| 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) · 4b ✅ (`0043` aplicada; testada 28/10) — 4c a fazer |
+| 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) · 4b ✅ (`0043` aplicada; testada 28/10) · 4c ✅ (`0044` aplicada; testada 28/10) — **multiloja completo** |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
@@ -92,6 +92,20 @@ Notas para as próximas etapas:
   Contato no navegador por contexto (`SiteContactProvider` / `useSiteContact`): botão do produto, menu do celular,
   vitrine, story e chamado aberto usam o WhatsApp da loja. Painel → Lojas: chave "Vende pelo site" (principal
   sempre ligada), selo "No site / Fora do site" e dica de como abrir uma loja.
+- 4c (escrita): avise-me por loja — `stock_alerts` único por (variação, e-mail, loja); o pedido grava a loja do site;
+  `notify_stock_alerts(variação, loja)` avisa no sininho, com o nome da loja, quando o saldo DA LOJA passa de 0 para
+  mais (gatilho `store_stock_notify_back` em `store_stock`); reativar a variação avisa nas lojas com saldo. Equipe:
+  `staff_push_store_stock` em `store_stock` ("🚫 Esgotou em …" / "📉 Estoque baixo em …", mínimo da loja ou da variação,
+  só para quem tem a loja); sai o gatilho antigo em `product_variants`. Chamado aberto pelo site vai para a loja do
+  pedido (se escolhido) ou para a loja do site. Cupons: campo "Vale em" (todas ou lojas escolhidas, grava
+  `coupon_stores`), a lista mostra "🏬 vale em …" e o histórico do cupom mostra as mudanças de loja. Nomes de loja nos
+  textos do site só aparecem com 2+ lojas no site (`multi` no contexto do contato).
+- Teste da 4c (28/10, localhost, 0044 aplicada): cupom BINHO10 restrito à Bataguassu → lista "🏬 vale em Intell
+  Bataguassu" e histórico "Eduardo · Vale em Intell Bataguassu · Adicionou"; devolvido para todas. Avise-me do Kugoo pedido
+  no site (Presidente Venceslau) → entrada de 1 un. na loja → sininho "Voltou ao estoque! … na Intell Presidente
+  Venceslau"; ajuste de volta a 0 → um aviso só, "🚫 Esgotou em Intell Presidente Venceslau: …" (o gatilho antigo saiu).
+  Desfeito (saldo do Kugoo voltou a 0). Não testado na prática: chamado aberto pelo site indo para a loja do pedido
+  ou do site (código simples; conferir no primeiro chamado com duas lojas no site).
 - Teste da 4b (28/10, localhost, 0043 aplicada; Bataguassu ligada no site só durante o teste, com 1 Kugoo e uma área
   de teste): seletor aparece com 2 lojas; Kugoo "esgotado" em Presidente Venceslau; "Calcular entrega" com CEP de
   Bataguassu (79780-000) oferece "Comprar em Intell Bataguassu"; após trocar, produto com "Última unidade", WhatsApp da

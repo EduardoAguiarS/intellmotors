@@ -120,7 +120,7 @@ export function StoreMenu({ categories, isStaff, loggedIn }: { categories: Cat[]
             <Link href="/carrinho" className={small}>Sacola</Link>
             <Link href="/suporte" className={small}>Suporte e assistência técnica</Link>
             <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`, contact?.whatsapp)} target="_blank" rel="noopener" className={`${small} text-[#128C7E]`}>
-              Falar no WhatsApp{contact ? ` · ${contact.city}` : ""}
+              Falar no WhatsApp{contact?.multi ? ` · ${contact.city}` : ""}
             </a>
           </div>
 

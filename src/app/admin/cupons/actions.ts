@@ -6,6 +6,7 @@ import { can, getStaff } from "@/lib/auth";
 import { parseBRL } from "@/lib/format";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { getStoreScope } from "@/lib/admin-store";
 
 type CouponInsert = Database["public"]["Tables"]["coupons"]["Insert"];
 
@@ -76,6 +77,18 @@ export async function saveCoupon(id: string | null, fd: FormData) {
   if (starts === undefined || ends === undefined) fail("Datas inválidas.", id);
   if (starts && ends && starts > ends) fail("A data de início precisa ser antes do fim.", id);
 
+  // multiloja (4c): em que lojas o cupom vale. O campo só aparece com mais de uma loja; sem ele, não mexe.
+  // "Todas as lojas" só para quem vê a rede toda; quem vê algumas escolhe entre as dele.
+  let storeChoice: { all: boolean; ids: string[] } | null = null;
+  if (fd.get("store_access")) {
+    const scope = await getStoreScope(staff.user_id);
+    const allowed = new Set(scope.stores.map((s) => s.id));
+    const all = scope.canAll && fd.get("all_stores") === "on";
+    const ids = [...new Set(fd.getAll("store_ids").map(String))].filter((s) => allowed.has(s));
+    if (!all && !ids.length) fail("Escolha em que loja o cupom vale (ou “Todas as lojas”).", id);
+    storeChoice = { all, ids };
+  }
+
   const values: CouponInsert = {
     code,
     description: text(fd, "description") || null,
@@ -98,6 +111,16 @@ export async function saveCoupon(id: string | null, fd: FormData) {
     ? await supabase.from("coupons").update(values).eq("id", id).select("id").single()
     : await supabase.from("coupons").insert(values).select("id").single();
   if (error || !data) fail(error?.code === "23505" ? `Já existe um cupom ${code}.` : `Erro ao salvar: ${error?.message}`, id);
+
+  // lojas do cupom: sem nenhuma linha = vale em todas (checkout_calc, 0043)
+  if (storeChoice) {
+    const db = createServiceClient();
+    await db.from("coupon_stores").delete().eq("coupon_id", data.id);
+    if (!storeChoice.all) {
+      const { error: sErr } = await db.from("coupon_stores").insert(storeChoice.ids.map((store_id) => ({ coupon_id: data.id, store_id })));
+      if (sErr) fail(`Cupom salvo, mas não deu para gravar as lojas: ${sErr.message}`, data.id);
+    }
+  }
 
   await createServiceClient().from("audit_log").insert({
     actor: staff.user_id,

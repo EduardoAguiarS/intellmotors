@@ -3,14 +3,14 @@ import { StoreFooter } from "@/components/store/footer";
 import { WhatsAppFloat } from "@/components/store/whatsapp-float";
 import { SiteContactProvider } from "@/components/store/site-contact";
 import { getOwner } from "@/lib/settings";
-import { getSiteContact } from "@/lib/site-store";
+import { getOnlineStores, getSiteContact } from "@/lib/site-store";
 
 export default async function LojaLayout({ children }: { children: React.ReactNode }) {
   // contato (WhatsApp, horário) da loja que o site está mostrando para esta pessoa (multiloja, etapas 4a/4b);
   // o provider entrega o mesmo contato para os botões de WhatsApp dos componentes do navegador
-  const [owner, contact] = await Promise.all([getOwner(), getSiteContact()]);
+  const [owner, contact, onlineStores] = await Promise.all([getOwner(), getSiteContact(), getOnlineStores()]);
   return (
-    <SiteContactProvider value={contact}>
+    <SiteContactProvider value={{ ...contact, multi: onlineStores.length > 1 }}>
       <StoreHeader />
       <main className="min-h-[60vh]">{children}</main>
       <StoreFooter />

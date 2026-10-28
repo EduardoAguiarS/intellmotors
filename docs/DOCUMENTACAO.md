@@ -338,7 +338,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja, painel, avisos por loja e o site com "Sua loja", estoque, carrinho e checkout por loja prontos (até a etapa 4b). Falta a 4c: avise-me e avisos de estoque por loja, chamado e liberação indo para a loja escolhida, cupons por loja na tela de cupons. Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Ficou para depois (fase 3 do desenho): transferir estoque entre lojas, página própria de cada loja e loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -431,6 +431,13 @@ Comparado ao PRD (documento de requisitos):
   `src/lib/site-store.ts`, `src/lib/cart.ts`, `src/lib/catalog.ts`, `src/app/(loja)/` (layout, home, catálogo, produto,
   carrinho, checkout, ações), `src/components/store/` (topo, `store-picker`, `site-contact`, consulta de CEP, checkout,
   botões de WhatsApp), `src/app/admin/lojas/`.
+- **Multiloja · etapa 4c (avisos, chamados e cupons por loja):** o avise-me passa a ser da loja escolhida no site e
+  avisa quando o produto chega nela (a mensagem diz a loja; o mesmo e-mail pode pedir em mais de uma loja). Os avisos
+  da equipe "Esgotou" e "Estoque baixo" passam a ser de cada loja e vão só para quem trabalha nela. Chamado aberto
+  pelo site vai para a loja do pedido ou para a loja escolhida. Cupons ganham "Vale em" (todas as lojas ou só algumas).
+  Arquivos: `supabase/migrations/0044_store_alerts.sql`, `src/app/(loja)/actions.ts`, `src/app/(loja)/suporte/actions.ts`,
+  `src/app/admin/cupons/`, `src/app/admin/estoque/page.tsx`, `src/components/store/product-buy.tsx`,
+  `src/components/store/site-contact.tsx`.
 
 ### 27/10/2026
 

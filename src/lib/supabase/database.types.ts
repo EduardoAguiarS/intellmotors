@@ -2411,6 +2411,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      notify_stock_alerts: {
+        Args: { p_store: string; p_variant: string }
+        Returns: undefined
+      }
       release_order_stock: {
         Args: {
           p_order: string
