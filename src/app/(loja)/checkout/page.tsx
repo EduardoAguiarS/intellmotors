@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { getCart, restoreCartFromRelease } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
-import { STORE } from "@/lib/store";
+import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isoToBr } from "@/lib/validators";
 import { formatCep } from "@/lib/cep";
@@ -21,7 +21,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   // link de liberação com carrinho vazio: restaura os itens combinados e recarrega
   if (liberacao && (await restoreCartFromRelease(user.id, liberacao))) redirect(`/checkout?liberacao=${encodeURIComponent(liberacao)}`);
 
-  const [cart, settings] = await Promise.all([getCart(), getSettings()]);
+  // getCart também deixa o carrinho marcado com a loja do site (o pedido sai dela)
+  const [cart, settings, siteStore, onlineStores] = await Promise.all([getCart(), getSettings(), getSiteStore(), getOnlineStores()]);
+  const store = storeContact(siteStore);
   if (!cart.lines.length || cart.lines.some((l) => l.problem)) redirect("/carrinho");
 
   const supabase = await createClient();
@@ -98,7 +100,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
         release={release}
         initialQuote={initialQuote}
         sellerDirectHours={settings.seller_direct_hours}
-        storeAddress={STORE.address}
+        storeAddress={store.address}
+        storeName={onlineStores.length > 1 ? store.name : null}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STORE, waLink } from "@/lib/store";
+import { useSiteContact } from "./site-contact";
 
 /*
  * Menu da loja no celular (até 1024 px), no estilo Apple: o ☰ abre uma tela cheia com as
@@ -31,6 +32,7 @@ function MenuIcon({ open }: { open: boolean }) {
 export function StoreMenu({ categories, isStaff, loggedIn }: { categories: Cat[]; isStaff: boolean; loggedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const contact = useSiteContact(); // WhatsApp da loja que o site está mostrando (multiloja)
 
   // fecha ao navegar (e ao tocar em qualquer link do menu, inclusive para a mesma página com outro filtro)
   useEffect(() => setOpen(false), [pathname]);
@@ -117,8 +119,8 @@ export function StoreMenu({ categories, isStaff, loggedIn }: { categories: Cat[]
             </Link>
             <Link href="/carrinho" className={small}>Sacola</Link>
             <Link href="/suporte" className={small}>Suporte e assistência técnica</Link>
-            <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`)} target="_blank" rel="noopener" className={`${small} text-[#128C7E]`}>
-              Falar no WhatsApp
+            <a href={waLink(`Olá! Vim pelo site da ${STORE.name}.`, contact?.whatsapp)} target="_blank" rel="noopener" className={`${small} text-[#128C7E]`}>
+              Falar no WhatsApp{contact ? ` · ${contact.city}` : ""}
             </a>
           </div>
 

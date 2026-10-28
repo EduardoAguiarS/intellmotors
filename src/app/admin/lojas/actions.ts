@@ -28,6 +28,8 @@ export async function saveStore(id: string | null, fd: FormData) {
   const phoneDigits = digitsOf(text(fd, "phone"));
   const cnpj = digitsOf(text(fd, "cnpj"));
   const active = fd.get("active") === "on";
+  // "Vende pelo site" (0042): só faz sentido com a loja ativa
+  const online = active && fd.get("online") === "on";
 
   if (!name) fail("Informe o nome da loja.", id);
   if (!city) fail("Informe a cidade.", id);
@@ -39,10 +41,11 @@ export async function saveStore(id: string | null, fd: FormData) {
 
   const supabase = await createClient();
 
-  // a loja principal não pode ser desativada (é ela que recebe tudo o que não indica loja)
-  if (id && !active) {
+  // a loja principal não pode ser desativada nem sair do site (é ela que recebe tudo o que não indica loja)
+  if (id && (!active || !online)) {
     const { data: cur } = await supabase.from("stores").select("is_default").eq("id", id).maybeSingle();
-    if (cur?.is_default) fail("A loja principal não pode ser desativada.", id);
+    if (cur?.is_default && !active) fail("A loja principal não pode ser desativada.", id);
+    if (cur?.is_default && !online) fail("A loja principal vende sempre pelo site.", id);
   }
 
   const values = {
@@ -60,6 +63,7 @@ export async function saveStore(id: string | null, fd: FormData) {
     cnpj: cnpj || null,
     pickup_enabled: fd.get("pickup_enabled") === "on",
     active,
+    online,
   };
 
   let savedId: string | null = id;

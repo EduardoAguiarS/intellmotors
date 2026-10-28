@@ -1,22 +1,82 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUser } from "@/lib/auth";
 import { currentCartId, ensureCart } from "@/lib/cart";
 import { lookupCep, onlyDigits } from "@/lib/cep";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { SITE_STORE_COOKIE, getOnlineStores, getSiteStore } from "@/lib/site-store";
 
 type VariantCheck = { id: string; active: boolean | null; stock: number; reserved: number; product: { active: boolean | null } | null };
 
+/** Disponível NA LOJA que o site está mostrando (multiloja). null = produto ou opção fora de venda. */
 async function variantAvailability(variantId: string) {
-  const { data } = await createServiceClient()
-    .from("product_variants")
-    .select("id, active, stock, reserved, product:products(active)")
-    .eq("id", variantId)
-    .maybeSingle();
+  const db = createServiceClient();
+  const [{ data }, store] = await Promise.all([
+    db.from("product_variants").select("id, active, stock, reserved, product:products(active)").eq("id", variantId).maybeSingle(),
+    getSiteStore(),
+  ]);
   const v = data as unknown as VariantCheck | null;
   if (!v || v.active === false || v.product?.active === false) return null;
-  return Math.max(0, v.stock - v.reserved);
+  // loja principal: o número da variação já é o dela (0038); outra loja: o saldo dela
+  if (!store || store.is_default) return Math.max(0, v.stock - v.reserved);
+  const { data: s } = await db.from("store_stock").select("stock, reserved").eq("store_id", store.id).eq("variant_id", variantId).maybeSingle();
+  return s ? Math.max(0, s.stock - s.reserved) : 0;
+}
+
+/** O carrinho é da loja que o site está mostrando: o checkout e o pedido saem dela (0043). */
+async function syncCartStore(cartId: string) {
+  const store = await getSiteStore();
+  if (!store) return;
+  const db = createServiceClient();
+  const { data: cart } = await db.from("carts").select("store_id").eq("id", cartId).maybeSingle();
+  if (cart && cart.store_id !== store.id) await db.from("carts").update({ store_id: store.id }).eq("id", cartId);
+}
+
+/* ---------- loja do cliente (multiloja) ---------- */
+
+/**
+ * Cliente escolhe a loja ("Sua loja"). Grava no aparelho e, logado, na conta; o carrinho passa a ser dessa loja.
+ * Volta para a mesma página. Loja que não vende pelo site é ignorada.
+ */
+export async function chooseSiteStore(fd: FormData) {
+  const id = String(fd.get("store") ?? "");
+  const next = String(fd.get("next") ?? "/");
+  const back = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/admin") ? next : "/";
+  const store = (await getOnlineStores()).find((s) => s.id === id);
+  if (store) {
+    (await cookies()).set(SITE_STORE_COOKIE, store.id, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    const user = await getUser();
+    if (user) {
+      // própria conta (RLS): a loja preferida vale também no outro aparelho
+      await ((await createClient()) as unknown as SupabaseClient).from("profiles").update({ preferred_store_id: store.id }).eq("id", user.id);
+    }
+    const cartId = await currentCartId();
+    if (cartId) await createServiceClient().from("carts").update({ store_id: store.id }).eq("id", cartId);
+    revalidatePath("/", "layout");
+  }
+  redirect(back);
+}
+
+export type StoreForCep = { id: string; name: string; city: string; feeCents: number; freeAboveCents: number | null };
+
+/** Lojas que vendem pelo site e entregam neste CEP (para "Quem entrega no meu CEP?"). */
+export async function storesForCep(cep: string): Promise<{ ok: true; stores: StoreForCep[]; city: string | null } | { ok: false; error: string }> {
+  const d = onlyDigits(cep);
+  if (d.length !== 8) return { ok: false, error: "Digite os 8 números do CEP." };
+  const [stores, info] = await Promise.all([getOnlineStores(), lookupCep(d)]);
+  const supabase = await createClient();
+  const found = await Promise.all(
+    stores.map(async (s) => {
+      const { data } = await supabase.rpc("find_service_area", { p_cep: d, p_store: s.id });
+      const a = data as { id: string | null; delivery_fee_cents: number | null; free_above_cents: number | null } | null;
+      return a?.id ? { id: s.id, name: s.name, city: s.city, feeCents: a.delivery_fee_cents ?? 0, freeAboveCents: a.free_above_cents ?? null } : null;
+    })
+  );
+  return { ok: true, stores: found.filter((x): x is StoreForCep => !!x), city: info?.city ?? null };
 }
 
 /* ---------- carrinho ---------- */
@@ -32,6 +92,7 @@ export async function addToCart(
 
   const db = createServiceClient();
   const cartId = await ensureCart();
+  await syncCartStore(cartId);
   const { data: cur } = await db.from("cart_items").select("quantity").eq("cart_id", cartId).eq("variant_id", variantId).maybeSingle();
   const want = (cur?.quantity ?? 0) + q;
   const quantity = Math.min(want, available);
@@ -98,15 +159,24 @@ export type CepResult =
       city: string | null;
       state: string | null;
     }
-  | { ok: true; served: false; city: string | null; state: string | null };
+  | {
+      ok: true;
+      served: false;
+      city: string | null;
+      state: string | null;
+      /** multiloja: outra loja do site que entrega nesse CEP (o cliente pode trocar para ela) */
+      otherStore: StoreForCep | null;
+    };
 
+/** "Calcular entrega": procura nas áreas DA LOJA que o site está mostrando; senão, diz se outra loja entrega. */
 export async function checkCep(cep: string): Promise<CepResult> {
   const d = onlyDigits(cep);
   if (d.length !== 8) return { ok: false, error: "Digite os 8 números do CEP." };
 
   const supabase = await createClient();
+  const store = await getSiteStore();
   const [{ data: area }, info] = await Promise.all([
-    supabase.rpc("find_service_area", { p_cep: d }),
+    supabase.rpc("find_service_area", { p_cep: d, p_store: store?.id }),
     lookupCep(d),
   ]);
   const a = area as { id: string | null; name: string | null; delivery_fee_cents: number | null; free_above_cents: number | null } | null;
@@ -124,5 +194,7 @@ export async function checkCep(cep: string): Promise<CepResult> {
       state: info?.state || null,
     };
   if (!info) return { ok: false, error: "CEP não encontrado. Confira os números." };
-  return { ok: true, served: false, city: info.city, state: info.state };
+  const others = await storesForCep(d);
+  const otherStore = others.ok ? others.stores.find((s) => s.id !== store?.id) ?? null : null;
+  return { ok: true, served: false, city: info.city, state: info.state, otherStore };
 }

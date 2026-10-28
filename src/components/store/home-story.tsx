@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMo
 import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { OwnerSeal } from "./owner-seal";
+import { useSiteContact } from "./site-contact";
 
 export type StoryData = {
   version: string; // muda a cada salvar no painel: aparece de novo
@@ -58,6 +59,7 @@ export function HomeStory({ story }: { story: StoryData }) {
   const touchY = useRef<number | null>(null);
   const nudgedThisLoop = useRef(false);
   const hasCta = !!(story.ctaText && story.ctaLink);
+  const contact = useSiteContact(); // a resposta vai para o WhatsApp da loja que o site está mostrando
 
   // abre uma vez por sessão
   useEffect(() => {
@@ -190,7 +192,7 @@ export function HomeStory({ story }: { story: StoryData }) {
     e.preventDefault();
     const text = reply.trim();
     if (!text) return input.current?.focus();
-    window.open(waLink(`Vi o story do site: ${text}`), "_blank", "noopener");
+    window.open(waLink(`Vi o story do site: ${text}`, contact?.whatsapp), "_blank", "noopener");
     setReply("");
     close();
   };

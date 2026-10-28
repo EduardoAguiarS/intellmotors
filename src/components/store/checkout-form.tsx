@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   lookupCepAction, placeOrder, quoteCheckout, requestRelease, type Quote,
 } from "@/app/(loja)/checkout/actions";
+import { chooseSiteStore } from "@/app/(loja)/actions";
 import { formatCep } from "@/lib/cep";
-import { brl } from "@/lib/format";
+import { brl, fmtDateTime } from "@/lib/format";
 import { checkoutError, type DeliveryMethod, type ErrorField, type PaymentMethod } from "@/lib/orders";
 import { interestFreeOffer, maxInstallmentsFor, type PaymentRules } from "@/lib/payment";
 import { digits, isValidCpf, isValidPhone, maskCpf, maskDate, maskPhone, parseBirth } from "@/lib/validators";
@@ -25,7 +26,7 @@ const profileOk = (f: CheckoutProfile) =>
   f.full_name.trim().split(/\s+/).length >= 2 && isValidPhone(f.whatsapp) && isValidCpf(f.cpf) && !!parseBirth(f.birth);
 
 export function CheckoutForm({
-  profile, email, lines, release, initialQuote, sellerDirectHours, storeAddress,
+  profile, email, lines, release, initialQuote, sellerDirectHours, storeAddress, storeName = null,
 }: {
   profile: CheckoutProfile;
   email: string | null;
@@ -33,7 +34,10 @@ export function CheckoutForm({
   release: ReleaseInfo | null;
   initialQuote: Quote | null;
   sellerDirectHours: number;
+  /** endereço da loja do carrinho (retirada) */
   storeAddress: string;
+  /** multiloja: nome da loja do carrinho (só quando há mais de uma loja no site) */
+  storeName?: string | null;
 }) {
   const router = useRouter();
   const [f, setF] = useState<CheckoutProfile>({
@@ -105,6 +109,12 @@ export function CheckoutForm({
     });
   }, [cepDigits]);
 
+  // loja sem retirada (cadastro da loja): só entrega
+  const pickupOff = quote?.store_pickup === false;
+  useEffect(() => {
+    if (pickupOff && delivery === "pickup") setDelivery("delivery");
+  }, [pickupOff, delivery]);
+
   const status = delivery === "pickup" ? "pickup" : quote?.cep_status ?? null;
   const canPay = status === "pickup" || status === "served" || status === "released";
   const stockError = quote?.errors.some((e) => e.startsWith("insufficient_stock"));
@@ -149,7 +159,7 @@ export function CheckoutForm({
               <>
                 🔓 <b>Venda liberada pela loja</b> para o CEP {release.cep}
                 {release.city && ` (${release.city})`}. Frete combinado: <b>{release.feeCents ? brl(release.feeCents) : "grátis"}</b>. Link válido até{" "}
-                <b>{new Date(release.expiresAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</b>.
+                <b>{fmtDateTime(release.expiresAt)}</b>.
               </>
             ) : (
               <>Este link de liberação expirou ou já foi usado. Fale com a loja pelo WhatsApp para gerar outro.</>
@@ -186,14 +196,19 @@ export function CheckoutForm({
 
         {/* 2. entrega */}
         <Card title="Entrega" step={2}>
+          {storeName && (
+            <p className="-mt-1 mb-3 text-[13px] text-muted">
+              🏬 Comprando em <b className="text-ink">{storeName}</b> (estoque, entrega e retirada desta loja)
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <RadioCard on={delivery === "delivery"} onClick={() => setDelivery("delivery")} title="Receber em casa" sub="Entrega pela nossa equipe" />
             <RadioCard
               on={delivery === "pickup"}
               onClick={() => setDelivery("pickup")}
-              disabled={!!token}
+              disabled={!!token || pickupOff}
               title="Retirar na loja"
-              sub={`${storeAddress.split(" — ")[0]} · grátis`}
+              sub={pickupOff ? "Esta loja não tem retirada" : `${storeAddress.split(" — ")[0]} · grátis`}
             />
           </div>
 
@@ -217,7 +232,29 @@ export function CheckoutForm({
                     ✔ <b>Entregamos no seu CEP</b> — {quote.area_name}. <FeeExplanation q={quote} />
                   </Notice>
                 )}
-                {status === "not_served" && !token && (
+                {status === "not_served" && !token && quote?.other_store_id && (
+                  // multiloja: esta loja não entrega no CEP, mas outra do site entrega
+                  <Notice tone="info">
+                    <span className="block">📍 A {quote.store_name ?? "loja escolhida"} não entrega no CEP {f.cep}.</span>
+                    <span className="mt-0.5 block">
+                      🚚 Mas a <b>{quote.other_store_name}</b> entrega aí
+                      {quote.other_store_fee != null && (quote.other_store_fee ? `, com frete de ${brl(quote.other_store_fee)}` : ", com frete grátis")}.
+                    </span>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <form action={chooseSiteStore}>
+                        <input type="hidden" name="store" value={quote.other_store_id} />
+                        <input type="hidden" name="next" value="/checkout" />
+                        <button className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white">Comprar na {quote.other_store_name}</button>
+                      </form>
+                      {!pickupOff && (
+                        <button type="button" onClick={() => setDelivery("pickup")} className="rounded-full border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink">
+                          Retirar na {quote.store_name ?? "loja"}
+                        </button>
+                      )}
+                    </div>
+                  </Notice>
+                )}
+                {status === "not_served" && !token && !quote?.other_store_id && (
                   <Notice tone="bad">
                     <div>
                       📍 <b>Ainda não entregamos no CEP {f.cep}{f.city && ` (${f.city}/${f.state})`}.</b>
@@ -228,9 +265,11 @@ export function CheckoutForm({
                         <button type="button" onClick={askRelease} className="rounded-full bg-[#25D366] px-4 py-2 text-[13px] font-semibold text-white">
                           💬 Consultar entrega pelo WhatsApp
                         </button>
-                        <button type="button" onClick={() => setDelivery("pickup")} className="rounded-full border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink">
-                          Prefiro retirar na loja
-                        </button>
+                        {!pickupOff && (
+                          <button type="button" onClick={() => setDelivery("pickup")} className="rounded-full border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink">
+                            Prefiro retirar na loja
+                          </button>
+                        )}
                       </div>
                       {releaseMsg && <p className="mt-2 text-[13px] font-medium">{releaseMsg}</p>}
                     </div>

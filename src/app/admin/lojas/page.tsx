@@ -32,7 +32,7 @@ export default async function LojasPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Lojas"
-        desc="Cada loja tem endereço, WhatsApp e horário próprios. O estoque já é separado por loja; as telas por loja e a equipe por loja chegam nas próximas atualizações."
+        desc="Cada loja tem endereço, WhatsApp, horário, estoque, áreas de entrega e equipe próprios. “Vende pelo site” coloca a loja para o cliente escolher no site."
         actions={canWrite && <Link href="/admin/lojas#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova loja</Link>}
       />
       <Flash ok={ok} erro={erro ?? error?.message} />
@@ -73,6 +73,7 @@ export default async function LojasPage({ searchParams }: Props) {
                       <div className="flex flex-wrap gap-1.5">
                         {s.is_default && <Chip tone="dark">Principal</Chip>}
                         <Chip tone={s.active ? "ok" : "neutral"}>{s.active ? "Ativa" : "Inativa"}</Chip>
+                        {s.active && <Chip tone={s.online ? "info" : "neutral"}>{s.online ? "No site" : "Fora do site"}</Chip>}
                         {s.pickup_enabled && <Chip tone="neutral">Retirada</Chip>}
                       </div>
                     </td>
@@ -151,17 +152,29 @@ export default async function LojasPage({ searchParams }: Props) {
                     />
                     {editing?.is_default ? (
                       <>
-                        {/* a principal fica sempre ativa: o campo vai marcado e escondido */}
+                        {/* a principal fica sempre ativa e no site: os campos vão marcados e escondidos */}
                         <input type="hidden" name="active" value="on" />
-                        <Hint>Esta é a <b>loja principal</b>: recebe tudo o que não indica outra loja e fica sempre ativa.</Hint>
+                        <input type="hidden" name="online" value="on" />
+                        <Hint>
+                          Esta é a <b>loja principal</b>: recebe tudo o que não indica outra loja, fica sempre ativa e vende sempre pelo site
+                          (é a loja de quem ainda não escolheu uma).
+                        </Hint>
                       </>
                     ) : (
-                      <Toggle
-                        name="active"
-                        defaultChecked={editing ? editing.active : true}
-                        label="Loja ativa"
-                        hint="Inativa: some do site e não recebe pedidos novos. Os pedidos antigos continuam no painel."
-                      />
+                      <>
+                        <Toggle
+                          name="active"
+                          defaultChecked={editing ? editing.active : true}
+                          label="Loja ativa"
+                          hint="Inativa: some do site e não recebe pedidos novos. Os pedidos antigos continuam no painel."
+                        />
+                        <Toggle
+                          name="online"
+                          defaultChecked={editing ? editing.online : false}
+                          label="Vende pelo site"
+                          hint="Ligado: o cliente pode escolher esta loja no site (“Sua loja”), ver o estoque dela e comprar com entrega ou retirada dela. Ligue depois de dar entrada no estoque e cadastrar as áreas de entrega."
+                        />
+                      </>
                     )}
                   </div>
                 </Section>
@@ -182,7 +195,11 @@ export default async function LojasPage({ searchParams }: Props) {
             )}
           </Card>
           <p className="mt-3 flex gap-1.5 text-xs text-muted">
-            <span>💡</span>Loja nova começa com estoque zerado e sem áreas de entrega. Por enquanto, as áreas e a equipe continuam valendo para a loja principal.
+            <span>💡</span>
+            <span>
+              Loja nova começa com estoque zerado, sem áreas de entrega e fora do site. Para abrir: escolha a loja no seletor do painel, dê entrada no
+              estoque, cadastre as áreas atendidas, dê acesso à equipe dela (Equipe e cargos) e ligue “Vende pelo site”.
+            </span>
           </p>
         </div>
       </div>

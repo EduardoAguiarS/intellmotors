@@ -20,12 +20,14 @@ export type Store = {
   pickup_enabled: boolean;
   cnpj: string | null;
   active: boolean;
+  /** "Vende pelo site" (0042): aparece para o cliente no site */
+  online: boolean;
   is_default: boolean;
   sort_order: number;
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, is_default, sort_order";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { waLink } from "@/lib/store";
+import { useSiteContact } from "./site-contact";
 
 export type HeroSpec = { label: string; value: string };
 
@@ -81,7 +82,8 @@ function Overlay({ onClose, children, className }: { onClose: () => void; childr
 export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
   const [sheet, setSheet] = useState(false);
   const [video, setVideo] = useState(false);
-  const ask = waLink(`Oi, ${owner.name}! Vi o ${item.name} no site e queria saber mais.`);
+  const contact = useSiteContact(); // WhatsApp da loja que o site está mostrando (multiloja)
+  const ask = waLink(`Oi, ${owner.name}! Vi o ${item.name} no site e queria saber mais.`, contact?.whatsapp);
 
   return (
     <>

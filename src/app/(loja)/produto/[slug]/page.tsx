@@ -21,6 +21,7 @@ import { BinhoNote } from "@/components/store/binho";
 import { ShareButton } from "@/components/store/share-button";
 import { brl } from "@/lib/format";
 import { STORE } from "@/lib/store";
+import { getOnlineStores, getSiteContact, getSiteStockMap, withStoreStock } from "@/lib/site-store";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -72,19 +73,24 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   // ?v=<id da variação>: abre já na opção escolhida (usado no aviso "voltou ao estoque")
   const { v: wantedVariant } = (await searchParams) ?? {};
   const supabase = await createClient();
-  const [p, user, settings, { data: allSpecs }, origin] = await Promise.all([
+  const [p, user, settings, { data: allSpecs }, origin, stockMap, contact, onlineStores] = await Promise.all([
     getProduct(slug),
     getUser(),
     getSettings(),
     supabase.from("products").select("specs").eq("active", true),
     currentOrigin(),
+    // multiloja: saldo e contato da loja que o site está mostrando
+    getSiteStockMap(),
+    getSiteContact(),
+    getOnlineStores(),
   ]);
+  const multiStore = onlineStores.length > 1;
   if (!p) notFound();
   // medidores em escala com o catálogo (o maior valor da loja = barra cheia)
   const meters = metersOf((p.specs ?? {}) as Record<string, string | number>, specScaleOf((allSpecs ?? []) as { specs: Record<string, string | number> | null }[]));
   const rules = rulesFor(settings, p);
 
-  const variants = p.variants.filter((v) => v.active !== false).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const variants = withStoreStock(p.variants.filter((v) => v.active !== false), stockMap).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   if (!variants.length) notFound();
 
   const buyVariants: BuyVariant[] = variants.map((v) => ({
@@ -171,12 +177,21 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
           )}
 
           <hr className="my-5 border-line" />
-          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} />
+          {multiStore && (
+            <p className="mb-3 text-[13px] text-muted">
+              📍 Estoque e entrega de <b className="text-ink">{contact.name}</b>
+            </p>
+          )}
+          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} pickupAddress={contact.address} />
 
           <hr className="my-5 border-line" />
           <ul className="space-y-2 text-[13px] text-muted">
             {/* garantias da loja: azul do logo (informação / confiança) */}
-            <li className="flex items-center gap-2"><PinIcon className="text-[16px] text-blue" /> Retirada grátis na loja</li>
+            {contact.pickup && (
+              <li className="flex items-center gap-2">
+                <PinIcon className="text-[16px] text-blue" /> Retirada grátis na loja{multiStore ? ` de ${contact.city}` : ""}
+              </li>
+            )}
             <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>
             <li className="flex items-center gap-2">
               <WrenchIcon className="text-[16px] text-blue" />

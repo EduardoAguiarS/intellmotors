@@ -7,6 +7,7 @@ import { maskPhone } from "@/lib/validators";
 import { waLink } from "@/lib/store";
 import { MAX_SUPPORT_PHOTO_BYTES, MAX_TICKET_PHOTOS, SLA_HOURS, TICKET_TYPE, friendlyDeadline, type TicketType } from "@/lib/support";
 import { createTicket } from "@/app/(loja)/suporte/actions";
+import { useSiteContact } from "./site-contact";
 
 type OrderOpt = { id: string; label: string };
 
@@ -35,6 +36,7 @@ export function SupportForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
   const [pending, start] = useTransition();
+  const contact = useSiteContact(); // WhatsApp da loja que o site está mostrando (multiloja)
 
   async function addPhotos(files: File[]) {
     setError(null);
@@ -96,7 +98,7 @@ export function SupportForm({
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <a
-            href={waLink(`Olá! Abri o chamado #${done} no site e queria agilizar o atendimento.`)}
+            href={waLink(`Olá! Abri o chamado #${done} no site e queria agilizar o atendimento.`, contact?.whatsapp)}
             target="_blank"
             rel="noopener"
             className="rounded-full bg-[#25D366] px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-[#1DA851]"

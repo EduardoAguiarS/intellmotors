@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { getStaff, getUser } from "@/lib/auth";
+import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
+import { StorePicker } from "./store-picker";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
@@ -21,7 +24,15 @@ export function Logo({ className = "" }: { className?: string }) {
 const shortName = (name: string) => name.split(/\s+/)[0];
 
 export async function StoreHeader() {
-  const [user, staff, cart, categories] = await Promise.all([getUser(), getStaff(), getCart(), getCategories()]);
+  const [user, staff, cart, categories, onlineStores, siteStore] = await Promise.all([
+    getUser(), getStaff(), getCart(), getCategories(), getOnlineStores(), getSiteStore(),
+  ]);
+  // multiloja: com duas ou mais lojas vendendo pelo site, a faixa azul mostra "Sua loja" (com troca)
+  const contact = storeContact(siteStore);
+  const pickerStores = onlineStores.map((s) => {
+    const c = storeContact(s);
+    return { id: s.id, name: s.name, city: s.city, address: c.address, hours: c.hours, pickup: c.pickup };
+  });
 
   return (
     <>
@@ -81,8 +92,17 @@ export async function StoreHeader() {
 
       {/* faixa informativa: azul do logo (azul = informação; laranja = compra) */}
       <div className="bg-blue-50 px-4 py-2.5 text-center text-[12.5px] text-blue-800">
-        Entrega com equipe própria em Presidente Venceslau e região.{" "}
-        <Link href="/catalogo" className="font-semibold text-blue-700 underline-offset-2 hover:underline">Consulte seu CEP na página do produto</Link>
+        {pickerStores.length > 1 && siteStore ? (
+          <Suspense fallback={<span>📍 Sua loja: <b>{contact.name}</b></span>}>
+            {/* key: ao trocar de loja o seletor recomeça fechado (a página recarrega com a loja nova) */}
+            <StorePicker key={siteStore.id} stores={pickerStores} currentId={siteStore.id} />
+          </Suspense>
+        ) : (
+          <>
+            Entrega com equipe própria em {contact.city} e região.{" "}
+            <Link href="/catalogo" className="font-semibold text-blue-700 underline-offset-2 hover:underline">Consulte seu CEP na página do produto</Link>
+          </>
+        )}
       </div>
     </>
   );

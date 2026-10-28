@@ -8,6 +8,7 @@ import { waLink } from "@/lib/store";
 import { interestFreeOffer, maxInstallmentsFor, pixPrice, type PaymentRules } from "@/lib/payment";
 import { useSelectedVariant } from "./variant-context";
 import { colorOf, isLight } from "@/lib/colors";
+import { useSiteContact } from "./site-contact";
 
 export type BuyVariant = { id: string; name: string; price: number; oldPrice: number | null; off: number; available: number };
 
@@ -22,6 +23,7 @@ export function ProductBuy({
   userEmail: string | null;
 }) {
   const router = useRouter();
+  const contact = useSiteContact(); // WhatsApp da loja que o site está mostrando (multiloja)
   // escolha compartilhada com a galeria (fotos por SKU); sem provider, funciona sozinho
   const ctx = useSelectedVariant();
   const [localSel, setLocalSel] = useState(defaultId);
@@ -141,7 +143,7 @@ export function ProductBuy({
           <StockAlert key={v.id} variantId={v.id} variantName={showPicker ? v.name : null} defaultEmail={userEmail} />
         ) : (
           <span className="inline-flex rounded-full bg-green/10 px-3 py-1 text-xs font-semibold text-green">
-            ✔ {v.available <= 2 ? `Últimas ${v.available} unidade${v.available > 1 ? "s" : ""}` : "Em estoque"} · pronta entrega
+            ✔ {v.available === 1 ? "Última unidade" : v.available === 2 ? "Últimas 2 unidades" : "Em estoque"} · pronta entrega
           </span>
         )}
       </div>
@@ -174,7 +176,7 @@ export function ProductBuy({
             Adicionar à sacola
           </button>
           <a
-            href={waLink(waText)}
+            href={waLink(waText, contact?.whatsapp)}
             target="_blank"
             rel="noopener"
             className="flex w-full items-center justify-center gap-2 py-2 text-[14px] font-medium text-[#128C7E] hover:underline"

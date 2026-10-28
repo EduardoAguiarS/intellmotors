@@ -71,6 +71,9 @@ export function checkoutError(code: string): { field: ErrorField; text: string }
     coupon_user_limit: { field: "coupon", text: "Você já usou este cupom." },
     coupon_min_subtotal: { field: "coupon", text: "Os produtos válidos para este cupom não atingiram o valor mínimo." },
     coupon_not_applicable: { field: "coupon", text: "Este cupom não vale para os produtos do seu carrinho." },
+    // multiloja (0043)
+    coupon_store: { field: "coupon", text: "Este cupom não vale na loja escolhida." },
+    pickup_unavailable: { field: "address", text: "Esta loja não tem retirada. Escolha a entrega." },
   };
   return map[code] ?? { field: null, text: "Não foi possível concluir. Tente de novo em instantes." };
 }

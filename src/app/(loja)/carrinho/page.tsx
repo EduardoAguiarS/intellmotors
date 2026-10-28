@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getCart, type CartLine } from "@/lib/cart";
 import { brl } from "@/lib/format";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
+import { getOnlineStores, getSiteContact } from "@/lib/site-store";
 import { interestFreeOffer, maxInstallmentsFor } from "@/lib/payment";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
@@ -12,7 +13,9 @@ export const metadata = { title: "Carrinho" };
 const lineLabel = (l: CartLine) => `${l.productName}${l.variantName !== "Padrão" ? ` (${l.variantName})` : ""}`;
 
 export default async function CarrinhoPage() {
-  const cart = await getCart();
+  // multiloja: o carrinho é da loja que o site está mostrando (estoque, WhatsApp e retirada dela)
+  const [cart, contact, onlineStores] = await Promise.all([getCart(), getSiteContact(), getOnlineStores()]);
+  const multiStore = onlineStores.length > 1;
 
   if (!cart.lines.length) {
     return (
@@ -48,6 +51,11 @@ export default async function CarrinhoPage() {
           <h1 className="font-display text-lg font-bold">
             Carrinho · {cart.count} ite{cart.count === 1 ? "m" : "ns"}
           </h1>
+          {multiStore && (
+            <p className="mt-0.5 text-[13px] text-muted">
+              🏬 Comprando em <b className="text-ink">{contact.name}</b>. Trocou de loja? O estoque abaixo já é o da loja escolhida.
+            </p>
+          )}
 
           {cart.lines.map((l) => (
             <div key={l.variantId} className="flex flex-wrap items-center gap-4 border-b border-line-2 py-4 last:border-0 sm:flex-nowrap">
@@ -66,11 +74,13 @@ export default async function CarrinhoPage() {
                   {brl(l.unitPrice)} cada
                 </div>
                 {l.problem === "unavailable" && (
-                  <p className="mt-1 text-[13px] font-medium text-red">Indisponível no momento. Remova para continuar.</p>
+                  <p className="mt-1 text-[13px] font-medium text-red">
+                    {multiStore ? `Esgotado em ${contact.name}. Remova ou troque de loja.` : "Indisponível no momento. Remova para continuar."}
+                  </p>
                 )}
                 {l.problem === "insufficient" && (
                   <form action={setCartQty.bind(null, l.variantId, l.available)} className="mt-1 text-[13px] font-medium text-amber">
-                    Temos só {l.available} em estoque.{" "}
+                    {multiStore ? `${contact.name} tem só ${l.available}.` : `Temos só ${l.available} em estoque.`}{" "}
                     <SubmitButton pendingText="Ajustando…" className="underline">Ajustar para {l.available}</SubmitButton>
                   </form>
                 )}
@@ -148,7 +158,7 @@ export default async function CarrinhoPage() {
             </Link>
           )}
           <a
-            href={waLink(waText)}
+            href={waLink(waText, contact.whatsapp)}
             target="_blank"
             rel="noopener"
             className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-semibold text-white"
@@ -158,7 +168,9 @@ export default async function CarrinhoPage() {
           <Link href="/catalogo" className="mt-3 block text-center text-[13px] font-semibold text-muted hover:text-ink">
             ← Continuar comprando
           </Link>
-          <p className="mt-4 text-center text-xs text-muted">🔒 Pagamento seguro · retirada grátis em {STORE.address.split(" — ")[0]}</p>
+          <p className="mt-4 text-center text-xs text-muted">
+            🔒 Pagamento seguro{contact.pickup ? ` · retirada grátis em ${contact.address.split(" — ")[0]}` : ""}
+          </p>
         </div>
       </div>
     </div>

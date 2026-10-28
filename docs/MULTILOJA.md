@@ -13,7 +13,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 | 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | ✅ Aplicada (`0031`) · correção das saídas de estoque em `0039` · testada no regressivo de 28/10 |
 | 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 ✅ (regra no banco, `0036`+`0037`) · 3d-2 ✅ (estoque e venda manual por loja, `0038`, regressivo 28/10) · 3d-3 ✅ (painel inicial, liberações, clientes; pedido e produtos com a loja) · 3d-4 ✅ (avisos push por loja, `0041` aplicada; conferido 28/10 com o Vendedor da Bataguassu) — **fase 3 concluída** |
-| 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) — 4b a fazer |
+| 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) · 4b ✅ (`0043` aplicada; testada 28/10) — 4c a fazer |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
@@ -79,6 +79,29 @@ Notas para as próximas etapas:
 - 4b: a opção "Vende pelo site" entra na tela Lojas junto com o seletor do site: ligar uma segunda loja antes disso
   mostraria o estoque dela sem o checkout saber vender por ela. Corrigir também a dica da tela Lojas ("as áreas e a
   equipe continuam valendo para a loja principal"), desatualizada desde a 3b/3c.
+- 4b (escrita): `checkout_calc` (0043) usa a loja do carrinho (ativa + online, senão a principal): saldo da LOJA,
+  áreas DA LOJA (se não entrega, devolve `other_store_*` = outra loja do site que entrega), retirada só se a loja
+  aceita (`pickup_unavailable`), cupom só de outras lojas recusado (`coupon_store`), link de liberação só da loja da
+  liberação; `create_order` com a mesma regra de loja. Site: `getSiteStockMap()` + `withStoreStock()` trocam o saldo
+  das variações pelo da loja escolhida (na principal não busca nada, o número da variação já é o dela) em home,
+  catálogo, produto e carrinho; `getCart()` mantém `carts.store_id` = loja do site; "Adicionar" confere o saldo da
+  loja. "📍 Sua loja" (`StorePicker`) na faixa azul do topo, só com 2+ lojas no site: lista das lojas e "Quem entrega
+  no meu CEP?"; trocar (`chooseSiteStore`) grava cookie `loja`, a loja preferida da conta e a loja do carrinho, e
+  recarrega a mesma página. "Calcular entrega" e checkout oferecem "Comprar em …" quando outra loja entrega no CEP.
+  Carrinho e checkout mostram "Comprando em …". Pedido de liberação grava a loja do carrinho e abre o WhatsApp dela.
+  Contato no navegador por contexto (`SiteContactProvider` / `useSiteContact`): botão do produto, menu do celular,
+  vitrine, story e chamado aberto usam o WhatsApp da loja. Painel → Lojas: chave "Vende pelo site" (principal
+  sempre ligada), selo "No site / Fora do site" e dica de como abrir uma loja.
+- Teste da 4b (28/10, localhost, 0043 aplicada; Bataguassu ligada no site só durante o teste, com 1 Kugoo e uma área
+  de teste): seletor aparece com 2 lojas; Kugoo "esgotado" em Presidente Venceslau; "Calcular entrega" com CEP de
+  Bataguassu (79780-000) oferece "Comprar em Intell Bataguassu"; após trocar, produto com "Última unidade", WhatsApp da
+  Bataguassu nos botões; carrinho "Comprando em Bataguassu"; trocar para Venceslau com o item no carrinho → "Esgotado
+  em Intell Presidente Venceslau. Remova ou troque de loja"; checkout na Bataguassu com CEP 19400-000 → "Bataguassu não
+  entrega, mas Presidente Venceslau entrega" + "Retirar em Bataguassu"; pedido #546943 (retirada, combinar com
+  vendedor) criado na Bataguassu, reserva no estoque dela, endereço e WhatsApp dela no pedido. Celular: janela de
+  lojas sobe de baixo. Ajustes do teste: janela fecha ao escolher a loja; "Última unidade"; texto do frete da outra
+  loja; dica da tela Áreas atualizada. Desfeito: pedido cancelado, Kugoo da Bataguassu zerado, área de teste
+  desativada ("TESTE 4b (desativada, pode apagar)"), Bataguassu fora do site, loja preferida da conta = principal.
 - Teste da 4a (28/10, localhost, 0042 aplicada): histórico da loja principal mostra "Sistema · Vende pelo site: não →
   sim"; home, Minha conta, Suporte e pedido do cliente abrem com o WhatsApp e o endereço da principal vindos do
   banco; um aparelho com a Bataguassu gravada (cookie) continua vendo a principal, porque ela não vende pelo site.

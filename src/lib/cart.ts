@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/settings";
 import {
   PRODUCT_PAYMENT_COLUMNS, cartPayment, rulesFor, type PaymentRules, type ProductPaymentOverrides,
 } from "@/lib/payment";
+import { getSiteStockMap, getSiteStore } from "@/lib/site-store";
 
 /**
  * Carrinho persistente.
@@ -107,13 +108,26 @@ type ItemRow = {
   } | null;
 };
 
-/** Carrinho completo com preço e disponibilidade atuais. Cacheado por request (header + página usam o mesmo). */
+/**
+ * Carrinho completo com preço e disponibilidade atuais. Cacheado por request (header + página usam o mesmo).
+ * Multiloja: a disponibilidade é a da loja que o site está mostrando, e o carrinho fica marcado com ela (o
+ * checkout e o pedido saem dessa loja). Trocar de loja com itens no carrinho: os itens ficam e o que faltar na
+ * loja nova aparece marcado ("esgotado" / "só tem X").
+ */
 export const getCart = cache(async () => {
-  const [cartId, settings] = await Promise.all([currentCartId(), getSettings()]);
+  const [cartId, settings, store, stockMap] = await Promise.all([currentCartId(), getSettings(), getSiteStore(), getSiteStockMap()]);
   const storeRules = rulesFor(settings);
   if (!cartId) return { cartId: null, lines: [] as CartLine[], count: 0, subtotal: 0, pixDiscount: 0, rules: storeRules };
 
-  const { data } = await createServiceClient()
+  const db = createServiceClient();
+  // carrinho sempre da loja do site (ex.: a loja escolhida deixou de vender pelo site e o site voltou para a principal);
+  // só grava quando muda (leitura é barata; gravação também registra a autoria)
+  if (store) {
+    const { data: cart } = await db.from("carts").select("store_id").eq("id", cartId).maybeSingle();
+    if (cart && cart.store_id !== store.id) await db.from("carts").update({ store_id: store.id }).eq("id", cartId);
+  }
+
+  const { data } = await db
     .from("cart_items")
     .select(
       `quantity, variant:product_variants(id, name, price_cents, promo_price_cents, stock, reserved, active, product:products(name, slug, active, ${PRODUCT_PAYMENT_COLUMNS}, images:product_images(storage_path, sort_order, variant_id)))`
@@ -125,7 +139,9 @@ export const getCart = cache(async () => {
     .map((r): CartLine => {
       const v = r.variant!;
       const p = v.product!;
-      const available = Math.max(0, v.stock - v.reserved);
+      // saldo da loja do site (na principal, o número da variação já é o dela)
+      const s = stockMap ? stockMap.get(v.id) ?? { stock: 0, reserved: 0 } : v;
+      const available = Math.max(0, s.stock - s.reserved);
       // foto da própria variação → foto geral → qualquer uma
       const cover =
         sortImages(p.images.filter((i) => i.variant_id === v.id))[0] ??

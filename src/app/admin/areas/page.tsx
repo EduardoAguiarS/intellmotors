@@ -69,7 +69,8 @@ export default async function AreasPage({ searchParams }: Props) {
             <>
               Cada loja tem as próprias áreas · <b className="text-ink">🏬 {scope.current?.name ?? "Todas as lojas"}</b>
               <span className="mt-1 block text-xs">
-                Até o site escolher a loja do cliente, o checkout usa só as áreas da {principal?.name ?? "loja principal"}.
+                No site, o checkout usa as áreas da loja escolhida pelo cliente; se ela não entrega no CEP e outra loja do site entrega, o
+                site oferece comprar nela. Com duas áreas no mesmo CEP, vale a faixa mais específica.
               </span>
             </>
           ) : (

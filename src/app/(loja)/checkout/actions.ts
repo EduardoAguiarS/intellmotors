@@ -9,6 +9,7 @@ import { checkoutError, type DeliveryMethod, type ErrorField, type PaymentMethod
 import { waLink } from "@/lib/store";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { digits, isValidCpf, isValidPhone, parseBirth } from "@/lib/validators";
+import { getSiteStore, storeContact } from "@/lib/site-store";
 import type { Database } from "@/lib/supabase/database.types";
 
 type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
@@ -36,6 +37,13 @@ export type Quote = {
   interest_free: number | null;
   min_installment_cents: number;
   reserve_minutes: number;
+  /** multiloja (0043): loja do carrinho e, se ela não entrega no CEP, outra loja do site que entrega */
+  store_id?: string | null;
+  store_name?: string | null;
+  store_pickup?: boolean;
+  other_store_id?: string | null;
+  other_store_name?: string | null;
+  other_store_fee?: number | null;
 };
 
 export type QuoteInput = {
@@ -72,8 +80,10 @@ export async function requestRelease(cepRaw: string): Promise<{ ok: true; waUrl:
   const cep = digits(cepRaw);
   if (cep.length !== 8) return { ok: false, error: "Digite os 8 números do CEP." };
 
-  const [cart, info] = await Promise.all([getCart(), lookupCep(cep)]);
+  const [cart, info, store] = await Promise.all([getCart(), lookupCep(cep), getSiteStore()]);
   if (!cart.lines.length) return { ok: false, error: "Seu carrinho está vazio." };
+  // multiloja: o pedido de liberação vai para a equipe da loja do carrinho, pelo WhatsApp dela
+  const contact = storeContact(store);
 
   const items = cart.lines.map((l) => ({
     variant_id: l.variantId,
@@ -84,18 +94,21 @@ export async function requestRelease(cepRaw: string): Promise<{ ok: true; waUrl:
 
   // reaproveita uma solicitação pendente do mesmo CEP em vez de criar várias
   const db = createServiceClient();
-  const { data: existing } = await db
+  const storeId = store?.id ?? undefined;
+  let existingQuery = db
     .from("sale_release_requests")
     .select("id")
     .eq("user_id", user.id)
     .eq("cep", cep)
-    .eq("status", "pending")
-    .limit(1)
-    .maybeSingle();
+    .eq("status", "pending");
+  if (storeId) existingQuery = existingQuery.eq("store_id", storeId);
+  const { data: existing } = await existingQuery.limit(1).maybeSingle();
 
   const { error } = existing
     ? await db.from("sale_release_requests").update({ items, city: info?.city ?? null, state: info?.state ?? null }).eq("id", existing.id)
-    : await db.from("sale_release_requests").insert({ user_id: user.id, cep, city: info?.city ?? null, state: info?.state ?? null, items });
+    : await db
+        .from("sale_release_requests")
+        .insert({ user_id: user.id, cep, city: info?.city ?? null, state: info?.state ?? null, items, ...(storeId ? { store_id: storeId } : {}) });
   if (error) return { ok: false, error: "Não foi possível registrar o pedido. Tente de novo." };
 
   const where = info ? `${info.city}/${info.state}` : "minha cidade";
@@ -103,7 +116,7 @@ export async function requestRelease(cepRaw: string): Promise<{ ok: true; waUrl:
     `Olá! Quero comprar pelo site, mas o meu CEP ${formatCep(cep)} (${where}) ainda não está na área de entrega.\n\n` +
     items.map((i) => `• ${i.quantity}x ${i.name} — ${brl(i.unit_price_cents * i.quantity)}`).join("\n") +
     `\n\nSubtotal: ${brl(cart.subtotal)}\nVocês conseguem entregar?`;
-  return { ok: true, waUrl: waLink(text) };
+  return { ok: true, waUrl: waLink(text, contact.whatsapp) };
 }
 
 /* ---------- finalizar ---------- */

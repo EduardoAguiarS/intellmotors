@@ -338,7 +338,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja, painel e avisos por loja prontos (fase 3 concluída); falta o site escolher a loja (etapa 4). Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Em construção.** Banco, estoque por loja, painel, avisos por loja e o site com "Sua loja", estoque, carrinho e checkout por loja prontos (até a etapa 4b). Falta a 4c: avise-me e avisos de estoque por loja, chamado e liberação indo para a loja escolhida, cupons por loja na tela de cupons. Andamento em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -422,6 +422,15 @@ Comparado ao PRD (documento de requisitos):
   `src/lib/store.ts`, `src/app/(loja)/layout.tsx`, `src/components/store/footer.tsx`,
   `src/components/store/whatsapp-float.tsx`, `src/app/(loja)/pedido/[id]/page.tsx`, `src/app/(loja)/conta/page.tsx`,
   `src/app/(loja)/suporte/`.
+- **Multiloja · etapa 4b (o cliente escolhe a loja):** com duas ou mais lojas vendendo pelo site, a faixa azul do topo
+  mostra "📍 Sua loja: … · Trocar", com a lista das lojas e a busca "Quem entrega no meu CEP?". A loja escolhida
+  vale para o estoque mostrado (home, catálogo, produto, carrinho), para o carrinho e o checkout (o pedido sai do
+  estoque dela, com as áreas e a retirada dela) e para o WhatsApp de todos os botões. Se a loja não entrega no CEP e
+  outra entrega, o site oferece "Comprar em …". A escolha fica no aparelho e, com login, na conta. No painel, Lojas ganhou
+  a chave "Vende pelo site" (só a principal ligada por enquanto). Arquivos: `supabase/migrations/0043_checkout_by_store.sql`,
+  `src/lib/site-store.ts`, `src/lib/cart.ts`, `src/lib/catalog.ts`, `src/app/(loja)/` (layout, home, catálogo, produto,
+  carrinho, checkout, ações), `src/components/store/` (topo, `store-picker`, `site-contact`, consulta de CEP, checkout,
+  botões de WhatsApp), `src/app/admin/lojas/`.
 
 ### 27/10/2026
 
