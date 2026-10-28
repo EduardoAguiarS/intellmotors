@@ -10,14 +10,21 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 
 | Etapa | O que é | Situação |
 |---|---|---|
-| 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | Escrita (`0030_stores.sql`) — aplicar e conferir |
-| 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja | A fazer |
-| 3. Painel | Tela Lojas, seletor de loja, acesso da equipe por loja (regras no banco), push por loja | A fazer |
+| 1. Base no banco | Lojas, Loja 1, `store_id` em pedidos/áreas/chamados/etc., acesso por loja e cupons por loja preparados. **Não muda comportamento.** | ✅ Aplicada e conferida (1 loja, 16/16 pedidos) |
+| 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | Escrita (`0031_store_stock.sql`) — aplicar e testar |
+| 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a escrita (`/admin/lojas`) — 3b a 3d a fazer |
 | 4. Site | "Sua loja", estoque e checkout por loja, contato vindo da loja | A fazer |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
-  a regra passa a ser por loja (mesmo e-mail pode pedir em Venceslau e em Assis).
+  a regra passa a ser por loja (mesmo e-mail pode pedir em Venceslau e em Assis). → fica para a etapa 4,
+  junto com o avise-me por loja no site.
+- Etapa 2 manteve `product_variants.stock/reserved` como **total da rede** (recalculado das lojas). O site e os
+  avisos de estoque ainda leem o total: com uma loja só, é o estoque dela. Na etapa 4 o site passa a ler o
+  estoque da loja escolhida, e os avisos de estoque (push e avise-me) passam a ser por loja.
+- Cupons por loja (`coupon_stores`) passam a valer na etapa 4, quando o cálculo do checkout (`checkout_calc`)
+  receber a loja.
+- Etapa 3: tela de Estoque e ajuste por contagem passam a trabalhar na loja selecionada (hoje usam o total).
 
 ---
 

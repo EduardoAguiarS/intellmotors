@@ -147,6 +147,7 @@ export type Database = {
           coupon_id: string | null
           id: string
           session_id: string | null
+          store_id: string
           updated_at: string | null
           user_id: string | null
         }
@@ -154,6 +155,7 @@ export type Database = {
           coupon_id?: string | null
           id?: string
           session_id?: string | null
+          store_id?: string
           updated_at?: string | null
           user_id?: string | null
         }
@@ -161,6 +163,7 @@ export type Database = {
           coupon_id?: string | null
           id?: string
           session_id?: string | null
+          store_id?: string
           updated_at?: string | null
           user_id?: string | null
         }
@@ -170,6 +173,13 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -236,6 +246,36 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupon_stores: {
+        Row: {
+          coupon_id: string
+          store_id: string
+        }
+        Insert: {
+          coupon_id: string
+          store_id: string
+        }
+        Update: {
+          coupon_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_stores_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -397,6 +437,7 @@ export type Database = {
           order_id: string | null
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
+          store_id: string
           variant_id: string
         }
         Insert: {
@@ -407,6 +448,7 @@ export type Database = {
           order_id?: string | null
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
+          store_id?: string
           variant_id: string
         }
         Update: {
@@ -417,6 +459,7 @@ export type Database = {
           order_id?: string | null
           quantity?: number
           reason?: Database["public"]["Enums"]["movement_reason"]
+          store_id?: string
           variant_id?: string
         }
         Relationships: [
@@ -425,6 +468,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
           {
@@ -574,6 +624,7 @@ export type Database = {
           reserved_until: string | null
           service_area_id: string | null
           status: Database["public"]["Enums"]["order_status"]
+          store_id: string
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
@@ -600,6 +651,7 @@ export type Database = {
           reserved_until?: string | null
           service_area_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
+          store_id?: string
           subtotal_cents: number
           total_cents: number
           updated_at?: string | null
@@ -626,6 +678,7 @@ export type Database = {
           reserved_until?: string | null
           service_area_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
+          store_id?: string
           subtotal_cents?: number
           total_cents?: number
           updated_at?: string | null
@@ -651,6 +704,13 @@ export type Database = {
             columns: ["service_area_id"]
             isOneToOne: false
             referencedRelation: "service_areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -837,6 +897,7 @@ export type Database = {
           binho_pick: boolean
           brand: string | null
           category_id: string | null
+          code: number
           created_at: string | null
           description: string | null
           free_shipping: boolean
@@ -857,6 +918,7 @@ export type Database = {
           binho_pick?: boolean
           brand?: string | null
           category_id?: string | null
+          code?: number
           created_at?: string | null
           description?: string | null
           free_shipping?: boolean
@@ -877,6 +939,7 @@ export type Database = {
           binho_pick?: boolean
           brand?: string | null
           category_id?: string | null
+          code?: number
           created_at?: string | null
           description?: string | null
           free_shipping?: boolean
@@ -914,6 +977,7 @@ export type Database = {
           id: string
           number: string | null
           phone_is_whatsapp: boolean
+          preferred_store_id: string | null
           state: string | null
           street: string | null
           updated_at: string | null
@@ -931,6 +995,7 @@ export type Database = {
           id: string
           number?: string | null
           phone_is_whatsapp?: boolean
+          preferred_store_id?: string | null
           state?: string | null
           street?: string | null
           updated_at?: string | null
@@ -948,10 +1013,52 @@ export type Database = {
           id?: string
           number?: string | null
           phone_is_whatsapp?: boolean
+          preferred_store_id?: string | null
           state?: string | null
           street?: string | null
           updated_at?: string | null
           whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_preferred_store_id_fkey"
+            columns: ["preferred_store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_ok_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_ok_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_ok_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1014,6 +1121,7 @@ export type Database = {
           items: Json
           state: string | null
           status: Database["public"]["Enums"]["release_status"]
+          store_id: string
           user_id: string
         }
         Insert: {
@@ -1027,6 +1135,7 @@ export type Database = {
           items: Json
           state?: string | null
           status?: Database["public"]["Enums"]["release_status"]
+          store_id?: string
           user_id: string
         }
         Update: {
@@ -1040,9 +1149,18 @@ export type Database = {
           items?: Json
           state?: string | null
           status?: Database["public"]["Enums"]["release_status"]
+          store_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sale_release_requests_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sale_release_tokens: {
         Row: {
@@ -1091,6 +1209,7 @@ export type Database = {
           free_above_cents: number | null
           id: string
           name: string
+          store_id: string
         }
         Insert: {
           active?: boolean | null
@@ -1100,6 +1219,7 @@ export type Database = {
           free_above_cents?: number | null
           id?: string
           name: string
+          store_id?: string
         }
         Update: {
           active?: boolean | null
@@ -1109,74 +1229,17 @@ export type Database = {
           free_above_cents?: number | null
           id?: string
           name?: string
+          store_id?: string
         }
-        Relationships: []
-      }
-      push_subscriptions: {
-        Row: {
-          auth: string
-          created_at: string
-          endpoint: string
-          id: string
-          last_ok_at: string | null
-          p256dh: string
-          user_agent: string | null
-          user_id: string
-        }
-        Insert: {
-          auth: string
-          created_at?: string
-          endpoint: string
-          id?: string
-          last_ok_at?: string | null
-          p256dh: string
-          user_agent?: string | null
-          user_id: string
-        }
-        Update: {
-          auth?: string
-          created_at?: string
-          endpoint?: string
-          id?: string
-          last_ok_at?: string | null
-          p256dh?: string
-          user_agent?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
-      staff_notifications: {
-        Row: {
-          attempts: number
-          body: string | null
-          created_at: string
-          id: number
-          sent_at: string | null
-          title: string
-          topic: string
-          url: string
-        }
-        Insert: {
-          attempts?: number
-          body?: string | null
-          created_at?: string
-          id?: number
-          sent_at?: string | null
-          title: string
-          topic: string
-          url?: string
-        }
-        Update: {
-          attempts?: number
-          body?: string | null
-          created_at?: string
-          id?: number
-          sent_at?: string | null
-          title?: string
-          topic?: string
-          url?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "service_areas_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff_invites: {
         Row: {
@@ -1228,9 +1291,77 @@ export type Database = {
           },
         ]
       }
+      staff_notifications: {
+        Row: {
+          attempts: number
+          body: string | null
+          created_at: string
+          id: number
+          sent_at: string | null
+          store_id: string | null
+          title: string
+          topic: string
+          url: string
+        }
+        Insert: {
+          attempts?: number
+          body?: string | null
+          created_at?: string
+          id?: number
+          sent_at?: string | null
+          store_id?: string | null
+          title: string
+          topic: string
+          url?: string
+        }
+        Update: {
+          attempts?: number
+          body?: string | null
+          created_at?: string
+          id?: number
+          sent_at?: string | null
+          store_id?: string | null
+          title?: string
+          topic?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_notifications_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_store_access: {
+        Row: {
+          store_id: string
+          user_id: string
+        }
+        Insert: {
+          store_id: string
+          user_id: string
+        }
+        Update: {
+          store_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_store_access_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_users: {
         Row: {
           active: boolean | null
+          all_stores: boolean
           created_at: string | null
           display_name: string | null
           invited_by: string | null
@@ -1240,6 +1371,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean | null
+          all_stores?: boolean
           created_at?: string | null
           display_name?: string | null
           invited_by?: string | null
@@ -1249,6 +1381,7 @@ export type Database = {
         }
         Update: {
           active?: boolean | null
+          all_stores?: boolean
           created_at?: string | null
           display_name?: string | null
           invited_by?: string | null
@@ -1272,6 +1405,7 @@ export type Database = {
           email: string
           id: string
           notified_at: string | null
+          store_id: string
           user_id: string | null
           variant_id: string
         }
@@ -1280,6 +1414,7 @@ export type Database = {
           email: string
           id?: string
           notified_at?: string | null
+          store_id?: string
           user_id?: string | null
           variant_id: string
         }
@@ -1288,10 +1423,18 @@ export type Database = {
           email?: string
           id?: string
           notified_at?: string | null
+          store_id?: string
           user_id?: string | null
           variant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "stock_alerts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "stock_alerts_variant_id_fkey"
             columns: ["variant_id"]
@@ -1359,6 +1502,133 @@ export type Database = {
         }
         Relationships: []
       }
+      store_stock: {
+        Row: {
+          min_stock: number | null
+          reserved: number
+          stock: number
+          store_id: string
+          updated_at: string
+          variant_id: string
+        }
+        Insert: {
+          min_stock?: number | null
+          reserved?: number
+          stock?: number
+          store_id: string
+          updated_at?: string
+          variant_id: string
+        }
+        Update: {
+          min_stock?: number | null
+          reserved?: number
+          stock?: number
+          store_id?: string
+          updated_at?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_stock_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_stock_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_availability"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "store_stock_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stores: {
+        Row: {
+          active: boolean
+          cep: string | null
+          city: string
+          cnpj: string | null
+          complement: string | null
+          created_at: string
+          district: string | null
+          hours: string | null
+          id: string
+          is_default: boolean
+          lat: number | null
+          lng: number | null
+          name: string
+          number: string | null
+          phone: string | null
+          photo_path: string | null
+          pickup_enabled: boolean
+          slug: string
+          sort_order: number
+          state: string
+          street: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          active?: boolean
+          cep?: string | null
+          city: string
+          cnpj?: string | null
+          complement?: string | null
+          created_at?: string
+          district?: string | null
+          hours?: string | null
+          id?: string
+          is_default?: boolean
+          lat?: number | null
+          lng?: number | null
+          name: string
+          number?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          pickup_enabled?: boolean
+          slug: string
+          sort_order?: number
+          state: string
+          street?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          active?: boolean
+          cep?: string | null
+          city?: string
+          cnpj?: string | null
+          complement?: string | null
+          created_at?: string
+          district?: string | null
+          hours?: string | null
+          id?: string
+          is_default?: boolean
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          number?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          pickup_enabled?: boolean
+          slug?: string
+          sort_order?: number
+          state?: string
+          street?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           attachments: string[]
@@ -1415,6 +1685,7 @@ export type Database = {
           resolved_at: string | null
           staff_unread: boolean
           status: Database["public"]["Enums"]["ticket_status"]
+          store_id: string
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at: string | null
           user_id: string | null
@@ -1437,6 +1708,7 @@ export type Database = {
           resolved_at?: string | null
           staff_unread?: boolean
           status?: Database["public"]["Enums"]["ticket_status"]
+          store_id?: string
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
           user_id?: string | null
@@ -1459,6 +1731,7 @@ export type Database = {
           resolved_at?: string | null
           staff_unread?: boolean
           status?: Database["public"]["Enums"]["ticket_status"]
+          store_id?: string
           type?: Database["public"]["Enums"]["ticket_type"]
           updated_at?: string | null
           user_id?: string | null
@@ -1470,6 +1743,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -1504,6 +1784,8 @@ export type Database = {
       }
     }
     Functions: {
+      brl_text: { Args: { p_cents: number }; Returns: string }
+      can_store: { Args: { p_store: string }; Returns: boolean }
       cancel_order: {
         Args: { p_actor: string; p_order: string; p_reason?: string }
         Returns: string
@@ -1529,6 +1811,26 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_staff_notifications: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          body: string | null
+          created_at: string
+          id: number
+          sent_at: string | null
+          store_id: string | null
+          title: string
+          topic: string
+          url: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "staff_notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       create_manual_order: {
         Args: {
           p_actor: string
@@ -1539,6 +1841,7 @@ export type Database = {
           p_items: Json
           p_note: string
           p_payment_note: string
+          p_store?: string
         }
         Returns: {
           address: Json
@@ -1561,6 +1864,7 @@ export type Database = {
           reserved_until: string | null
           service_area_id: string | null
           status: Database["public"]["Enums"]["order_status"]
+          store_id: string
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
@@ -1601,6 +1905,7 @@ export type Database = {
           reserved_until: string | null
           service_area_id: string | null
           status: Database["public"]["Enums"]["order_status"]
+          store_id: string
           subtotal_cents: number
           total_cents: number
           updated_at: string | null
@@ -1613,6 +1918,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      default_store_id: { Args: never; Returns: string }
+      dispatch_staff_push: { Args: never; Returns: number }
       expire_stale_orders: { Args: never; Returns: number }
       find_service_area: {
         Args: { p_cep: string }
@@ -1624,6 +1931,7 @@ export type Database = {
           free_above_cents: number | null
           id: string
           name: string
+          store_id: string
         }
         SetofOptions: {
           from: "*"
@@ -1641,6 +1949,15 @@ export type Database = {
       is_staff: { Args: never; Returns: boolean }
       is_superadmin: { Args: never; Returns: boolean }
       mark_order_paid: { Args: { p_order: string }; Returns: undefined }
+      notify_staff: {
+        Args: {
+          p_body: string
+          p_title: string
+          p_topic: string
+          p_url: string
+        }
+        Returns: undefined
+      }
       release_order_stock: {
         Args: {
           p_order: string

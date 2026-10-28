@@ -13,6 +13,7 @@ export const metadata = { title: "Produtos" };
 
 type Row = {
   id: string;
+  code: number;
   name: string;
   brand: string | null;
   active: boolean | null;
@@ -59,10 +60,14 @@ export default async function ProdutosPage({ searchParams }: Props) {
   let query = supabase
     .from("products")
     .select(
-      "id, name, brand, active, binho_pick, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
+      "id, code, name, brand, active, binho_pick, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
     )
     .order("created_at", { ascending: false });
-  if (q) query = query.ilike("name", `%${q}%`);
+  // busca por nome ou pelo código do produto ("1042", "#1042" ou "cód 1042")
+  const term = q.trim();
+  const codeTerm = term.replace(/^(c[oó]d(igo)?\.?|#)\s*/i, "");
+  if (/^\d{1,7}$/.test(codeTerm)) query = query.or(`code.eq.${codeTerm},name.ilike.%${codeTerm}%`);
+  else if (term) query = query.ilike("name", `%${term}%`);
   if (cat) query = query.eq("category_id", cat);
   if (status === "ativos") query = query.eq("active", true);
   if (status === "inativos") query = query.eq("active", false);
@@ -114,7 +119,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <Card>
         {/* no celular: busca na linha toda e os filtros dois a dois */}
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
-          <input name="q" defaultValue={q} placeholder="Buscar produto…" className={`${inputCls} sm:max-w-[260px]`} />
+          <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
           <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="">Todas as categorias</option>
             {categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -172,7 +177,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                           <span>
                             <b className="block text-ink">{p.name}</b>
                             <span className="text-xs text-muted">
-                              {[p.brand, `${p.variants.length} variaç${p.variants.length === 1 ? "ão" : "ões"}`].filter(Boolean).join(" · ")}
+                              {[`Cód. ${p.code}`, p.brand, `${p.variants.length} variaç${p.variants.length === 1 ? "ão" : "ões"}`].filter(Boolean).join(" · ")}
                               {!cover && " · sem foto"}
                             </span>
                           </span>

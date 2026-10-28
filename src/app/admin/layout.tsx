@@ -47,6 +47,7 @@ const nav: Item[] = [
   { href: "/admin/estoque", label: "Estoque", short: "Estoque", icon: "📋", module: "inventory" },
   { href: "/admin/home", label: "Home e destaques", short: "Home", icon: "🖼️", module: "content" },
   { group: "Operação" },
+  { href: "/admin/lojas", label: "Lojas", short: "Lojas", icon: "🏬", module: "stores" },
   { href: "/admin/areas", label: "Áreas atendidas", short: "Áreas", icon: "🗺️", module: "areas" },
   { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support" },
   { href: "/admin/equipe", label: "Equipe e cargos", short: "Equipe", icon: "🔐", module: "staff" },

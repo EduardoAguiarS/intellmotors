@@ -445,6 +445,17 @@ Comparado ao PRD (documento de requisitos):
   movimentações, áreas, chamados, liberações, avise-me e carrinhos ligados à loja, acesso da equipe por loja
   e cupons por loja preparados, área de permissão "Lojas". Sem mudança de comportamento. Arquivo:
   `supabase/migrations/0030_stores.sql`.
+- **Multiloja · etapa 2 (estoque por loja):** o estoque de verdade passa a ser por loja (`store_stock`); o
+  número da variação vira o total da rede, recalculado sozinho e protegido contra gravação direta. Reserva,
+  pagamento, devolução, cancelamento e venda manual mexem no estoque da loja do pedido. Conferência automática
+  dos saldos na migration. Arquivo: `supabase/migrations/0031_store_stock.sql`.
+- **Código do produto:** número automático e fixo a partir de 1001 (os produtos existentes receberam na ordem
+  de cadastro; não pode ser alterado). Aparece na lista e na edição de produtos do painel (busca aceita "1042",
+  "#1042" ou "cód 1042") e na página do produto na loja (embaixo do nome e nas especificações). O SKU por
+  variação continua opcional. Arquivo: `supabase/migrations/0032_product_code.sql`.
+- **Multiloja · etapa 3a (tela Lojas):** `/admin/lojas` (menu Operação, permissão "Lojas") para cadastrar e editar
+  lojas: nome, cidade/UF, endereço, WhatsApp, telefone, horário, CNPJ opcional, retirada e ativa/inativa. A loja
+  principal não pode ser desativada. Arquivos: `src/app/admin/lojas/`, `src/lib/stores.ts`.
 
 ### Antes de 27/10/2026
 

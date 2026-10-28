@@ -1,0 +1,184 @@
+import Link from "next/link";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { formatCep } from "@/lib/cep";
+import { STORE_COLUMNS, formatCnpj, formatWhatsapp, storeAddress, type Store } from "@/lib/stores";
+import { Card, Chip, Field, Flash, Hint, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { saveStore } from "./actions";
+
+export const metadata = { title: "Lojas" };
+
+type Row = Store & { areas: { count: number }[] };
+
+type Props = { searchParams: Promise<{ editar?: string; ok?: string; erro?: string }> };
+
+export default async function LojasPage({ searchParams }: Props) {
+  const staff = await requirePermission("stores", "read");
+  const canWrite = can(staff, "stores", "write");
+  const { editar, ok, erro } = await searchParams;
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("stores")
+    .select(`${STORE_COLUMNS}, areas:service_areas(count)`)
+    .order("sort_order")
+    .order("name");
+  const stores = (data ?? []) as unknown as Row[];
+  const editing = stores.find((s) => s.id === editar) ?? null;
+
+  return (
+    <>
+      <PageHeader
+        title="Lojas"
+        desc="Cada loja tem endereço, WhatsApp e horário próprios. O estoque já é separado por loja; as telas por loja e a equipe por loja chegam nas próximas atualizações."
+        actions={canWrite && <Link href="/admin/lojas#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova loja</Link>}
+      />
+      <Flash ok={ok} erro={erro ?? error?.message} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_440px]">
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="rtable w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-3 font-semibold">Loja</th>
+                  <th className="px-4 py-3 font-semibold">WhatsApp</th>
+                  <th className="px-4 py-3 font-semibold">Horário</th>
+                  <th className="px-4 py-3 font-semibold">Áreas</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {stores.map((s) => (
+                  <tr key={s.id} className={`border-t border-line-2 align-top ${s.id === editar ? "bg-brand-50" : ""} ${s.active ? "" : "text-muted"}`}>
+                    <td data-main className="px-4 py-3">
+                      <b className="block text-ink">🏬 {s.name}</b>
+                      <span className="text-xs text-muted">{storeAddress(s)}</span>
+                    </td>
+                    <td data-label="WhatsApp" className="whitespace-nowrap px-4 py-3">
+                      {s.whatsapp ? (
+                        <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noopener" className="font-medium text-brand-700 hover:underline">
+                          {formatWhatsapp(s.whatsapp)}
+                        </a>
+                      ) : "—"}
+                    </td>
+                    <td data-label="Horário" className="px-4 py-3">{s.hours ?? <span className="text-muted">—</span>}</td>
+                    <td data-label="Áreas" className="px-4 py-3">
+                      {s.areas?.[0]?.count ?? 0}
+                    </td>
+                    <td data-label="Status" className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {s.is_default && <Chip tone="dark">Principal</Chip>}
+                        <Chip tone={s.active ? "ok" : "neutral"}>{s.active ? "Ativa" : "Inativa"}</Chip>
+                        {s.pickup_enabled && <Chip tone="neutral">Retirada</Chip>}
+                      </div>
+                    </td>
+                    <td data-actions className="px-4 py-3 text-right">
+                      <Link href={`/admin/lojas?editar=${s.id}#formulario`} className={btn("default", "sm")}>{canWrite ? "Editar" : "Ver"}</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <div id="formulario" className="scroll-mt-24 xl:sticky xl:top-6">
+          <Card className="p-5 sm:p-6">
+            <form action={saveStore.bind(null, editing?.id ?? null)} key={editing?.id ?? "nova"}>
+              <fieldset disabled={!canWrite}>
+                <Section first title={editing ? `Editar: ${editing.name}` : "Nova loja"}>
+                  <Field label="Nome da loja" required hint="Como o cliente vê: “Intell Assis”.">
+                    <input name="name" required defaultValue={editing?.name ?? ""} placeholder="Ex.: Intell Assis" className={inputCls} />
+                  </Field>
+                  <div className="grid gap-x-4 sm:grid-cols-[1fr_90px]">
+                    <Field label="Cidade" required>
+                      <input name="city" required defaultValue={editing?.city ?? ""} placeholder="Assis" className={inputCls} />
+                    </Field>
+                    <Field label="UF" required>
+                      <input name="state" required maxLength={2} defaultValue={editing?.state ?? "SP"} className={`${inputCls} uppercase`} />
+                    </Field>
+                  </div>
+                </Section>
+
+                <Section title="Endereço" desc="Aparece para o cliente na retirada e no rodapé quando a loja estiver selecionada.">
+                  <div className="grid gap-x-4 sm:grid-cols-[1fr_110px]">
+                    <Field label="Rua">
+                      <input name="street" defaultValue={editing?.street ?? ""} placeholder="Av. Tiradentes" className={inputCls} />
+                    </Field>
+                    <Field label="Número">
+                      <input name="number" defaultValue={editing?.number ?? ""} placeholder="646" className={inputCls} />
+                    </Field>
+                    <Field label="Bairro">
+                      <input name="district" defaultValue={editing?.district ?? ""} className={inputCls} />
+                    </Field>
+                    <Field label="CEP">
+                      <input name="cep" inputMode="numeric" defaultValue={editing?.cep ? formatCep(editing.cep) : ""} placeholder="00000-000" className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label="Complemento">
+                    <input name="complement" defaultValue={editing?.complement ?? ""} placeholder="Ex.: sala 2, ao lado do posto" className={inputCls} />
+                  </Field>
+                </Section>
+
+                <Section title="Contato e horário">
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <Field label="WhatsApp" required hint="Para onde vão as conversas dos clientes desta loja.">
+                      <input name="whatsapp" required inputMode="tel" defaultValue={editing?.whatsapp ? formatWhatsapp(editing.whatsapp) : ""} placeholder="(18) 99766-4152" className={inputCls} />
+                    </Field>
+                    <Field label="Telefone fixo" hint="Opcional.">
+                      <input name="phone" inputMode="tel" defaultValue={editing?.phone ?? ""} placeholder="(18) 3271-0000" className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label="Horário de funcionamento">
+                    <input name="hours" maxLength={120} defaultValue={editing?.hours ?? ""} placeholder="Seg–Sex 8h–18h · Sáb 8h–12h" className={inputCls} />
+                  </Field>
+                  <Field label="CNPJ" hint="Opcional. Para quando a nota fiscal for por loja.">
+                    <input name="cnpj" inputMode="numeric" defaultValue={editing?.cnpj ? formatCnpj(editing.cnpj) : ""} placeholder="00.000.000/0000-00" className={inputCls} />
+                  </Field>
+                </Section>
+
+                <Section title="Funcionamento">
+                  <div className="space-y-4">
+                    <Toggle
+                      name="pickup_enabled"
+                      defaultChecked={editing ? editing.pickup_enabled : true}
+                      label="Retirada na loja"
+                      hint="O cliente pode escolher buscar o pedido aqui."
+                    />
+                    {editing?.is_default ? (
+                      <>
+                        {/* a principal fica sempre ativa: o campo vai marcado e escondido */}
+                        <input type="hidden" name="active" value="on" />
+                        <Hint>Esta é a <b>loja principal</b>: recebe tudo o que não indica outra loja e fica sempre ativa.</Hint>
+                      </>
+                    ) : (
+                      <Toggle
+                        name="active"
+                        defaultChecked={editing ? editing.active : true}
+                        label="Loja ativa"
+                        hint="Inativa: some do site e não recebe pedidos novos. Os pedidos antigos continuam no painel."
+                      />
+                    )}
+                  </div>
+                </Section>
+
+                {canWrite && (
+                  <div className="mt-6 flex gap-2">
+                    <SubmitButton className={btn("primary")}>{editing ? "Salvar loja" : "Criar loja"}</SubmitButton>
+                    {editing && <Link href="/admin/lojas" className={btn("ghost")}>Cancelar</Link>}
+                  </div>
+                )}
+              </fieldset>
+            </form>
+          </Card>
+          <p className="mt-3 flex gap-1.5 text-xs text-muted">
+            <span>💡</span>Loja nova começa com estoque zerado e sem áreas de entrega. Por enquanto, as áreas e a equipe continuam valendo para a loja principal.
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}

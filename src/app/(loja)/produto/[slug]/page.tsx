@@ -26,6 +26,7 @@ type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
   shipping_extra_cents: number;
   id: string;
+  code: number;
   name: string;
   slug: string;
   brand: string | null;
@@ -44,7 +45,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
+      `id, code, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -146,6 +147,8 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
             </div>
           </div>
           <h1 className="font-display mt-2 text-[28px] font-semibold leading-[1.1] [overflow-wrap:anywhere] sm:text-[36px]">{p.name}</h1>
+          {/* código do produto: o cliente pode citar no WhatsApp ("quero o 1042") */}
+          <p className="mt-1.5 text-[12.5px] text-muted">Cód. {p.code}</p>
 
           {/* recomendação do dono (antes do preço: é o que mais pesa para quem vem do Instagram) */}
           {p.binho_pick && <BinhoNote note={p.binho_note} />}
@@ -206,9 +209,13 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
                           <td className="py-2.5 font-medium [overflow-wrap:anywhere]">{s.value}</td>
                         </tr>
                       ))}
-                      <tr>
+                      <tr className="border-b border-line-2">
                         <td className="w-2/5 py-2.5 text-muted">Garantia</td>
                         <td className="py-2.5 font-medium">12 meses na loja</td>
+                      </tr>
+                      <tr>
+                        <td className="w-2/5 py-2.5 text-muted">Código do produto</td>
+                        <td className="py-2.5 font-medium">{p.code}</td>
                       </tr>
                     </tbody>
                   </table>

@@ -1,0 +1,102 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { can, getStaff } from "@/lib/auth";
+import { slugify } from "@/lib/format";
+import { normalizeWhatsapp } from "@/lib/stores";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+
+const PATH = "/admin/lojas";
+
+function fail(msg: string, editId?: string | null): never {
+  redirect(`${PATH}?${editId ? `editar=${editId}&` : ""}erro=${encodeURIComponent(msg)}#formulario`);
+}
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const digitsOf = (s: string) => s.replace(/\D/g, "");
+
+export async function saveStore(id: string | null, fd: FormData) {
+  const staff = await getStaff();
+  if (!staff || !can(staff, "stores", "write")) fail("Seu cargo não pode alterar lojas.", id);
+
+  const name = text(fd, "name");
+  const city = text(fd, "city");
+  const state = text(fd, "state").toUpperCase();
+  const cep = digitsOf(text(fd, "cep"));
+  const whatsapp = normalizeWhatsapp(text(fd, "whatsapp"));
+  const phoneDigits = digitsOf(text(fd, "phone"));
+  const cnpj = digitsOf(text(fd, "cnpj"));
+  const active = fd.get("active") === "on";
+
+  if (!name) fail("Informe o nome da loja.", id);
+  if (!city) fail("Informe a cidade.", id);
+  if (!/^[A-Z]{2}$/.test(state)) fail("UF: duas letras (ex.: SP).", id);
+  if (cep && cep.length !== 8) fail("O CEP precisa ter 8 números (ou deixe em branco).", id);
+  if (!whatsapp) fail("WhatsApp da loja: informe com DDD, ex.: (18) 99766-4152.", id);
+  if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 11)) fail("Telefone: informe com DDD (ou deixe em branco).", id);
+  if (cnpj && cnpj.length !== 14) fail("O CNPJ precisa ter 14 números (ou deixe em branco).", id);
+
+  const supabase = await createClient();
+
+  // a loja principal não pode ser desativada (é ela que recebe tudo o que não indica loja)
+  if (id && !active) {
+    const { data: cur } = await supabase.from("stores").select("is_default").eq("id", id).maybeSingle();
+    if (cur?.is_default) fail("A loja principal não pode ser desativada.", id);
+  }
+
+  const values = {
+    name,
+    city,
+    state,
+    cep: cep || null,
+    street: text(fd, "street") || null,
+    number: text(fd, "number") || null,
+    district: text(fd, "district") || null,
+    complement: text(fd, "complement") || null,
+    whatsapp,
+    phone: phoneDigits || null,
+    hours: text(fd, "hours").slice(0, 120) || null,
+    cnpj: cnpj || null,
+    pickup_enabled: fd.get("pickup_enabled") === "on",
+    active,
+  };
+
+  let savedId: string | null = id;
+  if (id) {
+    const { error } = await supabase.from("stores").update(values).eq("id", id);
+    if (error) fail(`Erro ao salvar: ${error.message}`, id);
+  } else {
+    // endereço curto da loja (usado em links); se já existir, acrescenta um número
+    const base = slugify(name) || "loja";
+    const { data: last } = await supabase
+      .from("stores")
+      .select("sort_order")
+      .order("sort_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    for (let i = 0; i < 4 && !savedId; i++) {
+      const slug = i === 0 ? base : `${base}-${i + 1}`;
+      const { data, error } = await supabase
+        .from("stores")
+        .insert({ ...values, slug, sort_order: (last?.sort_order ?? 0) + 1 })
+        .select("id")
+        .single();
+      if (data) savedId = data.id;
+      else if (error?.code !== "23505") fail(`Erro ao salvar: ${error?.message}`);
+    }
+    if (!savedId) fail("Não foi possível gerar um endereço único para a loja. Tente outro nome.");
+  }
+
+  await createServiceClient().from("audit_log").insert({
+    actor: staff.user_id,
+    action: id ? "store.update" : "store.create",
+    entity: "stores",
+    entity_id: savedId,
+    data: values,
+  });
+
+  revalidatePath(PATH);
+  revalidatePath("/", "layout");
+  redirect(`${PATH}?ok=${encodeURIComponent(`Loja "${name}" salva.`)}`);
+}
