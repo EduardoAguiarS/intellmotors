@@ -212,7 +212,10 @@ num **registro de auditoria**: quem fez, o quê e quando.
 - **Pagou:** a reserva vira baixa definitiva.
 - **Não pagou no prazo, cancelou ou o cartão foi recusado:** a reserva volta para a loja sozinha.
 - Toda mudança vira uma linha no histórico de movimentações, com motivo (venda, reserva, devolução,
-  ajuste, entrada, venda manual).
+  ajuste, entrada, venda manual, transferência).
+- **Transferência entre lojas** (com 2 ou mais lojas): Estoque → "Transferir". Sai de uma loja e entra na outra na
+  hora, numa operação só; o total da rede não muda. Só sai o disponível (o que está reservado para pedido fica). Precisa
+  de permissão de estoque e acesso às duas lojas.
 - O banco **recusa** qualquer operação que deixaria o estoque negativo.
 
 ---
@@ -338,7 +341,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Ficou para depois (fase 3 do desenho): transferir estoque entre lojas, página própria de cada loja e loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas **pronta** (21/11). Ficou para depois: página própria de cada loja e loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -347,6 +350,17 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 21/11/2026
+
+- **Transferência de estoque entre lojas (multiloja fase 3).** Painel → Estoque ganhou o botão "Transferir" (com 2 ou
+  mais lojas): escolhe a loja de origem, a de destino e a quantidade; sai de uma e entra na outra na hora, com o
+  registro "para …" / "de …" no histórico das duas. Só sai o disponível (reservado para pedido não sai) e é preciso ter
+  acesso às duas lojas. Testado no localhost com um produto inativo e desfeito. Arquivos:
+  `supabase/migrations/0045_stock_transfer.sql`, `src/app/admin/estoque/page.tsx`,
+  `src/app/admin/estoque/actions.ts`, `src/lib/inventory.ts`, `src/lib/supabase/database.types.ts`.
+- **Ambiente local refeito.** `.env.local` apontando para o Supabase de produção (chave de teste do Mercado Pago,
+  push desligado) e `http://localhost:3000/**` liberado nas Redirect URLs do login.
 
 ### 28/10/2026
 

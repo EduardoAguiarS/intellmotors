@@ -14,6 +14,7 @@ Situação: **fase 1 em construção** · Criado em 27/10/2026
 | 2. Estoque por loja | `store_stock` + funções de reserva, pagamento, devolução, cancelamento e venda manual por loja; total da variação = soma das lojas (com trava) | ✅ Aplicada (`0031`) · correção das saídas de estoque em `0039` · testada no regressivo de 28/10 |
 | 3. Painel | 3a Tela Lojas · 3b seletor de loja · 3c equipe por loja (também no convite) · 3d Pedidos/Estoque/Áreas/Chamados/venda manual por loja, regras no banco e push por loja | 3a ✅ (`/admin/lojas`) · 3b ✅ (seletor + Pedidos + Áreas por loja, `0034`) · 3c ✅ (equipe e convite por loja, `0035`) · 3d-1 ✅ (regra no banco, `0036`+`0037`) · 3d-2 ✅ (estoque e venda manual por loja, `0038`, regressivo 28/10) · 3d-3 ✅ (painel inicial, liberações, clientes; pedido e produtos com a loja) · 3d-4 ✅ (avisos push por loja, `0041` aplicada; conferido 28/10 com o Vendedor da Bataguassu) — **fase 3 concluída** |
 | 4. Site | 4a base: lojas lidas do banco, contato (WhatsApp/endereço/horário) vindo da loja, "Vende pelo site" (`stores.online`), loja preferida do cliente · 4b "Sua loja" no topo + estoque, carrinho e checkout da loja escolhida (as três situações de entrega) · 4c avise-me e avisos de estoque por loja, chamado e liberação para a loja escolhida, cupons por loja | 4a ✅ (`0042` aplicada; conferida 28/10) · 4b ✅ (`0043` aplicada; testada 28/10) · 4c ✅ (`0044` aplicada; testada 28/10) — **multiloja completo** |
+| 5. Fase 3 | 5a transferência de estoque entre lojas (na hora) · 5b página de cada loja (`/lojas/[cidade]`) | 5a ✅ (`0045` aplicada 21/11; testada 21/11) · 5b em seguida |
 
 Notas para as próximas etapas:
 - Etapa 2: o avise-me hoje não deixa o mesmo e-mail pedir aviso da mesma variação duas vezes; com lojas,
@@ -117,6 +118,8 @@ Notas para as próximas etapas:
   loja; dica da tela Áreas atualizada. Desfeito: pedido cancelado, Kugoo da Bataguassu zerado, área de teste
   desativada ("TESTE 4b (desativada, pode apagar)"), Bataguassu fora do site, loja preferida da conta = principal.
 - Teste da 4a (28/10, localhost, 0042 aplicada): histórico da loja principal mostra "Sistema · Vende pelo site: não →
+- 5a (escrita): `transfer_stock(actor, variação, de, para, qtd, obs)` (0045) grava numa operação só uma saída na origem e uma entrada no destino, motivo `transfer`, ligadas por `inventory_movements.transfer_id`. Trava as duas linhas de `store_stock` na mesma ordem; só sai o disponível (físico − reservado); destino precisa estar ativo (origem pode estar inativa, para esvaziar uma loja que fecha). Passa pelo gatilho de sempre (0039), então total da rede, avise-me do destino e push de "Esgotou em …" da origem continuam funcionando sozinhos. Só o servidor chama (`service_role`); o painel confere permissão de estoque e acesso às DUAS lojas (`guard` em `estoque/actions.ts`). Painel → Estoque: botão "Transferir" com 2+ lojas; formulário mostra o disponível de cada loja.
+- Teste da 5a (21/11, localhost, 0045 aplicada via `db push`, superadmin): produto inativo CAP-FECH-PRETO (15 em Presidente Venceslau). 16 un. → recusado ("não tem 16 un. disponível(is)"); origem = destino → recusado; 2 un. Venceslau → Bataguassu → 13 · 2, total 15, histórico "para …" / "de …" nas duas lojas; Vendedor sem permissão de estoque não abre a tela; celular 390 px ok. Desfeito (2 un. de volta, 15 · 0). **Não testado:** pessoa com estoque só de uma loja (precisa de uma conta assim).
   sim"; home, Minha conta, Suporte e pedido do cliente abrem com o WhatsApp e o endereço da principal vindos do
   banco; um aparelho com a Bataguassu gravada (cookie) continua vendo a principal, porque ela não vende pelo site.
 
@@ -343,7 +346,7 @@ Regras:
 | Liberação fora da área | Vai para a equipe da loja escolhida; ela define frete e libera. |
 | Loja desativada | Some do seletor do site; pedidos antigos continuam visíveis no painel. |
 | Produto inativo | Some em todas as lojas (catálogo é da rede). |
-| Transferir estoque entre lojas | Fase 3: "Transferir 2 un. de Venceslau para Assis" (saída numa, entrada na outra, histórico nas duas). |
+| Transferir estoque entre lojas | **Pronto (21/11):** Estoque → "Transferir". Sai de uma loja e entra na outra na hora, com histórico nas duas. Reservado para pedido não sai. |
 | Pedido feito antes do multiloja | Fica como Loja 1. |
 | Cliente sem loja escolhida chega direto num produto pelo Instagram | Vê o estoque da loja sugerida (seção 4.1), com "Trocar". |
 
@@ -372,7 +375,7 @@ Cada fase termina com um **teste de aceite** no ambiente real antes da próxima.
 - **Aceite:** homologação com a loja.
 
 ### Fase 3 — Depois
-- Transferência de estoque entre lojas.
+- ✅ Transferência de estoque entre lojas (21/11, `0045`).
 - Página de cada loja (`/lojas/assis`), boa para busca local no Google.
 - Contas Mercado Pago separadas por loja (se um dia houver CNPJs separados).
 

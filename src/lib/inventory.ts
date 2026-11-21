@@ -8,4 +8,5 @@ export const MOVEMENT_LABEL: Record<string, { label: string; tone: "ok" | "warn"
   reserve: { label: "reserva", tone: "warn" },
   release: { label: "devolução", tone: "info" },
   adjustment: { label: "ajuste", tone: "neutral" },
+  transfer: { label: "transferência", tone: "info" },
 };
