@@ -53,6 +53,7 @@ jobs:
           eval "$(supabase status -o env)"
           echo "SUPABASE_TEST_URL=${API_URL}" >> "$GITHUB_ENV"
           echo "SUPABASE_TEST_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY:-$SECRET_KEY}" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}" >> "$GITHUB_ENV"
       - name: Testes de regras do banco (tests/db)
         run: npm run test:db
       - name: Desligar o Supabase
