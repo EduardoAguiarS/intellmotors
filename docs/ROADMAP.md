@@ -126,7 +126,7 @@ Entram os três:
 | Telas de detalhe e cadastro do painel no celular | 💭 |
 | Push da equipe: só configuração (chaves novas) | ver `GO-LIVE.md` seção 6 |
 
-## G. Testes automáticos 🚧
+## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)
 
 > Decidido por enquete em 22/11 e ajustado no mesmo dia: **Vitest + Playwright numa pipeline do GitHub Actions**,
 > construídos em blocos para colar no terminal (mesmo formato do resto do projeto). Sem pgTAP e sem depender de Docker
@@ -172,7 +172,10 @@ zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. *
 2. ✅ Projeto `intellmotors-testes` (São Paulo) + testes de banco de estoque e transferência: 9 testes (22/11).
 3. ✅ Pipeline no GitHub Actions (`.github/workflows/testes.yml`): verde de primeira em 22/11. O `seed.sql` deixou de
    criar os cargos (vêm da `0046`).
-4. Testes de banco: checkout e entrega → permissões → pagamento e expiração.
+4. ✅ Testes de banco (22/11): checkout e entrega (18), permissões (14), pagamento e expiração (7). Total de banco: 48;
+   com as funções, **93 testes** a cada push. Pendente nesta área: a decisão do webhook/reconciliação do Mercado Pago
+   roda na Edge Function (Deno); separar essa lógica num arquivo testável e cobrir (aprovado, valor menor, pagou depois
+   de expirar).
 5. Playwright: roteiros de ponta a ponta, local e na pipeline.
 6. Proteção de branch (se houver GitHub pago) e instruções no `README.md`.
 
