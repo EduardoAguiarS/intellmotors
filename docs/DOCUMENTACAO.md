@@ -341,7 +341,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas **pronta** (21/11). Ficou para depois: página própria de cada loja e loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -353,6 +353,11 @@ Comparado ao PRD (documento de requisitos):
 
 ### 21/11/2026
 
+- **Página de cada loja (multiloja fase 3).** `/lojas` lista as lojas que vendem pelo site e `/lojas/[slug]` mostra
+  endereço, mapa, horário, WhatsApp, os produtos em estoque naquela loja e o botão "Comprar nesta loja"; o rodapé ganhou
+  "Como chegar e horários →". Páginas com título, descrição e dados de endereço para aparecer em buscas locais no Google.
+  Arquivos: `src/app/(loja)/lojas/page.tsx`, `src/app/(loja)/lojas/[slug]/page.tsx`, `src/lib/store-pages.ts`,
+  `src/components/store/footer.tsx`.
 - **Transferência de estoque entre lojas (multiloja fase 3).** Painel → Estoque ganhou o botão "Transferir" (com 2 ou
   mais lojas): escolhe a loja de origem, a de destino e a quantidade; sai de uma e entra na outra na hora, com o
   registro "para …" / "de …" no histórico das duas. Só sai o disponível (reservado para pedido não sai) e é preciso ter
