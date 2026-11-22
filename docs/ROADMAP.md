@@ -114,7 +114,7 @@ Entram os três:
 
 | Item | Situação |
 |---|---|
-| Ensaio do banco do zero (todas as migrations num projeto vazio) | 🚧 em andamento (21/11), ver `GO-LIVE.md` seção 1 |
+| Ensaio do banco do zero (todas as migrations num projeto vazio) | ✅ 22/11: 45 migrations ok; achou e corrigiu cargos ausentes (`0046`) |
 | Política de privacidade e termos de uso (LGPD), aceite no cadastro | 💭 texto com o jurídico |
 | Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 💭 |
 | E-mails transacionais (pedido, pagamento, entrega, liberação, avise-me sem conta) | 💭 dá para desenvolver antes do domínio |

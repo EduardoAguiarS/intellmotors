@@ -354,6 +354,13 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 22/11/2026
+
+- **Ensaio do banco do zero aprovado.** As 45 migrations subiram num projeto Supabase vazio sem erro. O ensaio achou
+  que cargos e permissões só existiam no `seed.sql` (que o `db push` não roda): um banco de produção novo ficaria sem
+  Superadmin. Corrigido com `supabase/migrations/0046_base_data.sql` (idempotente), aplicada no ensaio e no
+  desenvolvimento. Detalhes em `docs/GO-LIVE.md` seção 1.
+
 ### 21/11/2026
 
 - **Roteiro de go-live** (`docs/GO-LIVE.md`): produção vai nascer em contas novas da loja (Supabase, Mercado Pago,

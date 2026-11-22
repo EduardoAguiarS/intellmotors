@@ -35,6 +35,15 @@ que tudo estiver no ar.
 
 ## 1. Ensaio do banco do zero (fazer ANTES, sem pressa)
 
+> ✅ **Feito em 22/11/2026** (projeto descartável `intellmotors-ensaio`): as 45 migrations (0001–0045) subiram
+> num banco vazio sem erro. **Achado:** cargos e permissões só existiam no `seed.sql`, que o `db push` não roda;
+> um banco novo ficaria sem o cargo Superadmin e ninguém entraria no painel. **Corrigido** com a
+> `0046_base_data.sql` (cria Superadmin, Vendedor e Estoque com as permissões do seed; não mexe no que já existe),
+> aplicada no ensaio e no desenvolvimento. Conferido no ensaio: loja principal, 3 rotinas automáticas, 3 buckets,
+> 3 cargos (Estoque 4 permissões, Vendedor 10, Superadmin pode tudo). Categorias e áreas atendidas continuam só no
+> seed (banco local): em produção, cadastrar pelo painel (seção 9). **Atenção:** o ensaio foi criado em East US por
+> engano; o projeto de produção precisa ser criado em **South America (São Paulo)**.
+
 As migrations foram aplicadas uma a uma ao longo do tempo, num banco que já tinha dados. Antes do dia, confirmar que
 **todas passam de uma vez num banco vazio**.
 
