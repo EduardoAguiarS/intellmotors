@@ -1,18 +1,8 @@
--- seed.sql — cargos, permissões e categorias iniciais
-insert into roles (name, is_superadmin) values
-  ('Superadmin', true), ('Vendedor', false), ('Estoque', false);
-
-insert into role_permissions (role_id, module, action)
-select id, m, a from roles,
-  unnest(array['orders','releases','customers','coupons','support']) m,
-  unnest(array['read','write']) a
-where name = 'Vendedor';
-
-insert into role_permissions (role_id, module, action)
-select id, m, a from roles,
-  unnest(array['products','inventory']) m,
-  unnest(array['read','write']) a
-where name = 'Estoque';
+-- seed.sql — dados de EXEMPLO para o banco local e para os testes da pipeline (GitHub Actions).
+-- O `supabase db push` NÃO roda este arquivo: bancos de desenvolvimento e produção não recebem nada daqui.
+--
+-- Cargos e permissões (Superadmin, Vendedor, Estoque) NÃO ficam mais aqui: vêm da migration
+-- 0046_base_data.sql, que roda em qualquer banco novo (achado no ensaio do banco do zero, 22/11/2026).
 
 insert into categories (name, slug, sort_order) values
   ('Patinetes elétricos','patinetes-eletricos',1),

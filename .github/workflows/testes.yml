@@ -1,0 +1,60 @@
+# Testes automáticos (docs/ROADMAP.md, item G).
+# A cada push e Pull Request: TypeScript + testes de funções; depois, testes de regras do banco num Supabase
+# montado DO ZERO aqui no GitHub (todas as migrations + supabase/seed.sql). Nenhum segredo necessário:
+# o banco daqui é descartável e não tem relação com desenvolvimento, testes do Mac ou produção.
+
+name: Testes
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  funcoes:
+    name: Funções e TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Testes de funções (tests/unit)
+        run: npm test
+
+  banco:
+    name: Regras do banco
+    runs-on: ubuntu-latest
+    needs: funcoes
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0 # mesma versão do Mac
+      - name: Supabase do zero (migrations + seed)
+        run: supabase start
+      - name: Endereço e chave do banco desta execução
+        run: |
+          eval "$(supabase status -o env)"
+          echo "SUPABASE_TEST_URL=${API_URL}" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY:-$SECRET_KEY}" >> "$GITHUB_ENV"
+      - name: Testes de regras do banco (tests/db)
+        run: npm run test:db
+      - name: Desligar o Supabase
+        if: always()
+        run: supabase stop --no-backup
