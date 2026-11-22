@@ -329,6 +329,9 @@ Regras do convite:
 
 ## 11. O que ainda falta
 
+> Planos e ideias novas (energia solar, cursos, custos e lucro, onboarding, testes automatizados…) estão em
+> [`docs/ROADMAP.md`](ROADMAP.md), com as perguntas de cada um.
+
 Comparado ao PRD (documento de requisitos):
 
 | Item | Situação |
