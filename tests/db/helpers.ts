@@ -267,6 +267,8 @@ export async function limpar() {
     ["cupons", () => db.from("coupons").delete().in("id", created.coupons)],
     ["áreas", () => db.from("service_areas").delete().in("id", created.areas)],
     ["produtos", () => db.from("products").delete().in("id", created.products)],
+    // pedido pago gera aviso para a equipe da loja (push): precisa sair antes da loja
+    ["avisos da equipe", () => db.from("staff_notifications").delete().in("store_id", created.stores)],
     ["lojas", () => db.from("stores").delete().in("id", created.stores)],
   ];
   for (const [nome, run] of steps) {
