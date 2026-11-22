@@ -125,13 +125,57 @@ Entram os três:
 | Telas de detalhe e cadastro do painel no celular | 💭 |
 | Push da equipe: só configuração (chaves novas) | ver `GO-LIVE.md` seção 6 |
 
-## G. Testes automáticos 📐
+## G. Testes automáticos 🚧
 
-- **Rodam sozinhos a cada push no GitHub**, num **banco só de testes** montado do zero com as migrations; avisam antes
-  do merge se algo quebrou.
-- Cobrem as regras de negócio: estoque por loja, reserva e baixa, checkout e as três situações de entrega, cupons,
-  permissões por cargo e por loja, transferência, liberação, avise-me.
-- Base: os regressivos manuais de 28/10 e 21/11 registrados no `MULTILOJA.md`.
+> Decidido por enquete em 22/11 e ajustado no mesmo dia: **Vitest + Playwright numa pipeline do GitHub Actions**,
+> construídos em blocos para colar no terminal (mesmo formato do resto do projeto). Sem pgTAP e sem depender de Docker
+> no Mac: localmente os testes de banco usam um projeto Supabase só de testes; no GitHub, um Supabase local montado do
+> zero a cada execução.
+
+**Duas ferramentas, três tipos de teste:**
+
+| Tipo | Ferramenta | Pasta | Banco no Mac | Banco no GitHub Actions |
+|---|---|---|---|---|
+| Funções do código (preço, parcelas, Pix, frete por CEP, datas) | Vitest | `tests/unit/` | nenhum | nenhum |
+| Regras do banco (gatilhos, funções, permissões/RLS) | Vitest | `tests/db/` | projeto `intellmotors-testes` (São Paulo) | Supabase local do zero (46+ migrations) |
+| Telas de ponta a ponta (site e painel) | Playwright | `tests/e2e/` | projeto `intellmotors-testes` | Supabase local do zero |
+
+- **Nunca** rodar testes no banco de desenvolvimento (`bhmorbmeiedtaltiabyy`) nem no de produção. As variáveis dos testes
+  ficam num arquivo próprio (`.env.test.local`, fora do git).
+- Cada teste de banco **cria os próprios dados e limpa no fim** (lojas, produtos e pessoas com prefixo `teste-`).
+- **Mercado Pago simulado** (sem credenciais e sem chamada real).
+- Como a pipeline monta o banco do zero, **toda execução também é um ensaio das migrations**.
+
+**Áreas e casos mínimos (as quatro entram):**
+- **Estoque e transferência:** entrada, ajuste por contagem, reserva no checkout, baixa ao pagar, devolução ao expirar ou
+  cancelar; saldo nunca negativo nem abaixo do reservado; transferência move o disponível de A para B, total não muda,
+  recusa reservado, recusa origem = destino e destino inativo; avise-me dispara quando a loja volta a ter estoque.
+- **Checkout e entrega:** preço com e sem promoção, desconto do Pix, parcelas e parcela mínima, cupom percentual e fixo
+  (validade, limite de uso, mínimo), as três situações de entrega (dentro da área, fora → pedido de liberação, retirada),
+  pedido sempre ligado à loja escolhida e baixando o estoque dela.
+- **Permissões:** cada cargo só lê/escreve os módulos que tem; cada pessoa só vê e mexe nas suas lojas; gerente só lê nas
+  lojas onde não é dono (0037); cliente só vê os próprios pedidos, endereços e chamados; visitante não lê nada privado.
+- **Pagamento e expiração:** pedido pago muda status e baixa estoque uma vez só (webhook repetido não baixa de novo);
+  pedido não pago expira na rotina `expire-stale-orders` e devolve a reserva; reconciliação marca pago o que o Mercado
+  Pago aprovou.
+
+**Telas de ponta a ponta (primeiros roteiros):** navegar e buscar; trocar de loja; sacola → checkout → gerar Pix (simulado);
+login do painel por cargo; Estoque → Transferir; tamanho de computador e de celular (390 px).
+
+**Pipeline (GitHub Actions):** a cada push e Pull Request: instala, roda os testes de funções, sobe o Supabase local do
+zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. **Falhou → bloqueia o merge na `main`**
+(proteção de branch: em repositório privado exige GitHub pago; sem ele, só marca ❌).
+
+**Ordem de construção:**
+1. Vitest + testes de funções (sem banco).
+2. Projeto `intellmotors-testes` + testes de banco: estoque e transferência.
+3. Pipeline no GitHub Actions com o que já existe.
+4. Testes de banco: checkout e entrega → permissões → pagamento e expiração.
+5. Playwright: roteiros de ponta a ponta, local e na pipeline.
+6. Proteção de branch (se houver GitHub pago) e instruções no `README.md`.
+
+**Pronto quando:** tudo roda no Mac e no GitHub; cada área tem os casos mínimos; um bug proposital (ex.: deixar a
+transferência passar do disponível) deixa o teste vermelho; o `README.md` explica como rodar.
 
 ## H. Depois do go-live
 
