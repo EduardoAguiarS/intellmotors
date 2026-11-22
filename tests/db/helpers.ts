@@ -278,3 +278,51 @@ export async function limpar() {
     if (error) console.warn("Limpeza (cliente) falhou:", error);
   }
 }
+
+// ---------------------------------------------------------------- equipe, visitante e pedidos (permissões)
+
+const equipe: string[] = [];
+
+/** Visitante do site (sem login): só a chave pública. */
+export function visitante(): Db {
+  return createClient<Database>(url, anonKey, opts);
+}
+
+/**
+ * Pessoa da equipe, já logada. lojas = "todas" ou a lista de lojas que ela pode ver.
+ * Cargos vêm da 0046 (Superadmin, Vendedor, Estoque).
+ */
+export async function novaEquipe(cargo: "Superadmin" | "Vendedor" | "Estoque", lojas: string[] | "todas"): Promise<Cliente> {
+  const p = await novoCliente({ completo: false });
+  const { data: role, error: re } = await db.from("roles").select("id").eq("name", cargo).single();
+  if (re) throw re;
+  const { error } = await db
+    .from("staff_users")
+    .insert({ user_id: p.id, role_id: role.id, display_name: `${RUN} ${cargo}`, all_stores: lojas === "todas" });
+  if (error) throw error;
+  equipe.push(p.id);
+  if (lojas !== "todas" && lojas.length) {
+    const { error: ae } = await db.from("staff_store_access").insert(lojas.map((store_id) => ({ user_id: p.id, store_id })));
+    if (ae) throw ae;
+  }
+  return p;
+}
+
+/** Pedido de verdade (retirada, Pix) feito pelo cliente na loja. Retorna o id do pedido. */
+export async function fazerPedido(c: Cliente, storeId: string, variantId: string, qtd = 1) {
+  await carrinho(c.id, storeId, [[variantId, qtd]]);
+  const { data, error } = await c.client.rpc("create_order", { p_delivery: "pickup", p_payment: "mercadopago_pix" });
+  if (error) throw error;
+  return data.id;
+}
+
+/** Tira o acesso da equipe criada nos testes (antes de apagar as contas em limpar()). */
+export async function limparEquipe() {
+  for (const [nome, run] of [
+    ["acesso às lojas", () => db.from("staff_store_access").delete().in("user_id", equipe)],
+    ["equipe", () => db.from("staff_users").delete().in("user_id", equipe)],
+  ] as [string, () => PromiseLike<{ error: unknown }>][]) {
+    const { error } = await run();
+    if (error) console.warn(`Limpeza (${nome}) falhou:`, error);
+  }
+}
