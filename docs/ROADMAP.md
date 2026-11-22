@@ -16,6 +16,7 @@
 5. **Comunicação e alcance (F):** e-mails transacionais, sitemap/robots/prévias, ícone, analytics, alerta de erros.
 6. **Onboarding (E).**
 7. **Cursos (D).**
+8. **Documentação de cada parte do sistema (I)** — por último.
 
 ---
 
@@ -176,6 +177,12 @@ zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. *
 
 **Pronto quando:** tudo roda no Mac e no GitHub; cada área tem os casos mínimos; um bug proposital (ex.: deixar a
 transferência passar do disponível) deixa o teste vermelho; o `README.md` explica como rodar.
+
+## I. Documentação de cada parte do sistema 💭
+
+Pedido em 22/11, para o **fim da fila**: documentação de cada parte, tanto do **site de vendas** quanto do **painel**.
+- Perguntas (fazer quando chegar a vez): para quem é (equipe da loja, cliente, desenvolvedor)? Formato (páginas no
+  projeto, manual em PDF, ajuda dentro do próprio painel)? Com prints das telas? Mantida junto com cada mudança?
 
 ## H. Depois do go-live
 
