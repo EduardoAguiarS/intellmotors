@@ -168,9 +168,10 @@ zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. *
 (proteção de branch: em repositório privado exige GitHub pago; sem ele, só marca ❌).
 
 **Ordem de construção:**
-1. Vitest + testes de funções (sem banco).
-2. Projeto `intellmotors-testes` + testes de banco: estoque e transferência.
-3. Pipeline no GitHub Actions com o que já existe.
+1. ✅ Vitest + testes de funções (sem banco): 45 testes (22/11).
+2. ✅ Projeto `intellmotors-testes` (São Paulo) + testes de banco de estoque e transferência: 9 testes (22/11).
+3. ✅ Pipeline no GitHub Actions (`.github/workflows/testes.yml`): verde de primeira em 22/11. O `seed.sql` deixou de
+   criar os cargos (vêm da `0046`).
 4. Testes de banco: checkout e entrega → permissões → pagamento e expiração.
 5. Playwright: roteiros de ponta a ponta, local e na pipeline.
 6. Proteção de branch (se houver GitHub pago) e instruções no `README.md`.
