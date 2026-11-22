@@ -1,0 +1,270 @@
+# Go-live — colocar a loja em produção
+
+> **Produção nasce em contas NOVAS, da própria loja:** Supabase, Mercado Pago, Vercel, Google e domínio.
+> O código continua no mesmo repositório do GitHub (no e-mail do Eduardo).
+>
+> O ambiente que existe hoje vira o **ambiente de desenvolvimento** e continua existindo depois do go-live:
+> Supabase `bhmorbmeiedtaltiabyy`, Mercado Pago com credenciais de teste, Vercel pessoal e lojas de teste
+> (ex.: Bataguassu). Por isso **não há "reset"**: produção começa vazia, só com a estrutura.
+>
+> Escrito em 21/11/2026. **Mantenha atualizado:** toda configuração nova que dependa de conta, chave ou domínio
+> entra aqui. A seção 14 da `DOCUMENTACAO.md` continua valendo como conferência.
+
+---
+
+## 0. Visão geral
+
+| Peça | Desenvolvimento (hoje) | Produção (da loja) |
+|---|---|---|
+| Código | GitHub `EduardoAguiarS/intellmotors` | **o mesmo repositório**, branch `main` |
+| Banco, login, arquivos | Supabase `bhmorbmeiedtaltiabyy` | Supabase **novo**, na organização da loja |
+| Pagamentos | Mercado Pago, credenciais de **teste** | Mercado Pago da loja, **produção ativada** |
+| Site | Vercel pessoal (`intellmotors.vercel.app`) | Vercel da loja, plano **Pro**, domínio próprio |
+| Login com Google | cliente OAuth atual | cliente OAuth no Google Cloud da loja |
+| Push da equipe | sem a chave privada (perdida na Vercel) | **chaves VAPID novas** |
+
+Ordem recomendada: **1** ensaio → **2** contas → **3** banco → **4** Edge Functions → **5** Mercado Pago →
+**6** push → **7** login → **8** Vercel → **9** dados reais → **10** conferência. A seção **11** é a rotina depois
+que tudo estiver no ar.
+
+> ⚠️ **O "link" do Supabase CLI decide para qual banco vão os comandos** (`db push`, `functions deploy`,
+> `secrets set`). Para saber em qual projeto a pasta está ligada: `cat supabase/.temp/project-ref`.
+> Desenvolvimento = `bhmorbmeiedtaltiabyy`. Sempre volte o link para o desenvolvimento ao terminar algo em produção.
+
+---
+
+## 1. Ensaio do banco do zero (fazer ANTES, sem pressa)
+
+As migrations foram aplicadas uma a uma ao longo do tempo, num banco que já tinha dados. Antes do dia, confirmar que
+**todas passam de uma vez num banco vazio**.
+
+1. Criar um projeto Supabase **descartável** (pode ser na conta do Eduardo, plano gratuito).
+2. Ligar e simular:
+   ```bash
+   npx supabase link --project-ref REF_DO_ENSAIO
+   npx supabase db push --dry-run     # deve listar 0001 até a última migration
+   npx supabase db push
+   ```
+3. Se alguma falhar: anotar qual e o erro, corrigir com uma **migration nova** (nunca editar uma migration que já foi
+   aplicada no desenvolvimento) e repetir num projeto descartável novo.
+4. Conferir no SQL Editor do projeto de ensaio:
+   ```sql
+   select name, is_default, active from stores;               -- a loja principal existe?
+   select jobname, schedule, active from cron.job;            -- expire-stale-orders, mp-reconcile, staff-push-retry
+   select id, public from storage.buckets;                    -- buckets de fotos criados?
+   select name from roles order by name;                      -- cargos (Superadmin etc.)
+   ```
+5. O `db push` **não** roda o `supabase/seed.sql`. Conferir o que o seed cria (ex.: categorias, configurações) e
+   decidir se produção precisa disso. Se precisar, cadastrar pelo painel ou criar uma migration.
+6. Apagar o projeto de ensaio e voltar o link:
+   ```bash
+   npx supabase link --project-ref bhmorbmeiedtaltiabyy
+   ```
+
+---
+
+## 2. Contas da loja
+
+- [ ] **E-mail da loja** que vai ser dono de todas as contas abaixo (não usar e-mail pessoal).
+- [ ] **Cofre de senhas da loja** (ex.: Bitwarden, 1Password) para guardar cada chave e senha deste roteiro.
+      Variáveis secretas da Vercel **não podem ser vistas de novo** depois de salvas.
+- [ ] **Supabase:** organização da loja; Eduardo convidado como membro com permissão de administrar. Plano **Pro**
+      recomendado: backups diários, e projetos gratuitos são pausados depois de um tempo sem uso.
+- [ ] **Vercel:** time da loja no plano **Pro**, com o Eduardo como membro. Motivos: uso comercial, e no plano
+      gratuito (Hobby) a Vercel bloqueia o deploy quando quem fez o commit não é o dono da conta.
+- [ ] **Mercado Pago:** conta da loja (a que recebe o dinheiro). Se o Eduardo for mexer nas credenciais, adicioná-lo
+      como colaborador.
+- [ ] **Google Cloud** (se o login com Google for usado): projeto no nome da loja.
+- [ ] **Domínio** registrado no nome/CNPJ da loja (ex.: Registro.br).
+
+---
+
+## 3. Banco de produção (Supabase da loja)
+
+1. Criar o projeto na organização da loja, região **South America (São Paulo)**. Guardar a **senha do banco** no cofre.
+2. Ligar a pasta e aplicar a estrutura:
+   ```bash
+   npx supabase link --project-ref REF_PROD
+   npx supabase db push --dry-run     # conferir a lista: 0001 até a última
+   npx supabase db push
+   ```
+3. Anotar no cofre: **URL** (`https://REF_PROD.supabase.co`), chave **anon** e chave **service_role**
+   (Project Settings → API Keys).
+4. **Continue ligado em produção** para as seções 4 a 6. Elas também usam o link.
+
+O **primeiro superadmin** só dá para criar depois do site no ar (seção 8): criar a conta em `/entrar` e rodar no SQL
+Editor de **produção**:
+```sql
+insert into staff_users (user_id, role_id, display_name)
+  select u.id, r.id, 'NOME' from auth.users u, roles r
+  where u.email = 'EMAIL' and r.name = 'Superadmin';
+```
+
+---
+
+## 4. Edge Functions, segredos e verificação automática de pagamentos
+
+Ainda ligado em produção:
+
+```bash
+npx supabase functions deploy mp-create-payment
+npx supabase functions deploy mp-webhook --no-verify-jwt
+npx supabase functions deploy mp-reconcile --no-verify-jwt
+
+npx supabase secrets set MP_ACCESS_TOKEN=APP_USR-...        # Access Token de PRODUÇÃO (seção 5)
+npx supabase secrets set MP_WEBHOOK_SECRET=...              # assinatura do webhook (seção 5)
+npx supabase secrets set MP_RECONCILE_SECRET=$(openssl rand -hex 32)
+```
+
+- **Não** criar `MP_TEST_MODE` em produção (ou deixar `false`).
+- Guardar no cofre o valor gerado do `MP_RECONCILE_SECRET` (veja com `npx supabase secrets list` só o nome; por isso
+  gere antes num terminal, copie e use o mesmo texto aqui e no Vault).
+
+No **SQL Editor de produção**:
+```sql
+select vault.create_secret('https://REF_PROD.supabase.co', 'project_url');
+select vault.create_secret('MESMO_VALOR_DO_MP_RECONCILE_SECRET', 'mp_reconcile_secret');
+```
+
+---
+
+## 5. Mercado Pago da loja
+
+> Situação em 21/11/2026: a aplicação "Intell Motors Site" (conta do Eduardo) **nunca teve o ambiente de produção
+> ativado**; o site de desenvolvimento usa as credenciais de teste dela. Produção usa a conta da loja.
+
+1. Na conta da loja: **Suas integrações → Criar aplicação** (Checkout Transparente) ou usar uma existente.
+2. Na aplicação: **Produção → "Ative o ambiente de produção" → Começar** e preencher o formulário.
+3. **Credenciais de produção:** Public Key (`APP_USR-…`) → Vercel `NEXT_PUBLIC_MP_PUBLIC_KEY`;
+   Access Token → `MP_ACCESS_TOKEN` (seção 4).
+4. **Webhooks (modo produção):** URL `https://REF_PROD.supabase.co/functions/v1/mp-webhook`, evento **Order**.
+   Copiar a assinatura secreta → `MP_WEBHOOK_SECRET` (seção 4).
+
+---
+
+## 6. Notificações push da equipe
+
+O banco é novo, então é a hora certa de gerar **chaves novas** (ninguém está inscrito ainda).
+
+```bash
+npx web-push generate-vapid-keys
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # PUSH_DISPATCH_SECRET
+```
+
+- Guardar **Public Key, Private Key e o PUSH_DISPATCH_SECRET no cofre antes de colar na Vercel**.
+- Vercel (seção 8): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:contato@DOMINIO`,
+  `PUSH_DISPATCH_SECRET`.
+- SQL Editor de **produção** (endereço público do site, nunca localhost):
+  ```sql
+  select vault.create_secret('https://DOMINIO', 'site_url');
+  select vault.create_secret('MESMO_VALOR_DO_PUSH_DISPATCH_SECRET', 'push_dispatch_secret');
+  ```
+
+**Terminou as seções 3 a 6? Volte o link para o desenvolvimento:**
+```bash
+npx supabase link --project-ref bhmorbmeiedtaltiabyy
+cat supabase/.temp/project-ref     # deve mostrar bhmorbmeiedtaltiabyy
+```
+
+---
+
+## 7. Login (Supabase Auth), e-mails e Google
+
+No painel do Supabase de **produção**:
+
+- [ ] **Authentication → URL Configuration:** *Site URL* = `https://DOMINIO`; *Redirect URLs* = `https://DOMINIO/**`.
+      Não colocar `localhost` em produção (isso fica só no desenvolvimento).
+- [ ] **Authentication → SMTP:** serviço de e-mail com o domínio verificado (ex.: Resend). Sem isso, cadastro,
+      confirmação e "esqueci a senha" dos clientes não chegam. Detalhes na seção 14-B da `DOCUMENTACAO.md`.
+- [ ] **Login com Google** (se for usar):
+  1. Google Cloud da loja → APIs e serviços → Credenciais → **ID do cliente OAuth** (aplicativo da Web).
+  2. *Origens autorizadas:* `https://DOMINIO`. *URIs de redirecionamento:* `https://REF_PROD.supabase.co/auth/v1/callback`.
+  3. Supabase → Authentication → Providers → **Google**: colar ID e segredo do cliente.
+  4. Vercel: `NEXT_PUBLIC_GOOGLE_AUTH=on`.
+
+---
+
+## 8. Vercel da loja
+
+1. No time da loja (Pro): **Add New → Project → importar `EduardoAguiarS/intellmotors`**. Para o repositório aparecer,
+   o app da Vercel no GitHub do Eduardo precisa dar acesso a ele para o time da loja.
+2. **Environment Variables (Production):**
+
+   | Variável | Valor |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://REF_PROD.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon de produção |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role de produção (**Sensitive**) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://DOMINIO` |
+   | `NEXT_PUBLIC_MP_PUBLIC_KEY` | Public Key de **produção** |
+   | `NEXT_PUBLIC_GOOGLE_AUTH` | `on` (ou vazio, sem Google) |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | seção 6 |
+   | `VAPID_PRIVATE_KEY` | seção 6 (**Sensitive**) |
+   | `VAPID_SUBJECT` | `mailto:contato@DOMINIO` |
+   | `PUSH_DISPATCH_SECRET` | seção 6 (**Sensitive**) |
+
+3. **Settings → Domains:** ligar o domínio; conferir que `NEXT_PUBLIC_SITE_URL` usa ele; publicar de novo.
+4. Criar o primeiro superadmin (seção 3) e convidar a equipe pelo painel (pelo menos **2 superadmins**).
+
+O projeto pessoal da Vercel **continua** como desenvolvimento, com as variáveis do Supabase de desenvolvimento.
+Os dois publicam a cada push na `main`; por isso a regra da seção 11 (migration primeiro, código depois).
+
+---
+
+## 9. Dados reais da loja
+
+Nada do desenvolvimento vem junto: produtos, fotos (Storage), clientes, pedidos, cupons e lojas de teste ficam no banco
+de desenvolvimento. Se quiser reaproveitar o catálogo, isso precisa ser planejado à parte (exportar e importar).
+
+- [ ] **Lojas (Painel → Lojas):** a principal é criada pelas migrations com os dados de Presidente Venceslau; conferir
+      e editar. Para cada loja: **horário**, **WhatsApp com 9 dígitos**, **endereço que o Google encontra** (testar no
+      Google Maps: a página `/lojas/[slug]` mostra o mapa pelo endereço), "Retirada" e "Vende pelo site".
+- [ ] **Endereço da página de cada loja (slug):** o painel não edita. Conferir em `/lojas` **antes** de divulgar ou de o
+      Google indexar. Para trocar (SQL Editor de produção):
+      `update stores set slug = 'bataguassu' where name = 'Intell Bataguassu';`
+- [ ] **Contato reserva do código** em `src/lib/store.ts` (usado só se o banco não responder): WhatsApp, endereço, horário.
+- [ ] **Painel → Configurações:** desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazo do link de
+      liberação, dados do dono (selo Escolha do Binho).
+- [ ] **Painel → Áreas atendidas:** CEPs e valores de entrega reais, por loja.
+- [ ] **Catálogo:** categorias, produtos com fotos, preços, estoque inicial por loja, destaques e banners.
+
+---
+
+## 10. Conferência antes de anunciar
+
+- [ ] `select jobname, schedule, active from cron.job;` lista `expire-stale-orders`, `mp-reconcile` e `staff-push-retry`.
+- [ ] **Compra real de valor baixo** (Pix) no celular: pedido vira "Pago", estoque baixa na loja certa, push chega.
+      Depois cancelar e estornar no Mercado Pago.
+- [ ] CEP fora da área → pedido de liberação; retirada na loja.
+- [ ] Notificações nos celulares da equipe (painel → Mais → Notificações → Enviar teste).
+- [ ] `/lojas` e a página de cada loja: dados certos e **alfinete no mapa**.
+- [ ] Login com e-mail e com Google; "esqueci a senha" chegando.
+- [ ] Política de privacidade e termos (LGPD): o site coleta CPF, nascimento e endereço.
+- [ ] Plano do Supabase com backup e plano da Vercel conferidos.
+
+---
+
+## 11. Depois do go-live: rotina com dois ambientes
+
+- **Desenvolver e testar sempre no desenvolvimento** (`.env.local` apontando para `bhmorbmeiedtaltiabyy`).
+- **Mudança com migration nova**, nesta ordem:
+  1. aplicar no desenvolvimento (`npx supabase db push`, link em `bhmorbmeiedtaltiabyy`) e testar;
+  2. na hora de publicar: `npx supabase link --project-ref REF_PROD` → `npx supabase db push --dry-run` (só a nova) →
+     `npx supabase db push` → **voltar o link** para o desenvolvimento;
+  3. só então fazer o merge na `main` (a Vercel da loja publica o código já encontrando o banco pronto).
+- `npm run db:types` sempre a partir do desenvolvimento (a estrutura dos dois bancos é a mesma).
+- Segredo novo (Edge Function ou Vault) entra nos dois ambientes e no cofre; e neste documento.
+
+---
+
+## Onde fica cada segredo
+
+| Segredo | Onde é usado | Guardar no cofre |
+|---|---|---|
+| Senha do banco | `supabase link` / `db push` | ✅ |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel | ✅ |
+| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_RECONCILE_SECRET` | Edge Functions (`supabase secrets`) | ✅ |
+| `mp_reconcile_secret`, `push_dispatch_secret`, `project_url`, `site_url` | Vault do Supabase | ✅ (os dois primeiros) |
+| `VAPID_PRIVATE_KEY`, `PUSH_DISPATCH_SECRET` | Vercel | ✅ |
+| ID e segredo do cliente Google | Supabase → Providers → Google | ✅ |
+| Chave do serviço de e-mail (SMTP) | Supabase → Authentication → SMTP | ✅ |

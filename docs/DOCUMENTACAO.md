@@ -353,6 +353,9 @@ Comparado ao PRD (documento de requisitos):
 
 ### 21/11/2026
 
+- **Roteiro de go-live** (`docs/GO-LIVE.md`): produção vai nascer em contas novas da loja (Supabase, Mercado Pago,
+  Vercel Pro, Google, domínio); o ambiente atual continua como desenvolvimento. Inclui ensaio do banco do zero,
+  ordem dos passos, segredos e a rotina de migrations com dois ambientes.
 - **Página de cada loja (multiloja fase 3).** `/lojas` lista as lojas que vendem pelo site e `/lojas/[slug]` mostra
   endereço, mapa, horário, WhatsApp, os produtos em estoque naquela loja e o botão "Comprar nesta loja"; o rodapé ganhou
   "Como chegar e horários →". Páginas com título, descrição e dados de endereço para aparecer em buscas locais no Google.
@@ -715,6 +718,9 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
 ---
 
 ## 14. Checklist de entrega (go-live e domínio próprio)
+
+> **Produção em contas novas da loja** (Supabase, Mercado Pago, Vercel, Google): o passo a passo completo, na
+> ordem, está em [`docs/GO-LIVE.md`](GO-LIVE.md). Esta lista continua valendo como conferência.
 
 > Tudo o que precisa ser trocado ou conferido no dia de colocar a loja no ar para valer.
 > **Mantenha esta lista atualizada:** toda configuração nova que dependa de domínio, chave de produção ou
