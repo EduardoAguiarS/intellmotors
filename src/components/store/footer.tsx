@@ -2,11 +2,11 @@ import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
-import { getSiteContact } from "@/lib/site-store";
+import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
 
 export async function StoreFooter() {
-  // contato e endereço da loja que o site está mostrando (multiloja, etapa 4a)
-  const [categories, contact] = await Promise.all([getCategories(), getSiteContact()]);
+  // contato e endereço da loja que o site está mostrando (multiloja, etapa 4a); link para a página dela (fase 3)
+  const [categories, contact, store, stores] = await Promise.all([getCategories(), getSiteContact(), getSiteStore(), getOnlineStores()]);
   return (
     <footer className="mt-24 bg-bg text-[12px] text-muted">
       <div className="mx-auto max-w-[1200px] px-5">
@@ -50,6 +50,12 @@ export async function StoreFooter() {
             <p className="py-1">{contact.address}</p>
             <p className="py-1">{contact.hours}</p>
             <p className="py-1">Pix, cartão em até 12x e Mercado Pago</p>
+            {store && (
+              <Link href={`/lojas/${store.slug}`} className="block py-1 font-medium text-ink hover:underline">Como chegar e horários →</Link>
+            )}
+            {stores.length > 1 && (
+              <Link href="/lojas" className="block py-1 hover:text-ink hover:underline">Todas as lojas</Link>
+            )}
           </div>
         </div>
 

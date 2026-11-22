@@ -97,3 +97,41 @@ export async function stockAdjust(variantId: string, fd: FormData) {
   refresh();
   back("ok", `Ajuste em ${storeName}: ${diff > 0 ? "+" : ""}${diff} un. (de ${cur.stock} para ${count}).`, variantId);
 }
+
+/**
+ * Transferência entre lojas, na hora (multiloja fase 3 · 0045): sai da origem e entra no destino numa operação só.
+ * Precisa de permissão de estoque e acesso às DUAS lojas. O que está reservado para pedidos não pode ser transferido.
+ */
+export async function stockTransfer(variantId: string, fd: FormData) {
+  const fromId = text(fd, "from_store");
+  const toId = text(fd, "to_store");
+  const fail = (msg: string): never =>
+    redirect(`${PATH}?transferir=${variantId}&erro=${encodeURIComponent(msg)}#formulario`);
+
+  const { staff, storeName: fromName } = await guard(fromId, variantId);
+  if (!toId) fail("Escolha a loja de destino.");
+  const { storeName: toName } = await guard(toId, variantId);
+  if (fromId === toId) fail("Origem e destino precisam ser lojas diferentes.");
+
+  const qty = Number(text(fd, "quantity"));
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10000) fail("Quantidade: número inteiro a partir de 1.");
+
+  const { error } = await createServiceClient().rpc("transfer_stock", {
+    p_actor: staff.user_id,
+    p_variant: variantId,
+    p_from: fromId,
+    p_to: toId,
+    p_qty: qty,
+    p_note: text(fd, "note") || undefined, // sem observação: o banco usa o padrão (null)
+  });
+  if (error) {
+    if (error.message.includes("insufficient_stock"))
+      fail(`${fromName} não tem ${qty} un. disponível(is). Unidades reservadas para pedidos aguardando pagamento não podem ser transferidas.`);
+    if (error.message.includes("inactive_store"))
+      fail(`${toName} está desativada. Ative a loja antes de mandar estoque para ela.`);
+    fail(`Erro ao transferir: ${error.message}`);
+  }
+
+  refresh();
+  back("ok", `Transferência registrada: ${qty} un. de ${fromName} para ${toName}.`, variantId);
+}

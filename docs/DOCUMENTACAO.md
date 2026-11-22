@@ -212,7 +212,10 @@ num **registro de auditoria**: quem fez, o quê e quando.
 - **Pagou:** a reserva vira baixa definitiva.
 - **Não pagou no prazo, cancelou ou o cartão foi recusado:** a reserva volta para a loja sozinha.
 - Toda mudança vira uma linha no histórico de movimentações, com motivo (venda, reserva, devolução,
-  ajuste, entrada, venda manual).
+  ajuste, entrada, venda manual, transferência).
+- **Transferência entre lojas** (com 2 ou mais lojas): Estoque → "Transferir". Sai de uma loja e entra na outra na
+  hora, numa operação só; o total da rede não muda. Só sai o disponível (o que está reservado para pedido fica). Precisa
+  de permissão de estoque e acesso às duas lojas.
 - O banco **recusa** qualquer operação que deixaria o estoque negativo.
 
 ---
@@ -326,6 +329,9 @@ Regras do convite:
 
 ## 11. O que ainda falta
 
+> Planos e ideias novas (energia solar, cursos, custos e lucro, onboarding, testes automatizados…) estão em
+> [`docs/ROADMAP.md`](ROADMAP.md), com as perguntas de cada um.
+
 Comparado ao PRD (documento de requisitos):
 
 | Item | Situação |
@@ -338,7 +344,7 @@ Comparado ao PRD (documento de requisitos):
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
-| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Ficou para depois (fase 3 do desenho): transferir estoque entre lojas, página própria de cada loja e loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
+| **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
@@ -347,6 +353,32 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 22/11/2026
+
+- **Ensaio do banco do zero aprovado.** As 45 migrations subiram num projeto Supabase vazio sem erro. O ensaio achou
+  que cargos e permissões só existiam no `seed.sql` (que o `db push` não roda): um banco de produção novo ficaria sem
+  Superadmin. Corrigido com `supabase/migrations/0046_base_data.sql` (idempotente), aplicada no ensaio e no
+  desenvolvimento. Detalhes em `docs/GO-LIVE.md` seção 1.
+
+### 21/11/2026
+
+- **Roteiro de go-live** (`docs/GO-LIVE.md`): produção vai nascer em contas novas da loja (Supabase, Mercado Pago,
+  Vercel Pro, Google, domínio); o ambiente atual continua como desenvolvimento. Inclui ensaio do banco do zero,
+  ordem dos passos, segredos e a rotina de migrations com dois ambientes.
+- **Página de cada loja (multiloja fase 3).** `/lojas` lista as lojas que vendem pelo site e `/lojas/[slug]` mostra
+  endereço, mapa, horário, WhatsApp, os produtos em estoque naquela loja e o botão "Comprar nesta loja"; o rodapé ganhou
+  "Como chegar e horários →". Páginas com título, descrição e dados de endereço para aparecer em buscas locais no Google.
+  Arquivos: `src/app/(loja)/lojas/page.tsx`, `src/app/(loja)/lojas/[slug]/page.tsx`, `src/lib/store-pages.ts`,
+  `src/components/store/footer.tsx`.
+- **Transferência de estoque entre lojas (multiloja fase 3).** Painel → Estoque ganhou o botão "Transferir" (com 2 ou
+  mais lojas): escolhe a loja de origem, a de destino e a quantidade; sai de uma e entra na outra na hora, com o
+  registro "para …" / "de …" no histórico das duas. Só sai o disponível (reservado para pedido não sai) e é preciso ter
+  acesso às duas lojas. Testado no localhost com um produto inativo e desfeito. Arquivos:
+  `supabase/migrations/0045_stock_transfer.sql`, `src/app/admin/estoque/page.tsx`,
+  `src/app/admin/estoque/actions.ts`, `src/lib/inventory.ts`, `src/lib/supabase/database.types.ts`.
+- **Ambiente local refeito.** `.env.local` apontando para o Supabase de produção (chave de teste do Mercado Pago,
+  push desligado) e `http://localhost:3000/**` liberado nas Redirect URLs do login.
 
 ### 28/10/2026
 
@@ -696,6 +728,9 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
 ---
 
 ## 14. Checklist de entrega (go-live e domínio próprio)
+
+> **Produção em contas novas da loja** (Supabase, Mercado Pago, Vercel, Google): o passo a passo completo, na
+> ordem, está em [`docs/GO-LIVE.md`](GO-LIVE.md). Esta lista continua valendo como conferência.
 
 > Tudo o que precisa ser trocado ou conferido no dia de colocar a loja no ar para valer.
 > **Mantenha esta lista atualizada:** toda configuração nova que dependa de domínio, chave de produção ou

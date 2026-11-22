@@ -6,7 +6,7 @@ import { fmtDayTime } from "@/lib/format";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { stockAdjust, stockEntry } from "./actions";
+import { stockAdjust, stockEntry, stockTransfer } from "./actions";
 
 export const metadata = { title: "Estoque" };
 
@@ -14,6 +14,7 @@ export const metadata = { title: "Estoque" };
  * Multiloja: com uma loja escolhida (ou para quem tem uma só), os números são DA LOJA (store_stock).
  * Em "Todas as lojas", são o total da rede (soma de store_stock) com o quanto cada loja tem embaixo;
  * a entrada pede a loja e o ajuste pede para escolher a loja no seletor (contagem é de uma loja física).
+ * Fase 3: "Transferir" (com 2+ lojas) move o disponível de uma loja para outra na hora (transfer_stock, 0045).
  */
 
 type Variant = {
@@ -46,12 +47,12 @@ const label = (v: Variant) => `${v.product?.name ?? "?"}${v.name !== "Padrão" ?
 /** "Intell Presidente Venceslau" → "Presidente Venceslau" (etiquetas curtas) */
 const shortName = (name: string) => name.replace(/^Intell\s+/i, "");
 
-type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; ok?: string; erro?: string };
+type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; transferir?: string; ok?: string; erro?: string };
 
 export default async function EstoquePage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requirePermission("inventory", "read");
   const canWrite = can(staff, "inventory", "write");
-  const { q = "", filtro = "todos", variante, ajustar, ok, erro } = await searchParams;
+  const { q = "", filtro = "todos", variante, ajustar, transferir, ok, erro } = await searchParams;
   const supabase = await createClient();
   const db = createServiceClient();
 
@@ -101,8 +102,23 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   if (filtro === "baixo") variants = variants.filter((v) => avail(v) > 0 && avail(v) <= (v.min_stock ?? 0));
   if (filtro === "esgotado") variants = variants.filter((v) => avail(v) <= 0);
 
-  const selected = all.find((v) => v.id === (ajustar ?? variante));
+  const selected = all.find((v) => v.id === (ajustar ?? transferir ?? variante));
   const adjusting = ajustar && store ? all.find((v) => v.id === ajustar) : undefined;
+
+  // transferência entre lojas (fase 3): saldo disponível da variação em cada loja que a pessoa vê
+  const transferring = transferir && scope.multi ? all.find((v) => v.id === transferir) : undefined;
+  let transferStock: { id: string; name: string; active: boolean; avail: number }[] = [];
+  if (transferring) {
+    const { data: tData } = await db.from("store_stock").select("store_id, stock, reserved").eq("variant_id", transferring.id);
+    transferStock = scope.stores.map((s) => {
+      const r = (tData ?? []).find((x) => x.store_id === s.id);
+      return { id: s.id, name: s.name, active: s.active, avail: r ? r.stock - r.reserved : 0 };
+    });
+  }
+  // origem: a loja do seletor; em "Todas as lojas", a que tem mais disponível. Destino: a primeira outra loja ativa
+  const transferFrom =
+    (store ? transferStock.find((s) => s.id === store.id) : undefined) ?? [...transferStock].sort((a, b) => b.avail - a.avail)[0];
+  const transferTo = transferStock.find((s) => s.active && s.id !== transferFrom?.id);
 
   let mq = db
     .from("inventory_movements")
@@ -127,7 +143,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         desc={
           scope.multi ? (
             <>
-              O saldo só muda por movimentação: entrada, venda, reserva, devolução ou ajuste ·{" "}
+              O saldo só muda por movimentação: entrada, venda, reserva, devolução, ajuste ou transferência ·{" "}
               <b className="text-ink">🏬 {store?.name ?? "Todas as lojas (total da rede)"}</b>
             </>
           ) : (
@@ -209,6 +225,9 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                               {store && (
                                 <Link href={`/admin/estoque?ajustar=${v.id}#formulario`} className={btn("ghost", "sm")}>Ajustar</Link>
                               )}
+                              {scope.multi && (
+                                <Link href={`/admin/estoque?transferir=${v.id}#formulario`} className={btn("ghost", "sm")}>Transferir</Link>
+                              )}
                             </div>
                           )}
                         </td>
@@ -259,7 +278,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         </div>
 
         <div id="formulario" className="scroll-mt-24 space-y-5 xl:sticky xl:top-6">
-          {canWrite && !adjusting && (
+          {canWrite && !adjusting && !transferring && (
             <Card className="p-6">
               <form action={stockEntry} key={variante ?? "entrada"}>
                 <Section
@@ -342,6 +361,51 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                   </Field>
                   <div className="mt-5 flex gap-2">
                     <SubmitButton className={btn("primary")}>Lançar ajuste</SubmitButton>
+                    <Link href="/admin/estoque" className={btn("ghost")}>Cancelar</Link>
+                  </div>
+                </Section>
+              </form>
+            </Card>
+          )}
+
+          {canWrite && transferring && (
+            <Card className="p-6">
+              <form action={stockTransfer.bind(null, transferring.id)}>
+                <Section
+                  first
+                  title={`Transferir · ${label(transferring)}`}
+                  desc="Sai de uma loja e entra na outra na hora. O total da rede não muda."
+                >
+                  <p className="mt-3 rounded-xl bg-bg px-3.5 py-2.5 text-[13px] text-ink-2">
+                    Disponível agora: {transferStock.map((s) => `${shortName(s.name)} ${s.avail}`).join(" · ")}
+                  </p>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <Field label="De" required>
+                      <select name="from_store" required defaultValue={transferFrom?.id} className={inputCls}>
+                        {transferStock.map((s) => (
+                          <option key={s.id} value={s.id}>{shortName(s.name)} (disp. {s.avail})</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Para" required>
+                      <select name="to_store" required defaultValue={transferTo?.id ?? ""} className={inputCls}>
+                        <option value="" disabled>Escolha…</option>
+                        {transferStock
+                          .filter((s) => s.active)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>{shortName(s.name)}</option>
+                          ))}
+                      </select>
+                    </Field>
+                  </div>
+                  <Field label="Quantidade" required hint="Unidades reservadas para pedidos aguardando pagamento não podem ser transferidas.">
+                    <input name="quantity" required inputMode="numeric" placeholder="1" className={inputCls} />
+                  </Field>
+                  <Field label="Observação">
+                    <input name="note" placeholder="Ex.: levado pelo Binho na terça" className={inputCls} />
+                  </Field>
+                  <div className="mt-5 flex gap-2">
+                    <SubmitButton className={btn("primary")}>Transferir</SubmitButton>
                     <Link href="/admin/estoque" className={btn("ghost")}>Cancelar</Link>
                   </div>
                 </Section>

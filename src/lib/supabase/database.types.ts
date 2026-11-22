@@ -570,6 +570,7 @@ export type Database = {
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
           store_id: string
+          transfer_id: string | null
           variant_id: string
         }
         Insert: {
@@ -581,6 +582,7 @@ export type Database = {
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
           store_id?: string
+          transfer_id?: string | null
           variant_id: string
         }
         Update: {
@@ -592,6 +594,7 @@ export type Database = {
           quantity?: number
           reason?: Database["public"]["Enums"]["movement_reason"]
           store_id?: string
+          transfer_id?: string | null
           variant_id?: string
         }
         Relationships: [
@@ -2432,6 +2435,17 @@ export type Database = {
         Returns: string
       }
       run_mp_reconcile: { Args: never; Returns: number }
+      transfer_stock: {
+        Args: {
+          p_actor: string
+          p_from: string
+          p_note?: string
+          p_qty: number
+          p_to: string
+          p_variant: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       coupon_kind: "percent" | "fixed"
@@ -2444,6 +2458,7 @@ export type Database = {
         | "release"
         | "adjustment"
         | "manual_sale"
+        | "transfer"
       order_status:
         | "awaiting_payment"
         | "paid"
@@ -2603,6 +2618,7 @@ export const Constants = {
         "release",
         "adjustment",
         "manual_sale",
+        "transfer",
       ],
       order_status: [
         "awaiting_payment",
