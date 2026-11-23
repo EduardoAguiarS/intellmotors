@@ -13,6 +13,7 @@ export const MODULES: { id: string; label: string; hint: string }[] = [
   { id: "content", label: "Home e destaques", hint: "Banners, destaques e janela de abertura." },
   { id: "areas", label: "Áreas atendidas", hint: "CEPs e taxas de entrega." },
   { id: "support", label: "Suporte", hint: "Chamados de manutenção, garantia e dúvidas." },
+  { id: "solar", label: "Energia solar", hint: "Pedidos de orçamento de energia solar e as perguntas do formulário." },
   { id: "newsletter", label: "Avise-me", hint: "Quem está esperando produto voltar." },
   { id: "settings", label: "Configurações", hint: "Pix, parcelas, prazos e selo do dono." },
   { id: "stores", label: "Lojas", hint: "Cadastro das lojas: endereço, WhatsApp, horário, ativar e desativar." },

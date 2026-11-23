@@ -1586,6 +1586,134 @@ export type Database = {
           },
         ]
       }
+      solar_questions: {
+        Row: {
+          active: boolean
+          audience: Database["public"]["Enums"]["solar_customer_type"][]
+          created_at: string
+          help: string | null
+          id: string
+          kind: Database["public"]["Enums"]["solar_question_kind"]
+          label: string
+          options: string[]
+          required: boolean
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          audience?: Database["public"]["Enums"]["solar_customer_type"][]
+          created_at?: string
+          help?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["solar_question_kind"]
+          label: string
+          options?: string[]
+          required?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          audience?: Database["public"]["Enums"]["solar_customer_type"][]
+          created_at?: string
+          help?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["solar_question_kind"]
+          label?: string
+          options?: string[]
+          required?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      solar_quotes: {
+        Row: {
+          address: string | null
+          admin_note: string | null
+          answers: Json
+          bill_kwh: number | null
+          bill_path: string | null
+          bill_value_cents: number | null
+          cep: string | null
+          city: string
+          created_at: string
+          customer_type: Database["public"]["Enums"]["solar_customer_type"]
+          email: string | null
+          handled_by: string | null
+          id: string
+          legal_version: string | null
+          message: string | null
+          name: string
+          number: number
+          state: string | null
+          status: Database["public"]["Enums"]["solar_quote_status"]
+          store_id: string
+          updated_at: string
+          user_id: string | null
+          whatsapp: string
+        }
+        Insert: {
+          address?: string | null
+          admin_note?: string | null
+          answers?: Json
+          bill_kwh?: number | null
+          bill_path?: string | null
+          bill_value_cents?: number | null
+          cep?: string | null
+          city: string
+          created_at?: string
+          customer_type: Database["public"]["Enums"]["solar_customer_type"]
+          email?: string | null
+          handled_by?: string | null
+          id?: string
+          legal_version?: string | null
+          message?: string | null
+          name: string
+          number?: never
+          state?: string | null
+          status?: Database["public"]["Enums"]["solar_quote_status"]
+          store_id: string
+          updated_at?: string
+          user_id?: string | null
+          whatsapp: string
+        }
+        Update: {
+          address?: string | null
+          admin_note?: string | null
+          answers?: Json
+          bill_kwh?: number | null
+          bill_path?: string | null
+          bill_value_cents?: number | null
+          cep?: string | null
+          city?: string
+          created_at?: string
+          customer_type?: Database["public"]["Enums"]["solar_customer_type"]
+          email?: string | null
+          handled_by?: string | null
+          id?: string
+          legal_version?: string | null
+          message?: string | null
+          name?: string
+          number?: never
+          state?: string | null
+          status?: Database["public"]["Enums"]["solar_quote_status"]
+          store_id?: string
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solar_quotes_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_invites: {
         Row: {
           accepted_at: string | null
@@ -2530,6 +2658,9 @@ export type Database = {
         | "refunded"
         | "cancelled"
       release_status: "pending" | "released" | "refused" | "expired" | "used"
+      solar_customer_type: "residencial" | "comercial" | "rural" | "industrial"
+      solar_question_kind: "choice" | "multi" | "yes_no" | "number" | "text"
+      solar_quote_status: "new" | "analyzing" | "sent" | "won" | "lost"
       ticket_status: "open" | "in_progress" | "resolved"
       ticket_type: "question" | "maintenance" | "warranty" | "other"
     }
@@ -2693,6 +2824,9 @@ export const Constants = {
         "cancelled",
       ],
       release_status: ["pending", "released", "refused", "expired", "used"],
+      solar_customer_type: ["residencial", "comercial", "rural", "industrial"],
+      solar_question_kind: ["choice", "multi", "yes_no", "number", "text"],
+      solar_quote_status: ["new", "analyzing", "sent", "won", "lost"],
       ticket_status: ["open", "in_progress", "resolved"],
       ticket_type: ["question", "maintenance", "warranty", "other"],
     },

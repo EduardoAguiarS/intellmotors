@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "127.0.0.1", pathname: "/storage/v1/object/public/**" },
     ],
   },
+  // orçamento solar sem login: a conta de luz (foto reduzida no aparelho ou PDF até 5 MB) vai junto com o formulário
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   outputFileTracingIncludes: {
     "/privacidade": legalFiles,
     "/termos": legalFiles,

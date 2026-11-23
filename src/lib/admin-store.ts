@@ -92,7 +92,7 @@ export function canSeeStore(scope: StoreScope, storeId: string | null | undefine
  */
 export async function staffCanStore(
   userId: string,
-  table: "orders" | "sale_release_requests" | "support_tickets",
+  table: "orders" | "sale_release_requests" | "support_tickets" | "solar_quotes",
   id: string
 ): Promise<boolean> {
   const scope = await getStoreScope(userId);

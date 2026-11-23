@@ -8,6 +8,7 @@ export const PUSH_TOPICS = [
   { id: "support", label: "Suporte", icon: "🛠️", hint: "Chamado novo e cliente respondeu." },
   { id: "inventory", label: "Estoque", icon: "📉", hint: "Produto esgotou ou chegou no estoque mínimo." },
   { id: "releases", label: "Liberação de vendas", icon: "📍", hint: "Cliente fora da área pediu entrega." },
+  { id: "solar", label: "Energia solar", icon: "☀️", hint: "Pedido de orçamento de energia solar novo." },
 ] as const;
 
 export type PushTopic = (typeof PUSH_TOPICS)[number]["id"];

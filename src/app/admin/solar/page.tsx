@@ -1,0 +1,168 @@
+import Link from "next/link";
+import { requirePermission } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
+import { brl } from "@/lib/format";
+import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, type SolarQuoteStatus } from "@/lib/solar";
+import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
+
+export const metadata = { title: "Energia solar" };
+
+const TABS: { id: SolarQuoteStatus | "todos"; label: string }[] = [
+  { id: "new", label: "Novos" },
+  { id: "analyzing", label: "Em análise" },
+  { id: "sent", label: "Orçamento enviado" },
+  { id: "won", label: "Fechados" },
+  { id: "lost", label: "Não fecharam" },
+  { id: "todos", label: "Todos" },
+];
+
+const tone: Record<SolarQuoteStatus, Tone> = { new: "warn", analyzing: "info", sent: "info", won: "ok", lost: "neutral" };
+
+type Row = {
+  id: string;
+  number: number;
+  created_at: string;
+  status: SolarQuoteStatus;
+  name: string;
+  whatsapp: string;
+  city: string;
+  state: string | null;
+  customer_type: string;
+  bill_value_cents: number | null;
+  bill_kwh: number | null;
+  bill_path: string | null;
+  handled_by: string | null;
+  store: { name: string } | null;
+};
+
+/** "há 3 h", "há 2 dias" */
+function ago(iso: string) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 60) return `há ${Math.max(1, min)} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "ontem" : `há ${d} dias`;
+}
+
+export default async function SolarListPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; ok?: string; erro?: string }> }) {
+  const me = await requirePermission("solar", "read");
+  const { aba = "new", q = "", ok, erro } = await searchParams;
+  const scope = await getStoreScope(me.user_id);
+  const storeIds = storeFilterIds(scope);
+  const supabase = await createClient();
+  let query = supabase
+    .from("solar_quotes")
+    .select("id, number, created_at, status, name, whatsapp, city, state, customer_type, bill_value_cents, bill_kwh, bill_path, handled_by, store:stores(name)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (storeIds) query = query.in("store_id", storeIds);
+  const [{ data }, { data: staff }] = await Promise.all([query, createServiceClient().from("staff_users").select("user_id, display_name")]);
+
+  const all = (data ?? []) as unknown as Row[];
+  const staffName = new Map((staff ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
+  const count = (s: string) => (s === "todos" ? all.length : all.filter((x) => x.status === s).length);
+  let list = aba === "todos" ? all : all.filter((x) => x.status === aba);
+  if (q.trim()) {
+    const t = q.trim().toLowerCase().replace(/^#/, "");
+    const digits = q.replace(/\D/g, "");
+    list = list.filter(
+      (x) =>
+        String(x.number) === t ||
+        x.name.toLowerCase().includes(t) ||
+        x.city.toLowerCase().includes(t) ||
+        (digits.length >= 4 && x.whatsapp.includes(digits))
+    );
+  }
+  const typeLabel = (id: string) => SOLAR_CUSTOMER_TYPES.find((t) => t.id === id);
+
+  return (
+    <>
+      <PageHeader
+        title="Energia solar"
+        desc="Pedidos de orçamento (leads). A conversa e a venda acontecem no WhatsApp; aqui fica o histórico, feche ou não."
+        actions={
+          <Link href="/energia-solar/orcamento" target="_blank" className={btn("default", "sm")}>
+            Ver formulário do cliente ↗
+          </Link>
+        }
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {TABS.map((t) => (
+          <Link key={t.id} href={`/admin/solar?aba=${t.id}`} className={btn(aba === t.id ? "dark" : "ghost", "sm")}>
+            {t.label}
+            <span className={`ml-1.5 rounded-full px-1.5 text-[11px] ${t.id === "new" && count("new") > 0 ? "bg-red text-white" : "bg-black/10"}`}>
+              {count(t.id)}
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      <Card>
+        <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
+          <input type="hidden" name="aba" value={aba} />
+          <input name="q" defaultValue={q} placeholder="Nº do pedido, nome, cidade ou WhatsApp…" className={`${inputCls} min-w-0 flex-1 sm:max-w-sm`} />
+          <button className={btn("dark", "sm")}>Buscar</button>
+        </form>
+
+        {list.length === 0 ? (
+          <p className="p-8 text-center text-[14px] text-muted">Nenhum pedido aqui.</p>
+        ) : (
+          <table className="rtable w-full text-[14px]">
+            <thead>
+              <tr className="text-left text-[12px] uppercase tracking-wide text-muted">
+                <th className="px-4 py-3">Pedido</th>
+                <th className="px-4 py-3">Cliente</th>
+                <th className="px-4 py-3">Imóvel</th>
+                <th className="px-4 py-3">Conta de luz</th>
+                {scope.multi && <th className="px-4 py-3">Loja</th>}
+                <th className="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((x) => {
+                const t = typeLabel(x.customer_type);
+                const conta = [x.bill_value_cents ? brl(x.bill_value_cents) : null, x.bill_kwh ? `${x.bill_kwh} kWh` : null, x.bill_path ? "📄 foto" : null]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <tr key={x.id} className="border-t border-line-2 hover:bg-bg/60">
+                    <td className="px-4 py-3" data-label="Pedido">
+                      <Link href={`/admin/solar/${x.id}`} className="font-semibold text-blue-700 hover:underline">
+                        #{x.number}
+                      </Link>
+                      <span className="block text-[12px] text-muted">{ago(x.created_at)}</span>
+                    </td>
+                    <td className="px-4 py-3" data-label="Cliente">
+                      <b className="block">{x.name}</b>
+                      <span className="text-[12.5px] text-muted">
+                        {x.city}
+                        {x.state ? `/${x.state}` : ""}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3" data-label="Imóvel">
+                      {t ? `${t.icon} ${t.label}` : x.customer_type}
+                    </td>
+                    <td className="px-4 py-3" data-label="Conta de luz">{conta || "—"}</td>
+                    {scope.multi && (
+                      <td className="px-4 py-3" data-label="Loja">
+                        {x.store ? shortStoreName(x.store.name) : "—"}
+                      </td>
+                    )}
+                    <td className="px-4 py-3" data-label="Status">
+                      <Chip tone={tone[x.status]}>{SOLAR_STATUS[x.status].label}</Chip>
+                      {x.handled_by && <span className="mt-1 block text-[12px] text-muted">👤 {staffName.get(x.handled_by) ?? "Equipe"}</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </>
+  );
+}
