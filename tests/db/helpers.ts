@@ -151,7 +151,7 @@ function gerarCpf() {
 
 const digitos = (k: number) => Array.from({ length: k }, () => Math.floor(Math.random() * 10)).join("");
 
-export type Cliente = { id: string; client: Db };
+export type Cliente = { id: string; client: Db; email: string; password: string };
 
 /**
  * Cliente de verdade (conta no Auth do banco de testes), já logado.
@@ -189,7 +189,7 @@ export async function novoCliente(o: { completo?: boolean } = {}): Promise<Clien
   const client = createClient<Database>(url, anonKey, opts);
   const { error: se } = await client.auth.signInWithPassword({ email, password });
   if (se) throw se;
-  return { id, client };
+  return { id, client, email, password };
 }
 
 /** Deixa o carrinho do cliente na loja e com exatamente estes itens ([variação, quantidade]). */
@@ -267,6 +267,11 @@ export async function limpar() {
     ["cupons", () => db.from("coupons").delete().in("id", created.coupons)],
     ["áreas", () => db.from("service_areas").delete().in("id", created.areas)],
     ["produtos", () => db.from("products").delete().in("id", created.products)],
+    ["mensagens de chamados", async () => {
+      const ids = ((await db.from("support_tickets").select("id").in("user_id", created.users)).data ?? []).map((t) => t.id);
+      return db.from("support_messages").delete().in("ticket_id", ids);
+    }],
+    ["chamados", () => db.from("support_tickets").delete().in("user_id", created.users)],
     // pedido pago gera aviso para a equipe da loja (push): precisa sair antes da loja
     ["avisos da equipe", () => db.from("staff_notifications").delete().in("store_id", created.stores)],
     ["lojas", () => db.from("stores").delete().in("id", created.stores)],

@@ -161,7 +161,13 @@ Entram os três:
   ✅ (b2, 22/11) barra de cookies (`src/components/store/cookie-bar.tsx`, no rodapé): Recusar/Aceitar com o mesmo peso,
   escolha no cookie `intell_cookies` por 6 meses, link "Cookies" no rodapé reabre; analytics deve checar
   `analyticsAllowed()` (`src/lib/cookie-consent.ts`) antes de carregar.
-  Próximo: (b3) Minha conta: ofertas liga/desliga, baixar meus dados, excluir minha conta.
+  ✅ (b3, 22/11) Minha conta → Privacidade: ofertas liga/desliga, "Baixar meus dados" (`/conta/meus-dados`, .json) e
+  "Excluir minha conta" (digitar EXCLUIR; bloqueada com pedido em andamento e para contas da equipe). `0049`
+  (profiles.deleted_at). Exclusão em `src/lib/account-deletion.ts`: apaga carrinho, avise-me, newsletter, notificações,
+  push, liberações pendentes e o cadastro; chamados ficam sem contato; pedidos e aceites ficam (obrigação legal);
+  login desativado (e-mail trocado + exclusão suave do Auth).
+  **F1 concluído no código.** Pendências fora do código: revisão jurídica dos textos (`docs/legal/`) e prazo de guarda
+  dos pedidos depois da exclusão da conta [REVISAR].
 - **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
 ## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)

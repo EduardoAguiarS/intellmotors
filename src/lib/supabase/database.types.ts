@@ -1211,6 +1211,7 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           created_via: string | null
+          deleted_at: string | null
           district: string | null
           full_name: string | null
           id: string
@@ -1237,6 +1238,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          deleted_at?: string | null
           district?: string | null
           full_name?: string | null
           id: string
@@ -1263,6 +1265,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          deleted_at?: string | null
           district?: string | null
           full_name?: string | null
           id?: string
