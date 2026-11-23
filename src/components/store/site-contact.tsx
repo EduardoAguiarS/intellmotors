@@ -8,7 +8,7 @@ import type { StoreContact } from "@/lib/site-store";
  * caem no número reserva de `STORE` (o `waLink` faz isso quando recebe `null`).
  * `multi`: há duas ou mais lojas vendendo pelo site (só aí vale citar o nome da loja nos textos).
  */
-export type SiteContactValue = StoreContact & { multi: boolean };
+export type SiteContactValue = StoreContact & { multi: boolean; /** a pessoa escolheu a loja (ROADMAP A3) */ confirmed: boolean };
 
 const Ctx = createContext<SiteContactValue | null>(null);
 

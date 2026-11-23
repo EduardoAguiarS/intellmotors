@@ -24,11 +24,11 @@
 
 ## A. Marca e estrutura do site
 
-### A1. Binho, IntellSolar e IntellMotors 📐
+### A1. Binho, IntellSolar e IntellMotors ✅
 - **Um site só, com duas áreas** (Solar e Mobilidade): mesma conta de cliente, mesmo carrinho e mesmo painel.
 - **Binho com menos peso no atendimento:** o selo **"Escolha do Binho"** continua (forte na Mobilidade). Sai o
   **"Fale com o Binho"**: o botão flutuante e os botões de WhatsApp passam a mostrar **o nome da loja**
-  ("Fale com a Intell Presidente Venceslau"), com a foto da fachada ou a logo, sem parecer que a conversa é com ele.
+  ("Fale com a Intell Presidente Venceslau") com a **logo da Intell** (decidido em 22/11), sem parecer que a conversa é com ele.
 
 ### A2. Alternar entre Solar e Mobilidade 📐
 - **Chave no topo do site** para alternar entre as áreas (menu, cores e home mudam conforme a área).
@@ -36,12 +36,15 @@
   "Mobilidade elétrica"); a escolha fica lembrada.
 - A detalhar: o que é comum às duas áreas (conta, carrinho, rodapé) e o que muda (catálogo, home, banners, cores).
 
-### A3. Loja selecionada e WhatsApp 📐
-- **Sugerir e confirmar:** o site sugere uma loja e pede confirmação antes de falar no WhatsApp ou ir ao checkout.
-  **Nada é enviado nem finalizado sem loja escolhida.**
-- **Como sugerir, em ordem:** pelo **CEP** (pedido de forma leve) → pela **localização** do aparelho (com
-  permissão) → se nenhum dos dois achar loja, mostrar a **lista das lojas** para escolher; a loja principal fica
-  como sugestão padrão.
+### A3. Loja selecionada e WhatsApp ✅
+- **Decidido em 22/11 (2ª rodada):** hoje o site NÃO pergunta a loja (usa a principal sem avisar). Com 2+ lojas no site:
+  **janela "Onde você está?" na primeira visita** (CEP, "Usar minha localização" ou lista de lojas; dá para fechar com
+  "Só olhando"). A loja precisa estar **confirmada pelo cliente** antes de **pôr na sacola**, de **abrir o WhatsApp** e do
+  **checkout**. Nada é enviado nem finalizado sem loja confirmada.
+- **Como sugerir:** pelo **CEP** (usa as áreas atendidas de cada loja) → pela **localização** do aparelho (precisa da
+  latitude/longitude de cada loja: campo novo em Painel → Lojas) → se nada achar, a **lista das lojas**.
+- **Construção:** (1) M1 + A1; (2) A3a janela da 1ª visita (CEP e lista) + confirmações; (3) A3b localização.
+  A2 (entrada Solar × Mobilidade) fica para junto do item B, quando a área Solar tiver conteúdo.
 - Deixar claro em todo o site de qual loja é o estoque mostrado.
 
 ---
@@ -296,13 +299,13 @@ Painel de números para acompanhar a loja e o sistema.
 
 Coisas pequenas, que podem entrar a qualquer momento (entre itens grandes), cada uma com teste.
 
-### M1. Produtos esgotados aparecendo em destaque
+### M1. Produtos esgotados aparecendo em destaque ✅
 Produto sem estoque continua nos destaques da home (ex.: "Ofertas da semana", "Escolha do Binho", carrosséis), ocupando
 espaço de vitrine com algo que o cliente não consegue comprar.
 - A conferir no código: quais blocos da home e do site usam "destaque" (featured_products, binho_pick, promoções) e se
   consideram o estoque **da loja escolhida** (multiloja) ou o da principal.
-- Perguntas (fazer quando chegar a vez): esgotado some do destaque automaticamente, ou fica no fim com o selo "Esgotado"?
-  Avisar a equipe ("produto em destaque esgotou na loja X") para trocar o destaque ou repor?
+- **Decidido em 22/11:** esgotado **some da vitrine** (destaques, ofertas, Escolha do Binho) enquanto estiver sem estoque
+  **na loja escolhida** e volta sozinho ao repor; continua no catálogo e na busca. Entra junto com o item A (passo 1).
 - Teste: produto em destaque com estoque zero na loja escolhida não aparece (ou aparece no fim, conforme a decisão).
 
 ### M2. Atualizar para o Next.js 16 (manutenção)

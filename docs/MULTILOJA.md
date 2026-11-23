@@ -470,3 +470,23 @@ para e nada é alterado).
 
 Todas as perguntas da primeira versão foram respondidas em 27/10/2026 (ver a tabela da seção 1).
 Novas dúvidas que surgirem durante a construção entram aqui.
+
+
+## Loja escolhida pelo cliente (ROADMAP A3, 23/11/2026)
+
+- **"Confirmada"** = a pessoa escolheu a loja neste aparelho (cookie `loja`) ou na conta (`profiles.preferred_store_id`).
+  Função: `isSiteStoreConfirmed()` em `src/lib/site-store.ts`. Com **uma loja só** no site, é sempre confirmada.
+- **Primeira visita** sem loja confirmada: a janela da loja (`src/components/store/store-picker.tsx`) abre sozinha
+  como **"Onde você está?"** (CEP, "Usar minha localização" e lista; "Só olhando" fecha nesta visita). Espera o story
+  da home fechar. Não abre em /lojas, login, termos, Minha conta e pedido.
+- **Confirmação obrigatória** antes de: pôr na sacola (`askStore()` de `src/lib/store-gate.ts` em `product-buy.tsx`),
+  abrir **qualquer** link de WhatsApp (o store-picker intercepta os cliques; exceto nas páginas /lojas/..., onde o
+  WhatsApp já é da loja) e o **checkout** (volta para `/carrinho?loja=confirmar`, que abre a janela e segue para o checkout).
+- **Posição da loja** (migration `0050_store_location.sql`: `stores.latitude/longitude`, opcionais, uma não existe sem a
+  outra): preenchida à mão em Painel → Lojas ("Posição no mapa", colada do Google Maps; validada por `parseLatLng` em
+  `src/lib/geo.ts`). Usada em **"Usar minha localização"** (a loja mais perto é calculada **no aparelho**; a localização
+  do cliente não vai para o servidor) e no **mapa da página da loja** (ponto exato em vez do endereço).
+- **Vitrine** (ROADMAP M1): na home, produto esgotado **na loja escolhida** sai dos destaques, da Escolha do Binho e
+  das Novidades (`inShowcase` em `src/lib/showcase.ts`); continua no catálogo e na busca.
+- **Atendimento** (ROADMAP A1): o botão flutuante mostra o **nome da loja** e o sol da logo da Intell; as mensagens de
+  WhatsApp não usam mais o nome do dono.

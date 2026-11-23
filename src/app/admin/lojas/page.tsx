@@ -120,6 +120,18 @@ export default async function LojasPage({ searchParams }: Props) {
                       <input name="cep" inputMode="numeric" defaultValue={editing?.cep ? formatCep(editing.cep) : ""} placeholder="00000-000" className={inputCls} />
                     </Field>
                   </div>
+                  <Field
+                    label="Posição no mapa"
+                    hint="Opcional. No Google Maps, clique com o botão direito no ponto exato da loja e clique nos números do topo do menu (eles são copiados). Cole aqui. Usada em “Usar minha localização” e no mapa da página da loja."
+                  >
+                    <input
+                      name="location"
+                      inputMode="decimal"
+                      defaultValue={editing?.latitude != null && editing?.longitude != null ? `${editing.latitude}, ${editing.longitude}` : ""}
+                      placeholder="-21.87324, -51.84391"
+                      className={inputCls}
+                    />
+                  </Field>
                   <Field label="Complemento">
                     <input name="complement" defaultValue={editing?.complement ?? ""} placeholder="Ex.: sala 2, ao lado do posto" className={inputCls} />
                   </Field>

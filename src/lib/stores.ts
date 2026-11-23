@@ -24,10 +24,13 @@ export type Store = {
   online: boolean;
   is_default: boolean;
   sort_order: number;
+  /** posição no mapa (0050): "Usar minha localização" e mapa da página da loja; opcional */
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { normalizeWhatsapp } from "@/lib/stores";
+import { parseLatLng } from "@/lib/geo";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 const PATH = "/admin/lojas";
@@ -38,6 +39,8 @@ export async function saveStore(id: string | null, fd: FormData) {
   if (!whatsapp) fail("WhatsApp da loja: informe com DDD, ex.: (18) 99766-4152.", id);
   if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 11)) fail("Telefone: informe com DDD (ou deixe em branco).", id);
   if (cnpj && cnpj.length !== 14) fail("O CNPJ precisa ter 14 números (ou deixe em branco).", id);
+  const location = parseLatLng(text(fd, "location"));
+  if (location === "invalid") fail("Posição no mapa: cole os dois números do Google Maps, ex.: -21.87324, -51.84391 (ou deixe em branco).", id);
 
   const supabase = await createClient();
 
@@ -64,6 +67,8 @@ export async function saveStore(id: string | null, fd: FormData) {
     pickup_enabled: fd.get("pickup_enabled") === "on",
     active,
     online,
+    latitude: location ? location.lat : null,
+    longitude: location ? location.lng : null,
   };
 
   let savedId: string | null = id;

@@ -144,3 +144,30 @@ export function withStoreStock<V extends { id: string; stock: number; reserved: 
 export async function getSiteContact(): Promise<StoreContact> {
   return storeContact(await getSiteStore());
 }
+
+/**
+ * A pessoa ESCOLHEU a loja (ROADMAP A3, 22/11)? Sim quando há cookie deste aparelho ou loja preferida na conta,
+ * apontando para uma loja que vende pelo site. Com uma loja só no site, sempre sim (não há o que escolher).
+ * Sem loja confirmada: janela "Onde você está?" na 1ª visita e confirmação antes da sacola, do WhatsApp e do checkout.
+ */
+export const isSiteStoreConfirmed = cache(async (): Promise<boolean> => {
+  const stores = await getOnlineStores();
+  if (stores.length <= 1) return true;
+  const valid = (id: string | null | undefined) => !!id && stores.some((s) => s.id === id);
+  if (valid((await cookies()).get(SITE_STORE_COOKIE)?.value)) return true;
+  try {
+    const sb = await createClient();
+    const { data: auth } = await sb.auth.getUser();
+    if (auth.user) {
+      const { data: prof } = await (sb as unknown as SupabaseClient)
+        .from("profiles")
+        .select("preferred_store_id")
+        .eq("id", auth.user.id)
+        .maybeSingle();
+      return valid((prof as { preferred_store_id?: string | null } | null)?.preferred_store_id);
+    }
+  } catch {
+    /* sem sessão: não confirmada */
+  }
+  return false;
+});
