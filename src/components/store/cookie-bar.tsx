@@ -12,10 +12,25 @@ export function CookieBar() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    setOpen(readConsent() === null);
+    // 1ª visita: uma janela de cada vez (story → "Onde você está?" → cookies). Só abre depois de ~1,4 s sem nenhuma
+    // outra janela aberta, para não aparecer junto com a janela da loja, que também espera o story fechar.
+    let timer: ReturnType<typeof setInterval> | undefined;
+    if (readConsent() === null) {
+      let quiet = 0;
+      timer = setInterval(() => {
+        quiet = document.querySelector('[role="dialog"]') ? 0 : quiet + 1;
+        if (quiet >= 2) {
+          clearInterval(timer);
+          setOpen(true);
+        }
+      }, 700);
+    }
     const reopen = () => setOpen(true);
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+    return () => {
+      if (timer) clearInterval(timer);
+      window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+    };
   }, []);
 
   if (!open) return null;

@@ -314,6 +314,10 @@ Em 22/11, `npm audit`: de 9 avisos, 7 foram corrigidos sem mudar versão princip
 - Risco prático baixo: o postcss só roda no build, lendo o CSS do próprio projeto.
 - A migração muda versão principal: ler o guia de atualização do Next 16, rodar os 116 testes, o build, e conferir as
   telas principais (ideal: com os testes de tela do Playwright prontos, item G passo 5).
+  - **Primeiro roteiro a automatizar (23/11):** checkout sem loja confirmada volta para a sacola com a janela
+    "Confirme a sua loja" e, depois de confirmar, segue para o checkout (testado à mão no ar em 23/11: OK). Também:
+    "Adicionar à sacola" e WhatsApp sem loja confirmada abrem a janela; 1ª visita mostra uma janela de cada vez
+    (story → "Onde você está?" → cookies). Precisa de uma conta de cliente só para testes.
 - O sharp é usado no código em `opengraph-image.tsx` (prévia ao compartilhar produto) e em `pwa/app-icon` (ícone do
   app); conferir as duas imagens a cada atualização dele.
 
