@@ -2,6 +2,7 @@ import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
+import { CookieBar, CookieSettingsLink } from "@/components/store/cookie-bar";
 import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
 
 export async function StoreFooter() {
@@ -61,9 +62,19 @@ export async function StoreFooter() {
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">
           <span>Copyright © {new Date().getFullYear()} Intell Solar &amp; Motors.</span>
+          {/* textos legais (ROADMAP F1) */}
+          <nav className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link href="/privacidade" className="hover:text-ink hover:underline">Privacidade</Link>
+            <Link href="/termos" className="hover:text-ink hover:underline">Termos de uso</Link>
+            <Link href="/trocas-e-devolucoes" className="hover:text-ink hover:underline">Trocas e devoluções</Link>
+            <Link href="/garantia" className="hover:text-ink hover:underline">Garantia</Link>
+            <CookieSettingsLink />
+          </nav>
           <span>{contact.city}</span>
         </div>
       </div>
+      {/* barra de cookies (LGPD): aparece até a pessoa escolher */}
+      <CookieBar />
     </footer>
   );
 }

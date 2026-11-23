@@ -16,7 +16,9 @@
 5. **Comunicação e alcance (F):** e-mails transacionais, sitemap/robots/prévias, ícone, analytics, alerta de erros.
 6. **Onboarding (E).**
 7. **Cursos (D).**
-8. **Documentação de cada parte do sistema (I)** — por último.
+8. **Nota fiscal (J)**: antes do go-live se a loja for vender pelo site desde o primeiro dia.
+9. **Qualidade no PR (K)** e **métricas (L)**: K é pequeno e pode entrar a qualquer momento; L junto com o analytics (F).
+10. **Documentação de cada parte do sistema (I)** — por último.
 
 ---
 
@@ -116,8 +118,8 @@ Entram os três:
 | Item | Situação |
 |---|---|
 | Ensaio do banco do zero (todas as migrations num projeto vazio) | ✅ 22/11: 45 migrations ok; achou e corrigiu cargos ausentes (`0046`) |
-| Política de privacidade e termos de uso (LGPD), aceite no cadastro | 💭 texto com o jurídico |
-| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 💭 |
+| Política de privacidade e termos de uso (LGPD), aceite no cadastro | 📐 desenhado (F1); texto com o jurídico |
+| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 📐 desenhado (F1) |
 | E-mails transacionais (pedido, pagamento, entrega, liberação, avise-me sem conta) | 💭 dá para desenvolver antes do domínio |
 | `sitemap.xml`, `robots.txt`, prévia ao compartilhar (WhatsApp/Instagram) | 💭 |
 | Ícone da aba com o sol da logo | 💭 |
@@ -125,6 +127,48 @@ Entram os três:
 | Alerta de erros (checkout que falha, função que cai) | 💭 |
 | Telas de detalhe e cadastro do painel no celular | 💭 |
 | Push da equipe: só configuração (chaves novas) | ver `GO-LIVE.md` seção 6 |
+
+### F1. LGPD, trocas e garantia 📐
+
+> Decidido por enquete em 22/11. Os textos finais (Política de privacidade e Termos de uso) passam pelo jurídico da loja
+> antes de publicar; o sistema guarda a versão aceita.
+
+- **Aceite dos Termos de uso e da Política de privacidade:** caixinha obrigatória **no cadastro**, com links para os dois
+  textos; registrar **quando** e **qual versão** foi aceita. No checkout, só um lembrete com os links.
+- **Nova versão dos textos:** quem já tem conta vê "Atualizamos nossos termos" (com o resumo do que mudou) no próximo
+  login ou checkout e aceita de novo.
+- **Ofertas e novidades (WhatsApp/e-mail):** caixinha **separada e desmarcada** ("Quero receber ofertas"); quem não marcar
+  só recebe mensagens do pedido; dá para desmarcar a qualquer momento em Minha conta.
+- **Direitos do titular, em Minha conta:** "Baixar meus dados" (arquivo com cadastro, endereços, pedidos e chamados) e
+  "Excluir minha conta" (com confirmação). Na exclusão, os pedidos continuam guardados **sem dados pessoais** pelo prazo
+  fiscal; o resto é apagado.
+- **Cookies:** barra discreta na primeira visita com **Aceitar** e **Recusar**. Essenciais (login, sacola, loja escolhida)
+  sempre funcionam; **analytics só liga depois do Aceitar**. A escolha fica guardada e pode ser mudada no rodapé.
+- **Canal de privacidade (encarregado):** **e-mail próprio** (ex.: privacidade@dominio), com o nome do responsável na
+  Política. Definir junto com o domínio (GO-LIVE).
+- **Trocas e devoluções:** **o mínimo da lei**: 7 dias de arrependimento em compra online (dinheiro de volta, inclusive
+  frete) e troca ou conserto por defeito dentro da garantia. Página própria, em linguagem simples.
+- **Garantia:** **varia por produto**: campo "garantia" no cadastro do produto (ex.: "12 meses motor, 6 meses bateria"),
+  mostrado na página do produto; a página de Garantia explica a regra geral (garantia legal de 90 dias para duráveis +
+  a do fabricante/loja) e como acionar (chamado de Garantia no site).
+- **Páginas novas:** `/privacidade`, `/termos`, `/trocas-e-devolucoes`, `/garantia`, com links no rodapé.
+- **Andamento:** ✅ (a1, 22/11) textos-rascunho em `docs/legal/` + as 4 páginas lendo esses arquivos + rodapé.
+  ✅ (a2, 22/11) garantia: `0047` (products.warranty + store_settings.default_warranty, começa com "12 meses"),
+  campo no cadastro do produto e em Configurações; a página do produto mostra a do produto ou a padrão.
+  ✅ (b1, 22/11) aceite: `0048` (profiles.legal_version/legal_accepted_at/marketing_opt_in + histórico
+  `legal_acceptances`, que só o servidor escreve); caixinhas no cadastro; `/aceitar-termos` ao entrar (e-mail e Google)
+  e antes do checkout; versão vigente em `src/lib/legal-version.ts`, conferida por teste contra `docs/legal/`.
+  ✅ (b2, 22/11) barra de cookies (`src/components/store/cookie-bar.tsx`, no rodapé): Recusar/Aceitar com o mesmo peso,
+  escolha no cookie `intell_cookies` por 6 meses, link "Cookies" no rodapé reabre; analytics deve checar
+  `analyticsAllowed()` (`src/lib/cookie-consent.ts`) antes de carregar.
+  ✅ (b3, 22/11) Minha conta → Privacidade: ofertas liga/desliga, "Baixar meus dados" (`/conta/meus-dados`, .json) e
+  "Excluir minha conta" (digitar EXCLUIR; bloqueada com pedido em andamento e para contas da equipe). `0049`
+  (profiles.deleted_at). Exclusão em `src/lib/account-deletion.ts`: apaga carrinho, avise-me, newsletter, notificações,
+  push, liberações pendentes e o cadastro; chamados ficam sem contato; pedidos e aceites ficam (obrigação legal);
+  login desativado (e-mail trocado + exclusão suave do Auth).
+  **F1 concluído no código.** Pendências fora do código: revisão jurídica dos textos (`docs/legal/`) e prazo de guarda
+  dos pedidos depois da exclusão da conta [REVISAR].
+- **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
 ## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)
 
@@ -182,16 +226,75 @@ zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. *
 **Pronto quando:** tudo roda no Mac e no GitHub; cada área tem os casos mínimos; um bug proposital (ex.: deixar a
 transferência passar do disponível) deixa o teste vermelho; o `README.md` explica como rodar.
 
-## I. Documentação de cada parte do sistema 💭
+## I. Documentação e ajuda 💭
 
-Pedido em 22/11, para o **fim da fila**: documentação de cada parte, tanto do **site de vendas** quanto do **painel**.
-- Perguntas (fazer quando chegar a vez): para quem é (equipe da loja, cliente, desenvolvedor)? Formato (páginas no
-  projeto, manual em PDF, ajuda dentro do próprio painel)? Com prints das telas? Mantida junto com cada mudança?
+Pedido em 22/11 (fim da fila, junto com o onboarding do item E): documentação de cada parte do sistema, para três públicos.
+
+**1. Desenvolvedor**
+- **API (Swagger / OpenAPI):** o projeto quase não tem API clássica: as telas usam Server Actions (sem endereço público).
+  Entram no Swagger os endereços chamados por outros sistemas: Edge Functions `mp-create-payment`, `mp-webhook`
+  (Mercado Pago), `mp-reconcile` (rotina) e as rotas `/api/push/dispatch` (banco) e `/auth/callback`: entrada, saída,
+  autenticação, erros. A API do banco (tabelas e funções como `checkout_quote`, `create_order`, `transfer_stock`) vem da
+  especificação OpenAPI que o próprio Supabase gera. Mostrar numa página de referência (Swagger UI ou Scalar).
+- **Backend:** tabelas, funções, gatilhos, rotinas automáticas (cron), permissões (RLS) e o porquê de cada migration,
+  organizado por assunto (estoque, checkout, pagamento, lojas, equipe), e não por número de migration.
+- **Frontend:** telas do site e do painel, componentes, fluxos (compra, liberação, suporte) e de onde vem cada dado.
+
+**2. Dono da loja e equipe**
+- **Central de ajuda dentro do painel**, com busca: artigos curtos **por tarefa** ("como transfiro estoque", "como libero
+  uma venda fora da área", "como cadastro um produto com variações"), com prints e o que cada cargo pode fazer.
+- Ligada ao **onboarding** (item E): as telas de primeiro uso apontam para os artigos.
+
+**3. Cliente**
+- **Página de Ajuda no site:** perguntas frequentes sobre pedido, pagamento, entrega, retirada, troca e garantia (ligada a
+  `/trocas-e-devolucoes` e `/garantia`).
+
+**Depois:** um **assistente** que responde dúvidas em linguagem natural (equipe e clientes) usando os artigos da central
+como base, respondendo só com o que está documentado.
+
+- Perguntas (fazer quando chegar a vez): ferramenta da página de API (Swagger UI × Scalar)? Os artigos da central ficam em
+  arquivos no projeto (versionados, como `docs/legal`) ou editáveis pelo painel? Prints automáticos (Playwright) ou manuais?
+  O assistente atende só a equipe, ou também os clientes no site?
+
+## J. Nota fiscal 💭
+
+Emitir nota fiscal das vendas (pedido pago → nota emitida e enviada ao cliente), por loja.
+- Hoje: não existe; estava em "Depois do go-live" sem decisão.
+- Caminho comum: um serviço emissor (API de NF-e/NFC-e/NFS-e) chamado quando o pedido vira "pago" ou "entregue"; o
+  sistema guarda o número, a chave e o PDF (DANFE) e mostra no pedido e no e-mail do cliente.
+- Perguntas (fazer quando chegar a vez): regime tributário e CNPJ de cada loja (cada loja emite a sua?); NF-e (produto),
+  NFC-e (consumidor no balcão) e/ou NFS-e (instalação solar, assistência técnica)? Quem já faz a contabilidade e que
+  sistema usa hoje? Emitir automático ao pagar, ou a equipe confere e clica? Certificado digital A1 já existe?
+- Depende de: dados reais da empresa (GO-LIVE), contador da loja. Liga com C (custos, impostos da compra) e com o Solar
+  (B3: orçamento de instalação = serviço).
+
+## K. Qualidade no Pull Request (IA, commits e comentários automáticos) 💭
+
+- **Revisão automática por IA em cada PR**, de preferência gratuita: comenta riscos, bugs prováveis e pontos de atenção
+  antes do merge. Candidatos a comparar quando chegar a vez (planos e limites mudam, conferir na hora): ferramentas de
+  revisão que se instalam como app do GitHub com plano gratuito, ou uma Action do GitHub com um modelo de IA (custo por uso).
+- **Commits padronizados** (Conventional Commits: `feat:`, `fix:`, `docs:`…) com **Commitizen** (assistente que monta
+  a mensagem) + **commitlint** e **husky** (recusa commit fora do padrão).
+- **Comentário automático no PR:** resumo do que mudou, migrations novas, resultado dos testes e o link da prévia da
+  Vercel; e, com os commits padronizados, **changelog / notas de versão** geradas sozinhas.
+- Liga com G (pipeline): o comentário pode trazer quantos testes rodaram e se alguma migration nova entrou.
+- Perguntas (fazer quando chegar a vez): a IA só comenta, ou também pode bloquear o merge? Mensagens de commit em
+  português ou inglês? Quer changelog visível para o dono da loja ("o que mudou no sistema")?
+
+## L. Medição de métricas 💭
+
+Painel de números para acompanhar a loja e o sistema.
+- **Negócio:** vendas, ticket médio, conversão (visita → sacola → checkout → pago), abandono de carrinho, produtos mais
+  vistos x mais vendidos, origem dos clientes (Instagram, Google, WhatsApp), por loja e por período.
+- **Sistema:** velocidade das páginas (Web Vitals), erros por tela, checkouts que falharam, tempo de resposta do banco.
+- Liga com: F (analytics e alerta de erros; só depois do "Aceitar" dos cookies), C2 (relatórios exportáveis) e
+  D (perfil dos alunos dos cursos).
+- Perguntas (fazer quando chegar a vez): quais 5 números o dono quer ver todo dia? Dentro do painel (Dashboard) ou numa
+  ferramenta externa? Metas por loja? Alertas (ex.: "nenhuma venda hoje até as 15h", "checkout com erro")?
 
 ## H. Depois do go-live
 
 - Estorno automático no Mercado Pago (hoje manual).
 - Newsletter e tela de inscritos.
 - Avise-me quando o produto inteiro é reativado.
-- Nota fiscal (sem decisão).
 - Contas Mercado Pago separadas por loja (só com CNPJs separados).

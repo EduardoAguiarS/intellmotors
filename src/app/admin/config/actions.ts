@@ -54,6 +54,7 @@ export async function updateSettings(fd: FormData) {
     reserve_minutes: num(fd, "reserve_minutes", "Reserva de estoque", 5, 1440),
     seller_direct_hours: num(fd, "seller_direct_hours", "Prazo “combinar com o vendedor”", 1, 168),
     release_link_hours: num(fd, "release_link_hours", "Validade do link de liberação", 1, 336),
+    default_warranty: String(fd.get("default_warranty") ?? "").trim().slice(0, 200) || "12 meses",
     owner_name: String(fd.get("owner_name") ?? "").trim().slice(0, 40) || "Binho",
     owner_instagram: readInstagram(fd),
     owner_photo_path: readOwnerPhoto(fd),

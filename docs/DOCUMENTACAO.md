@@ -361,6 +361,22 @@ Comparado ao PRD (documento de requisitos):
   Superadmin. Corrigido com `supabase/migrations/0046_base_data.sql` (idempotente), aplicada no ensaio e no
   desenvolvimento. Detalhes em `docs/GO-LIVE.md` seção 1.
 
+### 22/11/2026 (LGPD, trocas e garantia: item F1 do ROADMAP)
+
+- **Textos legais** (rascunho v0, para o jurídico): `docs/legal/` (privacidade, termos, trocas e devoluções, garantia).
+  Viram as páginas `/privacidade`, `/termos`, `/trocas-e-devolucoes` e `/garantia`, com links no rodapé e faixa de
+  "Rascunho em revisão" enquanto a versão for 0.
+- **Garantia por produto** (`0047`): campo no cadastro do produto e "Garantia padrão da loja" em Configurações (começa com
+  "12 meses", o que o site já dizia); a página do produto mostra a do produto ou a padrão.
+- **Aceite dos Termos e da Política** (`0048`): caixinha obrigatória no cadastro e ofertas opcional; quem ainda não aceitou a
+  versão vigente passa por `/aceitar-termos` ao entrar (e-mail e Google) e antes do checkout; histórico de aceites que só o
+  servidor grava. Versão vigente em `src/lib/legal-version.ts` (um teste compara com `docs/legal/`).
+- **Barra de cookies:** aceitar ou recusar; "Cookies" no rodapé reabre; analytics só com "Aceitar" (`analyticsAllowed()`).
+- **Minha conta → Privacidade** (`0049`): ofertas liga/desliga, "Baixar meus dados" (.json) e "Excluir minha conta" (digitar
+  EXCLUIR; bloqueada com pedido em andamento e para a equipe). A exclusão apaga o que é pessoal, mantém pedidos e aceites
+  (obrigação legal) e chamados sem contato, e desativa o login.
+- Testes: 57 de funções e 59 de banco (inclui garantia, aceite e exclusão de conta).
+
 ### 21/11/2026
 
 - **Roteiro de go-live** (`docs/GO-LIVE.md`): produção vai nascer em contas novas da loja (Supabase, Mercado Pago,

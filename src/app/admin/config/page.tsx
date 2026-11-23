@@ -1,5 +1,5 @@
 import { can, requirePermission } from "@/lib/auth";
-import { getOwner, getSettings } from "@/lib/settings";
+import { getDefaultWarranty, getOwner, getSettings } from "@/lib/settings";
 import { OwnerPhotoInput } from "@/components/admin/owner-photo-input";
 import { brl, centsToInput } from "@/lib/format";
 import { interestFreeOffer, pixPrice, rulesFor } from "@/lib/payment";
@@ -16,7 +16,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   const staff = await requirePermission("settings", "read");
   const canWrite = can(staff, "settings", "write");
   const { ok, erro } = await searchParams;
-  const [s, owner] = await Promise.all([getSettings(), getOwner()]);
+  const [s, owner, warranty] = await Promise.all([getSettings(), getOwner(), getDefaultWarranty()]);
 
   // prévia com dois preços de exemplo, usando as regras salvas
   const rules = rulesFor(s);
@@ -68,6 +68,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     <input name="release_link_hours" inputMode="numeric" defaultValue={s.release_link_hours} className={inputCls} />
                   </Field>
                 </div>
+              </Section>
+
+              <Section title="Garantia" desc="Vale para os produtos sem garantia própria no cadastro. Aparece na página do produto.">
+                <Field label="Garantia padrão da loja" hint='Ex.: "12 meses" ou "12 meses no motor e 6 meses na bateria".'>
+                  <input name="default_warranty" maxLength={200} defaultValue={warranty} className={inputCls} />
+                </Field>
               </Section>
 
               <div id="selo" className="scroll-mt-6">

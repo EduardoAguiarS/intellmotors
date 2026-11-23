@@ -20,6 +20,7 @@ import { CardIcon, PinIcon, TruckIcon, WrenchIcon } from "@/components/store/ico
 import { BinhoNote } from "@/components/store/binho";
 import { ShareButton } from "@/components/store/share-button";
 import { brl } from "@/lib/format";
+import { getDefaultWarranty } from "@/lib/settings";
 import { STORE } from "@/lib/store";
 import { getOnlineStores, getSiteContact, getSiteStockMap, withStoreStock } from "@/lib/site-store";
 
@@ -35,6 +36,7 @@ type Product = ProductPaymentOverrides & {
   specs: unknown;
   binho_pick: boolean | null;
   binho_note: string | null;
+  warranty: string | null;
   video_path: string | null;
   category: { name: string; slug: string } | null;
   variants: VariantRow[];
@@ -46,7 +48,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, code, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
+      `id, code, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, warranty, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -104,6 +106,8 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   const def = buyVariants.find((v) => v.id === wantedVariant) ?? buyVariants.find((v) => v.available > 0) ?? buyVariants[0];
   const images = sortImages(p.images).map((i) => ({ src: publicImageUrl(i.storage_path), variantId: i.variant_id }));
 
+  // garantia do produto ou a padrão da loja (0047, ROADMAP F1)
+  const garantia = p.warranty || (await getDefaultWarranty());
   const specs = (p.specs ?? {}) as Specs;
   const specRows = SPECS.filter((s) => specs[s.key] !== undefined && specs[s.key] !== "").map((s) => ({
     key: s.key,
@@ -196,7 +200,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
             <li className="flex items-center gap-2">
               <WrenchIcon className="text-[16px] text-blue" />
               <span>
-                Assistência técnica própria e 12 meses de garantia ·{" "}
+                Assistência técnica própria e garantia de {garantia} ·{" "}
                 <Link href="/suporte?tipo=maintenance" className="font-semibold text-blue-700 hover:underline">
                   Abrir chamado
                 </Link>
@@ -226,7 +230,10 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
                       ))}
                       <tr className="border-b border-line-2">
                         <td className="w-2/5 py-2.5 text-muted">Garantia</td>
-                        <td className="py-2.5 font-medium">12 meses na loja</td>
+                        <td className="py-2.5 font-medium">
+                          {garantia} ·{" "}
+                          <Link href="/garantia" className="font-normal text-blue-700 hover:underline">como funciona</Link>
+                        </td>
                       </tr>
                       <tr>
                         <td className="w-2/5 py-2.5 text-muted">Código do produto</td>

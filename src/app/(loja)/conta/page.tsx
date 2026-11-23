@@ -11,6 +11,7 @@ import { getSiteContact } from "@/lib/site-store";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AddressFields } from "@/components/store/address-fields";
 import { saveProfile } from "./actions";
+import { PrivacySection } from "@/components/store/privacy-section";
 
 export const metadata = { title: "Minha conta" };
 
@@ -38,7 +39,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
 
   const [{ data: p }, { data }, { count: openTickets }] = await Promise.all([
-    supabase.from("profiles").select("full_name, whatsapp, phone_is_whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state, created_at").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, whatsapp, phone_is_whatsapp, cpf, birth_date, cep, street, number, complement, district, city, state, created_at, marketing_opt_in").eq("id", user.id).maybeSingle(),
     supabase
       .from("orders")
       .select("id, number, status, payment_method, total_cents, created_at, items:order_items(product_name, variant_name, quantity)")
@@ -73,6 +74,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
           <nav className="mt-4 space-y-1 text-sm">
             <a href="#pedidos" className="block rounded-xl bg-brand-50 px-3 py-2.5 font-semibold text-brand-700">📦 Meus pedidos</a>
             <a href="#dados" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">👤 Meus dados</a>
+            <a href="#privacidade" className="block rounded-xl px-3 py-2.5 hover:bg-line-2">🔒 Privacidade</a>
             <Link href="/suporte" className="flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-line-2">
               <span>🛠️ Suporte e garantia</span>
               {!!openTickets && (
@@ -163,6 +165,8 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
               <SubmitButton className="mt-5 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">Salvar</SubmitButton>
             </form>
           </section>
+
+          <PrivacySection marketing={!!p?.marketing_opt_in} />
 
           <p className="text-center text-xs text-muted">Dúvidas? {contact.whatsappDisplay} · {contact.hours}</p>
         </div>

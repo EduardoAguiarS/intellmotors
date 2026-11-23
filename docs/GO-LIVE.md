@@ -222,6 +222,10 @@ Os dois publicam a cada push na `main`; por isso a regra da seção 11 (migratio
 
 ## 9. Dados reais da loja
 
+- [ ] **Textos legais (docs/legal/)**: preencher os **[A PREENCHER]** (razão social, CNPJ, endereço da sede, domínio,
+      e-mail de privacidade e nome do encarregado), mandar os 4 textos ao **jurídico da loja**, resolver os **[REVISAR]**
+      e publicar como **versão 1** (é a versão que o cliente aceita no cadastro).
+
 Nada do desenvolvimento vem junto: produtos, fotos (Storage), clientes, pedidos, cupons e lojas de teste ficam no banco
 de desenvolvimento. Se quiser reaproveitar o catálogo, isso precisa ser planejado à parte (exportar e importar).
 

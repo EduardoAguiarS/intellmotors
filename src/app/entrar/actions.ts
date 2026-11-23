@@ -1,5 +1,7 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { acceptLegal, needsLegalAcceptance } from "@/lib/legal-consent";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { mergeAnonCart } from "@/lib/cart";
 import { currentOrigin } from "@/lib/origin";
@@ -25,6 +27,8 @@ export async function signInWithEmail(formData: FormData) {
     redirect(`/entrar?erro=${encodeURIComponent(msg)}&next=${encodeURIComponent(next)}`);
   }
   await mergeAnonCart(data.user.id);
+  // ainda não aceitou a versão vigente dos Termos e da Política (ROADMAP F1)
+  if (await needsLegalAcceptance(data.user.id)) redirect(`/aceitar-termos?next=${encodeURIComponent(next)}`);
   redirect(next);
 }
 
@@ -47,6 +51,8 @@ export type SignUpInput = {
   birth: string;
   phone: string;
   phone_is_whatsapp: boolean;
+  accept_terms: boolean;
+  marketing: boolean;
   email: string;
   password: string;
   password2: string;
@@ -64,6 +70,8 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, field: "email", error: "E-mail inválido." };
   if (input.password.length < 8) return { ok: false, field: "password", error: "A senha precisa ter pelo menos 8 caracteres." };
   if (input.password !== input.password2) return { ok: false, field: "password2", error: "As senhas não são iguais." };
+  if (!input.accept_terms)
+    return { ok: false, field: "accept_terms", error: "Para criar a conta, marque que leu e aceita os Termos de uso e a Política de privacidade." };
 
   // CPF é único: avisa antes, em vez de deixar o cadastro falhar com erro genérico
   const { count } = await createServiceClient().from("profiles").select("*", { count: "exact", head: true }).eq("cpf", digits(input.cpf));
@@ -93,6 +101,13 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
       field: already ? "email" : undefined,
       error: already ? "Este e-mail já tem cadastro. Entre ou use “Esqueci a senha”." : "Não foi possível criar a conta. Tente de novo.",
     };
+  }
+  // aceite (versão vigente) e escolha de ofertas, registrados já no cadastro (ROADMAP F1).
+  // identities vazio = e-mail já cadastrado (o Supabase não revela): não registra nada.
+  if (data.user && data.user.identities?.length) {
+    await acceptLegal(data.user.id, "signup", { marketing: input.marketing, userAgent: (await headers()).get("user-agent") }).catch(() => {
+      // se falhar, a pessoa aceita em /aceitar-termos no primeiro acesso
+    });
   }
   // sem confirmação de e-mail ligada, já volta logado
   if (data.session && data.user) {

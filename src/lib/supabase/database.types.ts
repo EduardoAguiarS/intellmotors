@@ -628,6 +628,33 @@ export type Database = {
           },
         ]
       }
+      legal_acceptances: {
+        Row: {
+          accepted_at: string
+          id: number
+          source: string
+          user_agent: string | null
+          user_id: string
+          version: string
+        }
+        Insert: {
+          accepted_at?: string
+          id?: never
+          source: string
+          user_agent?: string | null
+          user_id: string
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: never
+          source?: string
+          user_agent?: string | null
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           active: boolean | null
@@ -1110,6 +1137,7 @@ export type Database = {
           updated_by: string | null
           updated_via: string | null
           video_path: string | null
+          warranty: string | null
         }
         Insert: {
           active?: boolean | null
@@ -1135,6 +1163,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           video_path?: string | null
+          warranty?: string | null
         }
         Update: {
           active?: boolean | null
@@ -1160,6 +1189,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           video_path?: string | null
+          warranty?: string | null
         }
         Relationships: [
           {
@@ -1181,9 +1211,14 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           created_via: string | null
+          deleted_at: string | null
           district: string | null
           full_name: string | null
           id: string
+          legal_accepted_at: string | null
+          legal_version: string | null
+          marketing_opt_in: boolean
+          marketing_opt_in_at: string | null
           number: string | null
           phone_is_whatsapp: boolean
           preferred_store_id: string | null
@@ -1203,9 +1238,14 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          deleted_at?: string | null
           district?: string | null
           full_name?: string | null
           id: string
+          legal_accepted_at?: string | null
+          legal_version?: string | null
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           number?: string | null
           phone_is_whatsapp?: boolean
           preferred_store_id?: string | null
@@ -1225,9 +1265,14 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          deleted_at?: string | null
           district?: string | null
           full_name?: string | null
           id?: string
+          legal_accepted_at?: string | null
+          legal_version?: string | null
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           number?: string | null
           phone_is_whatsapp?: boolean
           preferred_store_id?: string | null
@@ -1825,6 +1870,7 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           created_via: string | null
+          default_warranty: string
           id: number
           interest_free_installments: number
           max_installments: number
@@ -1845,6 +1891,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          default_warranty?: string
           id?: number
           interest_free_installments?: number
           max_installments?: number
@@ -1865,6 +1912,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          default_warranty?: string
           id?: number
           interest_free_installments?: number
           max_installments?: number
