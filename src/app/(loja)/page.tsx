@@ -13,6 +13,7 @@ import { HomeStory } from "@/components/store/home-story";
 import { SPECS, bannerImageUrl, formatSpec, publicImageUrl } from "@/lib/products";
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 import { getSiteContact, getSiteStockMap } from "@/lib/site-store";
+import { inShowcase } from "@/lib/showcase";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
 const USE: Record<string, { title: string; text: string }> = {
@@ -50,18 +51,19 @@ export default async function Home() {
     getSiteContact(),
   ]);
 
-  const featured = toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings, stock);
+  // vitrines: esgotado na loja escolhida não aparece (ROADMAP M1)
+  const featured = inShowcase(toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings, stock));
   const all = toCards(allRows, settings, stock);
   const scale = specScaleOf(all);
-  const latest = all.slice(0, 10);
-  const picks = all.filter((p) => p.binhoPick).slice(0, 10);
+  const latest = inShowcase(all).slice(0, 10);
+  const picks = inShowcase(all.filter((p) => p.binhoPick)).slice(0, 10);
 
   // hero: uma aba por categoria com TODOS os destaques dela (na ordem de Home e destaques);
   // categoria sem destaque mostra o produto mais novo com foto
   const heroPicks = categories
     .flatMap((c) => {
       const inCategory = featured.filter((x) => x.categorySlug === c.slug && x.cover);
-      const fallback = all.find((x) => x.categorySlug === c.slug && x.cover);
+      const fallback = all.find((x) => x.categorySlug === c.slug && x.cover && !x.soldOut);
       return (inCategory.length ? inCategory : fallback ? [fallback] : []).map((p) => ({ c, p }));
     })
     .slice(0, 12);

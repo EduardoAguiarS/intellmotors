@@ -2,25 +2,24 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { STORE, waLink } from "@/lib/store";
+import { waLink } from "@/lib/store";
 import { SLA_HOURS } from "@/lib/support";
 import { ChatIcon } from "./icons";
-import { OwnerSeal } from "./owner-seal";
 
 const BUBBLE_KEY = "im-wa-bubble";
+/** sol da logo da Intell (versão redonda, a mesma do ícone do app) */
+const SUN = "/pwa/app-icon?size=192";
 
 /**
- * Atendimento flutuante: o selo do dono abre um menu com as formas de atendimento
- * (WhatsApp, abrir chamado com prazo de resposta, acompanhar pedido).
- * Um balão "Oi! Eu sou o Binho" aparece uma vez por sessão.
+ * Atendimento flutuante com o NOME DA LOJA escolhida (ROADMAP A1, 22/11): abre um menu com WhatsApp da loja,
+ * chamado (com prazo de resposta) e acompanhar pedido. Um balão aparece uma vez por sessão.
  * Some no checkout e no pagamento, onde cobriria o formulário no celular.
  */
 export function WhatsAppFloat({
-  photo, name, whatsapp, hours,
+  storeName, whatsapp, hours,
 }: {
-  photo: string | null;
-  name: string;
-  /** WhatsApp e horário da loja que o site está mostrando (multiloja) */
+  /** nome da loja que o site está mostrando (multiloja) */
+  storeName: string;
   whatsapp: string;
   hours: string;
 }) {
@@ -68,14 +67,14 @@ export function WhatsAppFloat({
       {open && (
         <div
           role="dialog"
-          aria-label={`Atendimento com o ${name}`}
+          aria-label={`Atendimento da ${storeName}`}
           className="w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-[24px] bg-white shadow-[0_24px_60px_-18px_rgba(20,22,26,.5)] ring-1 ring-black/5 motion-safe:animate-[sheetUp_.25s_cubic-bezier(.2,.8,.2,1)]"
         >
           <div className="flex items-center gap-3 bg-[#14161A] px-4 py-4 text-white">
-            <OwnerSeal photo={photo} name={name} size={46} detailed={false} shadow="none" />
+            <Sun size={46} />
             <div className="min-w-0 flex-1 leading-tight">
-              <b className="block text-[15px]">Oi! Eu sou o {name}.</b>
-              <span className="text-[13px] text-white/65">Como posso te ajudar?</span>
+              <b className="block text-[15px]">{storeName}</b>
+              <span className="text-[13px] text-white/65">Como podemos ajudar?</span>
             </div>
             <button
               type="button"
@@ -89,7 +88,7 @@ export function WhatsAppFloat({
 
           <div className="p-2">
             <Option
-              href={waLink(`Olá, ${name}! Vim pelo site da ${STORE.name}.`, whatsapp)}
+              href={waLink(`Olá! Vim pelo site e queria falar com a ${storeName}.`, whatsapp)}
               external
               icon={<span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-[18px] text-white"><ChatIcon /></span>}
               title="Conversar no WhatsApp"
@@ -114,7 +113,7 @@ export function WhatsAppFloat({
 
       {/* balão de boas-vindas (uma vez por sessão) */}
       {bubble && !open && (
-        <div className="relative max-w-[230px] rounded-2xl rounded-br-md bg-white px-4 py-3 text-[13.5px] text-ink shadow-[0_14px_34px_-14px_rgba(20,22,26,.45)] motion-safe:animate-[heroIn_.35s_ease-out]">
+        <div className="relative max-w-[240px] rounded-2xl rounded-br-md bg-white px-4 py-3 text-[13.5px] text-ink shadow-[0_14px_34px_-14px_rgba(20,22,26,.45)] motion-safe:animate-[heroIn_.35s_ease-out]">
           <button
             type="button"
             onClick={closeBubble}
@@ -124,26 +123,28 @@ export function WhatsAppFloat({
             ×
           </button>
           <button type="button" onClick={toggle} className="text-left">
-            <b>Oi! Eu sou o {name}.</b> Ficou com alguma dúvida? Toque aqui que eu te ajudo 👇
+            <b>Ficou com alguma dúvida?</b> Fale com a {storeName} por aqui 👇
           </button>
         </div>
       )}
 
-      {/* botão: selo do dono */}
+      {/* botão: sol da logo + nome da loja */}
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        aria-label={`Atendimento com o ${name}`}
+        aria-label={`Atendimento da ${storeName}`}
         className="group flex items-center gap-2 transition hover:-translate-y-0.5"
       >
         {/* etiqueta com o texto (só no computador) */}
         <span className="hidden rounded-full bg-white px-4 py-2.5 text-left shadow-[0_10px_26px_-12px_rgba(20,22,26,.45)] ring-1 ring-black/5 sm:block">
           <span className="block text-[11.5px] leading-none text-muted">Dúvidas, suporte ou pedido?</span>
-          <b className="mt-1 block text-[14px] leading-none group-hover:text-brand-700">Fale com o {name}</b>
+          <b className="mt-1 block text-[14px] leading-none group-hover:text-brand-700">Fale com a {storeName}</b>
         </span>
         <span className="relative flex">
-          <OwnerSeal photo={photo} name={name} size={64} detailed={false} shadow="float" />
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-[0_14px_30px_-10px_rgba(20,22,26,.55)] ring-1 ring-black/5">
+            <Sun size={44} />
+          </span>
           <span
             className={`absolute bottom-0.5 right-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[13px] text-white ring-2 ring-white transition ${
               open ? "rotate-45 bg-ink" : "bg-brand"
@@ -155,6 +156,11 @@ export function WhatsAppFloat({
       </button>
     </div>
   );
+}
+
+function Sun({ size }: { size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={SUN} width={size} height={size} alt="" className="shrink-0 rounded-full" />;
 }
 
 function Option({

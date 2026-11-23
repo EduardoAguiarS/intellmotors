@@ -3,7 +3,7 @@ import { StoreFooter } from "@/components/store/footer";
 import { WhatsAppFloat } from "@/components/store/whatsapp-float";
 import { SiteContactProvider } from "@/components/store/site-contact";
 import { getOwner } from "@/lib/settings";
-import { getOnlineStores, getSiteContact } from "@/lib/site-store";
+import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
 
 export default async function LojaLayout({ children }: { children: React.ReactNode }) {
   // contato (WhatsApp, horário) da loja que o site está mostrando para esta pessoa (multiloja, etapas 4a/4b);
@@ -14,7 +14,7 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
       <StoreHeader />
       <main className="min-h-[60vh]">{children}</main>
       <StoreFooter />
-      <WhatsAppFloat photo={owner.photo} name={owner.name} whatsapp={contact.whatsapp} hours={contact.hours} />
+      <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intell Solar & Motors"} whatsapp={contact.whatsapp} hours={contact.hours} />
     </SiteContactProvider>
   );
 }
