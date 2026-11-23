@@ -192,11 +192,11 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
             <Link
               href={`/produto/${it.slug}`}
               draggable={false}
-              className="flex aspect-[4/3] items-center justify-center rounded-[32px] bg-[radial-gradient(120%_90%_at_50%_100%,#FFFFFF_0%,#E9ECF0_70%)]"
+              className="relative block aspect-[4/3] overflow-hidden rounded-[32px] bg-[radial-gradient(120%_90%_at_50%_100%,#FFFFFF_0%,#E9ECF0_70%)]"
             >
               {it.cover && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={it.cover} alt={it.name} draggable={false} className="blend-photo max-h-[86%] max-w-[88%] object-contain" />
+                <img src={it.cover} alt={it.name} draggable={false} className="blend-photo absolute inset-0 m-auto max-h-[86%] max-w-[88%] object-contain" />
               )}
             </Link>
 

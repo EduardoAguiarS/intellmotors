@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { chooseSiteStore, storesForCep, type StoreForCep } from "@/app/(loja)/actions";
 import { formatCep } from "@/lib/cep";
 import { brl } from "@/lib/format";
@@ -37,6 +37,9 @@ const STORY = '[role="dialog"][aria-label="Novidade da loja"]';
 export function StorePicker({ stores, currentId, confirmed }: { stores: PickerStore[]; currentId: string; confirmed: boolean }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("change");
+  // 1ª visita em 2 passos (ROADMAP A2): "O que você procura?" (área) → "Onde você está?" (loja)
+  const [step, setStep] = useState<"area" | "store">("store");
+  const router = useRouter();
   const current = stores.find((s) => s.id === currentId) ?? stores[0];
   const pathname = usePathname();
   const params = useSearchParams();
@@ -45,7 +48,16 @@ export function StorePicker({ stores, currentId, confirmed }: { stores: PickerSt
 
   const show = (m: Mode) => {
     setMode(m);
+    // sem área escolhida ainda (nem pela página em que chegou): começa pelo passo da área
+    setStep(m === "first" && !/(?:^|; )area=/.test(document.cookie) ? "area" : "store");
     setOpen(true);
+  };
+
+  const pickArea = (a: "solar" | "mobilidade") => {
+    document.cookie = `area=${a}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    setStep("store");
+    router.push(a === "solar" ? "/energia-solar" : "/");
+    router.refresh();
   };
 
   // 1ª visita (ou vindo do checkout): abre sozinha, depois que o story da home fechar
@@ -100,9 +112,11 @@ export function StorePicker({ stores, currentId, confirmed }: { stores: PickerSt
     setOpen(false);
   }
 
-  const title = mode === "first" ? "Onde você está?" : mode === "confirm" ? "Confirme a sua loja" : "Escolha a sua loja";
+  const title = mode === "first" && step === "area" ? "O que você procura?" : mode === "first" ? "Onde você está?" : mode === "confirm" ? "Confirme a sua loja" : "Escolha a sua loja";
   const intro =
-    mode === "first"
+    mode === "first" && step === "area"
+      ? "Escolha por onde começar. Dá para trocar a qualquer momento, no topo do site."
+      : mode === "first"
       ? "Escolha a loja mais perto de você: o estoque, a entrega e o WhatsApp do site passam a ser dela."
       : mode === "confirm"
         ? "Antes de continuar, escolha de qual loja você quer comprar ou falar. O estoque e o WhatsApp mudam conforme a loja."
@@ -145,6 +159,28 @@ export function StorePicker({ stores, currentId, confirmed }: { stores: PickerSt
               </button>
             </div>
 
+            {mode === "first" && step === "area" ? (
+              <div className="mt-5 grid gap-3">
+                {([
+                  { a: "solar", icon: "☀️", t: "Energia solar", d: "Kits com instalação completa. Orçamento pelo WhatsApp." },
+                  { a: "mobilidade", icon: "🛵", t: "Mobilidade elétrica", d: "Patinetes, bikes, motos e triciclos elétricos." },
+                ] as const).map((o) => (
+                  <button
+                    key={o.a}
+                    type="button"
+                    onClick={() => pickArea(o.a)}
+                    className="flex items-center gap-4 rounded-2xl border-[1.5px] border-line p-4 text-left transition hover:border-brand hover:bg-brand-50"
+                  >
+                    <span className="text-[36px] leading-none">{o.icon}</span>
+                    <span>
+                      <b className="block text-[16.5px]">{o.t}</b>
+                      <span className="text-[13.5px] text-muted">{o.d}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+            <>
             <CepFinder here={here} currentId={current.id} confirmed={confirmed} onPick={() => setOpen(false)} />
             <LocationFinder stores={stores} here={here} currentId={current.id} confirmed={confirmed} onPick={() => setOpen(false)} />
 
@@ -171,6 +207,8 @@ export function StorePicker({ stores, currentId, confirmed }: { stores: PickerSt
                 );
               })}
             </ul>
+            </>
+            )}
 
             {mode === "first" && (
               <button type="button" onClick={close} className="mt-4 w-full rounded-full py-2.5 text-[14px] font-semibold text-muted hover:bg-bg">
