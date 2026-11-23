@@ -36,6 +36,7 @@ export async function saveCategory(id: string | null, fd: FormData) {
     description: String(fd.get("description") ?? "").trim() || null,
     sort_order: Number.isFinite(order) ? Math.round(order) : 0,
     active: fd.get("active") === "on",
+    area: String(fd.get("area") ?? "") === "solar" ? "solar" : "mobilidade",
   };
 
   const supabase = await createClient();

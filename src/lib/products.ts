@@ -8,6 +8,22 @@ export const SPECS = [
   { key: "bateria", label: "Bateria", name: "Bateria", unit: "", type: "text", placeholder: "48V 15Ah lítio" },
 ] as const;
 
+/** Ficha técnica dos produtos de categoria da área Energia solar (kits). Mesmo formato de SPECS. */
+export const SOLAR_SPECS = [
+  { key: "potencia_kwp", label: "Potência do kit (kWp)", name: "Potência", unit: "kWp", type: "number", placeholder: "4,4" },
+  { key: "geracao_kwh_mes", label: "Geração estimada (kWh/mês)", name: "Geração estimada", unit: "kWh/mês", type: "number", placeholder: "550" },
+  { key: "placas_qtd", label: "Quantidade de placas", name: "Placas", unit: "placas", type: "number", placeholder: "8" },
+  { key: "placa_w", label: "Potência de cada placa (W)", name: "Potência da placa", unit: "W", type: "number", placeholder: "550" },
+  { key: "inversor", label: "Inversor", name: "Inversor", unit: "", type: "text", placeholder: "Microinversor 2,25 kW" },
+  { key: "area_m2", label: "Área no telhado (m²)", name: "Área no telhado", unit: "m²", type: "number", placeholder: "21" },
+] as const;
+
+/** Todas as especificações (as do painel são gravadas por chave; a página mostra só as preenchidas). */
+export const ALL_SPECS = [...SPECS, ...SOLAR_SPECS] as const;
+
+export type SiteArea = "mobilidade" | "solar";
+export const specsFor = (area: SiteArea | null | undefined) => (area === "solar" ? SOLAR_SPECS : SPECS);
+
 export function formatSpec(value: string | number, unit: string) {
   const v = typeof value === "number" ? value.toLocaleString("pt-BR") : value;
   return unit ? `${v} ${unit}` : v;

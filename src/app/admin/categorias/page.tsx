@@ -7,7 +7,7 @@ import { deleteCategory, moveCategory, saveCategory } from "./actions";
 
 export const metadata = { title: "Categorias" };
 
-type Cat = { id: string; name: string; slug: string; icon: string | null; description: string | null; sort_order: number | null; active: boolean | null };
+type Cat = { id: string; name: string; slug: string; icon: string | null; description: string | null; sort_order: number | null; active: boolean | null; area: string };
 
 export default async function CategoriasPage({ searchParams }: { searchParams: Promise<{ editar?: string; ok?: string; erro?: string }> }) {
   const staff = await requirePermission("products", "read");
@@ -16,7 +16,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   const supabase = await createClient();
 
   const [{ data }, { data: prods }] = await Promise.all([
-    supabase.from("categories").select("id, name, slug, icon, description, sort_order, active").order("sort_order").order("name"),
+    supabase.from("categories").select("id, name, slug, icon, description, sort_order, active, area").order("sort_order").order("name"),
     supabase.from("products").select("category_id, active"),
   ]);
   const cats = (data ?? []) as Cat[];
@@ -101,6 +101,12 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                       <input name="name" required defaultValue={editing?.name} placeholder="Ex.: Scooters" className={inputCls} />
                     </Field>
                   </div>
+                  <Field label="Área do site" hint="Em qual lado do site a categoria aparece. Kits solares: Energia solar.">
+                    <select name="area" defaultValue={editing?.area ?? "mobilidade"} className={inputCls}>
+                      <option value="mobilidade">🛵 Mobilidade elétrica</option>
+                      <option value="solar">☀️ Energia solar</option>
+                    </select>
+                  </Field>
                   <Field label="Endereço (slug)" hint="Vazio = gerado pelo nome. Mudar quebra links já divulgados.">
                     <input name="slug" defaultValue={editing?.slug ?? ""} placeholder="gerado-automaticamente" className={inputCls} />
                   </Field>

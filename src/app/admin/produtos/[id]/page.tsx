@@ -56,11 +56,11 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     supabase
       .from("products")
       .select(
-        `id, code, name, slug, brand, description, specs, active, binho_pick, binho_note, warranty, video_path, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
+        `id, code, name, slug, brand, description, specs, active, binho_pick, binho_note, warranty, quote_only, video_path, category_id, free_shipping, shipping_extra_cents, ${PRODUCT_PAYMENT_COLUMNS}, variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id), featured:featured_products(product_id)`
       )
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("categories").select("id, name").order("sort_order"),
+    supabase.from("categories").select("id, name, area").order("sort_order"),
     getSettings(),
   ]);
   if (!data) notFound();
@@ -134,7 +134,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
               <BinhoFields pick={!!product.binho_pick} note={product.binho_note} />
               <Section title="Visibilidade">
                 <div className="mt-4">
-                  <VisibilityFields active={product.active ?? true} featured={isFeatured(product.featured)} />
+                  <VisibilityFields active={product.active ?? true} featured={isFeatured(product.featured)} quoteOnly={!!(product as { quote_only?: boolean | null }).quote_only} />
                 </div>
               </Section>
               {canWrite && (

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { can, getStaff } from "@/lib/auth";
 import { parseBRL, parseIntField, slugify } from "@/lib/format";
-import { MAX_IMAGES, SPECS } from "@/lib/products";
+import { ALL_SPECS, MAX_IMAGES } from "@/lib/products";
 
 /* ---------- helpers ---------- */
 
@@ -29,7 +29,7 @@ const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 function readSpecs(fd: FormData) {
   const specs: Record<string, string | number> = {};
-  for (const s of SPECS) {
+  for (const s of ALL_SPECS) {
     const raw = text(fd, `spec_${s.key}`);
     if (!raw) continue;
     if (s.type === "number") {
@@ -83,6 +83,7 @@ function readProduct(fd: FormData, path: string) {
     specs: readSpecs(fd),
     active: fd.get("active") === "on",
     binho_pick: fd.get("binho_pick") === "on",
+    quote_only: fd.get("quote_only") === "on",
     binho_note: text(fd, "binho_note").slice(0, 280) || null,
     warranty: text(fd, "warranty").slice(0, 200) || null,
     ...readPaymentOverrides(fd, path),

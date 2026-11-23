@@ -205,6 +205,7 @@ export type Database = {
       categories: {
         Row: {
           active: boolean | null
+          area: string
           created_at: string | null
           created_by: string | null
           created_via: string | null
@@ -220,6 +221,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean | null
+          area?: string
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
@@ -235,6 +237,7 @@ export type Database = {
         }
         Update: {
           active?: boolean | null
+          area?: string
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
@@ -1130,6 +1133,7 @@ export type Database = {
           max_installments: number | null
           name: string
           pix_discount_pct: number | null
+          quote_only: boolean
           shipping_extra_cents: number
           slug: string
           specs: Json | null
@@ -1156,6 +1160,7 @@ export type Database = {
           max_installments?: number | null
           name: string
           pix_discount_pct?: number | null
+          quote_only?: boolean
           shipping_extra_cents?: number
           slug: string
           specs?: Json | null
@@ -1182,6 +1187,7 @@ export type Database = {
           max_installments?: number | null
           name?: string
           pix_discount_pct?: number | null
+          quote_only?: boolean
           shipping_extra_cents?: number
           slug?: string
           specs?: Json | null
@@ -1632,6 +1638,7 @@ export type Database = {
         Row: {
           address: string | null
           admin_note: string | null
+          anonymized_at: string | null
           answers: Json
           bill_kwh: number | null
           bill_path: string | null
@@ -1639,6 +1646,7 @@ export type Database = {
           cep: string | null
           city: string
           created_at: string
+          created_by: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
           email: string | null
           handled_by: string | null
@@ -1647,16 +1655,19 @@ export type Database = {
           message: string | null
           name: string
           number: number
+          product_id: string | null
+          source: string
           state: string | null
           status: Database["public"]["Enums"]["solar_quote_status"]
           store_id: string
           updated_at: string
           user_id: string | null
-          whatsapp: string
+          whatsapp: string | null
         }
         Insert: {
           address?: string | null
           admin_note?: string | null
+          anonymized_at?: string | null
           answers?: Json
           bill_kwh?: number | null
           bill_path?: string | null
@@ -1664,6 +1675,7 @@ export type Database = {
           cep?: string | null
           city: string
           created_at?: string
+          created_by?: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
           email?: string | null
           handled_by?: string | null
@@ -1672,16 +1684,19 @@ export type Database = {
           message?: string | null
           name: string
           number?: never
+          product_id?: string | null
+          source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
           store_id: string
           updated_at?: string
           user_id?: string | null
-          whatsapp: string
+          whatsapp?: string | null
         }
         Update: {
           address?: string | null
           admin_note?: string | null
+          anonymized_at?: string | null
           answers?: Json
           bill_kwh?: number | null
           bill_path?: string | null
@@ -1689,6 +1704,7 @@ export type Database = {
           cep?: string | null
           city?: string
           created_at?: string
+          created_by?: string | null
           customer_type?: Database["public"]["Enums"]["solar_customer_type"]
           email?: string | null
           handled_by?: string | null
@@ -1697,14 +1713,23 @@ export type Database = {
           message?: string | null
           name?: string
           number?: never
+          product_id?: string | null
+          source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
           store_id?: string
           updated_at?: string
           user_id?: string | null
-          whatsapp?: string
+          whatsapp?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "solar_quotes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "solar_quotes_store_id_fkey"
             columns: ["store_id"]
@@ -2155,6 +2180,7 @@ export type Database = {
           updated_by: string | null
           updated_via: string | null
           whatsapp: string | null
+          whatsapp_solar: string | null
         }
         Insert: {
           active?: boolean
@@ -2187,6 +2213,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           whatsapp?: string | null
+          whatsapp_solar?: string | null
         }
         Update: {
           active?: boolean
@@ -2219,6 +2246,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           whatsapp?: string | null
+          whatsapp_solar?: string | null
         }
         Relationships: []
       }

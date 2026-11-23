@@ -142,6 +142,9 @@ export default async function LojasPage({ searchParams }: Props) {
                     <Field label="WhatsApp" required hint="Para onde vão as conversas dos clientes desta loja.">
                       <input name="whatsapp" required inputMode="tel" defaultValue={editing?.whatsapp ? formatWhatsapp(editing.whatsapp) : ""} placeholder="(18) 99766-4152" className={inputCls} />
                     </Field>
+                    <Field label="WhatsApp de energia solar" hint="Opcional. Vazio = a área solar usa o WhatsApp acima.">
+                      <input name="whatsapp_solar" inputMode="tel" defaultValue={editing?.whatsapp_solar ? formatWhatsapp(editing.whatsapp_solar) : ""} placeholder="(18) 99164-7272" className={inputCls} />
+                    </Field>
                     <Field label="Telefone fixo" hint="Opcional.">
                       <input name="phone" inputMode="tel" defaultValue={editing?.phone ?? ""} placeholder="(18) 3271-0000" className={inputCls} />
                     </Field>
