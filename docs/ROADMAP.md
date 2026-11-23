@@ -308,6 +308,15 @@ espaço de vitrine com algo que o cliente não consegue comprar.
   **na loja escolhida** e volta sozinho ao repor; continua no catálogo e na busca. Entra junto com o item A (passo 1).
 - Teste: produto em destaque com estoque zero na loja escolhida não aparece (ou aparece no fim, conforme a decisão).
 
+### M2. Atualizar para o Next.js 16 (manutenção)
+Em 22/11, `npm audit`: de 9 avisos, 7 foram corrigidos sem mudar versão principal (next 15.5.28 → 15.5.29, sharp
+0.33.5 → 0.35.5, minimatch). Sobrou o **postcss embutido no Next 15** (aviso "alto"), que só sai no Next 16.
+- Risco prático baixo: o postcss só roda no build, lendo o CSS do próprio projeto.
+- A migração muda versão principal: ler o guia de atualização do Next 16, rodar os 116 testes, o build, e conferir as
+  telas principais (ideal: com os testes de tela do Playwright prontos, item G passo 5).
+- O sharp é usado no código em `opengraph-image.tsx` (prévia ao compartilhar produto) e em `pwa/app-icon` (ícone do
+  app); conferir as duas imagens a cada atualização dele.
+
 ## H. Depois do go-live
 
 - Estorno automático no Mercado Pago (hoje manual).
