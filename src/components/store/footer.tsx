@@ -2,6 +2,7 @@ import Link from "next/link";
 import { STORE, waLink } from "@/lib/store";
 import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
+import { CookieBar, CookieSettingsLink } from "@/components/store/cookie-bar";
 import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
 
 export async function StoreFooter() {
@@ -67,10 +68,13 @@ export async function StoreFooter() {
             <Link href="/termos" className="hover:text-ink hover:underline">Termos de uso</Link>
             <Link href="/trocas-e-devolucoes" className="hover:text-ink hover:underline">Trocas e devoluções</Link>
             <Link href="/garantia" className="hover:text-ink hover:underline">Garantia</Link>
+            <CookieSettingsLink />
           </nav>
           <span>{contact.city}</span>
         </div>
       </div>
+      {/* barra de cookies (LGPD): aparece até a pessoa escolher */}
+      <CookieBar />
     </footer>
   );
 }
