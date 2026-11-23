@@ -212,11 +212,35 @@ zero, roda os testes de banco, faz o build e roda o Playwright; marca ✅/❌. *
 **Pronto quando:** tudo roda no Mac e no GitHub; cada área tem os casos mínimos; um bug proposital (ex.: deixar a
 transferência passar do disponível) deixa o teste vermelho; o `README.md` explica como rodar.
 
-## I. Documentação de cada parte do sistema 💭
+## I. Documentação e ajuda 💭
 
-Pedido em 22/11, para o **fim da fila**: documentação de cada parte, tanto do **site de vendas** quanto do **painel**.
-- Perguntas (fazer quando chegar a vez): para quem é (equipe da loja, cliente, desenvolvedor)? Formato (páginas no
-  projeto, manual em PDF, ajuda dentro do próprio painel)? Com prints das telas? Mantida junto com cada mudança?
+Pedido em 22/11 (fim da fila, junto com o onboarding do item E): documentação de cada parte do sistema, para três públicos.
+
+**1. Desenvolvedor**
+- **API (Swagger / OpenAPI):** o projeto quase não tem API clássica: as telas usam Server Actions (sem endereço público).
+  Entram no Swagger os endereços chamados por outros sistemas: Edge Functions `mp-create-payment`, `mp-webhook`
+  (Mercado Pago), `mp-reconcile` (rotina) e as rotas `/api/push/dispatch` (banco) e `/auth/callback`: entrada, saída,
+  autenticação, erros. A API do banco (tabelas e funções como `checkout_quote`, `create_order`, `transfer_stock`) vem da
+  especificação OpenAPI que o próprio Supabase gera. Mostrar numa página de referência (Swagger UI ou Scalar).
+- **Backend:** tabelas, funções, gatilhos, rotinas automáticas (cron), permissões (RLS) e o porquê de cada migration,
+  organizado por assunto (estoque, checkout, pagamento, lojas, equipe), e não por número de migration.
+- **Frontend:** telas do site e do painel, componentes, fluxos (compra, liberação, suporte) e de onde vem cada dado.
+
+**2. Dono da loja e equipe**
+- **Central de ajuda dentro do painel**, com busca: artigos curtos **por tarefa** ("como transfiro estoque", "como libero
+  uma venda fora da área", "como cadastro um produto com variações"), com prints e o que cada cargo pode fazer.
+- Ligada ao **onboarding** (item E): as telas de primeiro uso apontam para os artigos.
+
+**3. Cliente**
+- **Página de Ajuda no site:** perguntas frequentes sobre pedido, pagamento, entrega, retirada, troca e garantia (ligada a
+  `/trocas-e-devolucoes` e `/garantia`).
+
+**Depois:** um **assistente** que responde dúvidas em linguagem natural (equipe e clientes) usando os artigos da central
+como base, respondendo só com o que está documentado.
+
+- Perguntas (fazer quando chegar a vez): ferramenta da página de API (Swagger UI × Scalar)? Os artigos da central ficam em
+  arquivos no projeto (versionados, como `docs/legal`) ou editáveis pelo painel? Prints automáticos (Playwright) ou manuais?
+  O assistente atende só a equipe, ou também os clientes no site?
 
 ## H. Depois do go-live
 
