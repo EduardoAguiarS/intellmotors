@@ -292,6 +292,19 @@ Painel de números para acompanhar a loja e o sistema.
 - Perguntas (fazer quando chegar a vez): quais 5 números o dono quer ver todo dia? Dentro do painel (Dashboard) ou numa
   ferramenta externa? Metas por loja? Alertas (ex.: "nenhuma venda hoje até as 15h", "checkout com erro")?
 
+## M. Ajustes rápidos 💭
+
+Coisas pequenas, que podem entrar a qualquer momento (entre itens grandes), cada uma com teste.
+
+### M1. Produtos esgotados aparecendo em destaque
+Produto sem estoque continua nos destaques da home (ex.: "Ofertas da semana", "Escolha do Binho", carrosséis), ocupando
+espaço de vitrine com algo que o cliente não consegue comprar.
+- A conferir no código: quais blocos da home e do site usam "destaque" (featured_products, binho_pick, promoções) e se
+  consideram o estoque **da loja escolhida** (multiloja) ou o da principal.
+- Perguntas (fazer quando chegar a vez): esgotado some do destaque automaticamente, ou fica no fim com o selo "Esgotado"?
+  Avisar a equipe ("produto em destaque esgotou na loja X") para trocar o destaque ou repor?
+- Teste: produto em destaque com estoque zero na loja escolhida não aparece (ou aparece no fim, conforme a decisão).
+
 ## H. Depois do go-live
 
 - Estorno automático no Mercado Pago (hoje manual).
