@@ -16,7 +16,9 @@
 5. **Comunicação e alcance (F):** e-mails transacionais, sitemap/robots/prévias, ícone, analytics, alerta de erros.
 6. **Onboarding (E).**
 7. **Cursos (D).**
-8. **Documentação de cada parte do sistema (I)** — por último.
+8. **Nota fiscal (J)**: antes do go-live se a loja for vender pelo site desde o primeiro dia.
+9. **Qualidade no PR (K)** e **métricas (L)**: K é pequeno e pode entrar a qualquer momento; L junto com o analytics (F).
+10. **Documentação de cada parte do sistema (I)** — por último.
 
 ---
 
@@ -248,10 +250,45 @@ como base, respondendo só com o que está documentado.
   arquivos no projeto (versionados, como `docs/legal`) ou editáveis pelo painel? Prints automáticos (Playwright) ou manuais?
   O assistente atende só a equipe, ou também os clientes no site?
 
+## J. Nota fiscal 💭
+
+Emitir nota fiscal das vendas (pedido pago → nota emitida e enviada ao cliente), por loja.
+- Hoje: não existe; estava em "Depois do go-live" sem decisão.
+- Caminho comum: um serviço emissor (API de NF-e/NFC-e/NFS-e) chamado quando o pedido vira "pago" ou "entregue"; o
+  sistema guarda o número, a chave e o PDF (DANFE) e mostra no pedido e no e-mail do cliente.
+- Perguntas (fazer quando chegar a vez): regime tributário e CNPJ de cada loja (cada loja emite a sua?); NF-e (produto),
+  NFC-e (consumidor no balcão) e/ou NFS-e (instalação solar, assistência técnica)? Quem já faz a contabilidade e que
+  sistema usa hoje? Emitir automático ao pagar, ou a equipe confere e clica? Certificado digital A1 já existe?
+- Depende de: dados reais da empresa (GO-LIVE), contador da loja. Liga com C (custos, impostos da compra) e com o Solar
+  (B3: orçamento de instalação = serviço).
+
+## K. Qualidade no Pull Request (IA, commits e comentários automáticos) 💭
+
+- **Revisão automática por IA em cada PR**, de preferência gratuita: comenta riscos, bugs prováveis e pontos de atenção
+  antes do merge. Candidatos a comparar quando chegar a vez (planos e limites mudam, conferir na hora): ferramentas de
+  revisão que se instalam como app do GitHub com plano gratuito, ou uma Action do GitHub com um modelo de IA (custo por uso).
+- **Commits padronizados** (Conventional Commits: `feat:`, `fix:`, `docs:`…) com **Commitizen** (assistente que monta
+  a mensagem) + **commitlint** e **husky** (recusa commit fora do padrão).
+- **Comentário automático no PR:** resumo do que mudou, migrations novas, resultado dos testes e o link da prévia da
+  Vercel; e, com os commits padronizados, **changelog / notas de versão** geradas sozinhas.
+- Liga com G (pipeline): o comentário pode trazer quantos testes rodaram e se alguma migration nova entrou.
+- Perguntas (fazer quando chegar a vez): a IA só comenta, ou também pode bloquear o merge? Mensagens de commit em
+  português ou inglês? Quer changelog visível para o dono da loja ("o que mudou no sistema")?
+
+## L. Medição de métricas 💭
+
+Painel de números para acompanhar a loja e o sistema.
+- **Negócio:** vendas, ticket médio, conversão (visita → sacola → checkout → pago), abandono de carrinho, produtos mais
+  vistos x mais vendidos, origem dos clientes (Instagram, Google, WhatsApp), por loja e por período.
+- **Sistema:** velocidade das páginas (Web Vitals), erros por tela, checkouts que falharam, tempo de resposta do banco.
+- Liga com: F (analytics e alerta de erros; só depois do "Aceitar" dos cookies), C2 (relatórios exportáveis) e
+  D (perfil dos alunos dos cursos).
+- Perguntas (fazer quando chegar a vez): quais 5 números o dono quer ver todo dia? Dentro do painel (Dashboard) ou numa
+  ferramenta externa? Metas por loja? Alertas (ex.: "nenhuma venda hoje até as 15h", "checkout com erro")?
+
 ## H. Depois do go-live
 
 - Estorno automático no Mercado Pago (hoje manual).
 - Newsletter e tela de inscritos.
 - Avise-me quando o produto inteiro é reativado.
-- Nota fiscal (sem decisão).
 - Contas Mercado Pago separadas por loja (só com CNPJs separados).
