@@ -57,7 +57,7 @@ export default async function SolarDetailPage({
             ☀️ Pedido #{q.number} <Chip tone={tone[status]}>{SOLAR_STATUS[status].label}</Chip>
           </span>
         }
-        desc={`Recebido em ${fmtDate(q.created_at, "")}${storeName ? ` · ${shortStoreName(storeName)}` : ""}`}
+        desc={`Recebido em ${fmtDate(q.created_at, "")}${storeName ? ` · ${shortStoreName(storeName)}` : ""}${q.source === "painel" ? " · cadastrado pela equipe" : " · pelo site"}`}
         actions={
           <Link href="/admin/solar" className={btn("ghost", "sm")}>
             ← Todos os pedidos
@@ -72,21 +72,21 @@ export default async function SolarDetailPage({
             <h2 className="text-[15px] font-semibold">Cliente</h2>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-[14px] sm:grid-cols-2">
               <div><dt className="text-muted">Nome</dt><dd className="font-semibold">{q.name}</dd></div>
-              <div><dt className="text-muted">WhatsApp</dt><dd className="font-semibold">{formatWhatsapp(q.whatsapp)}</dd></div>
+              <div><dt className="text-muted">WhatsApp</dt><dd className="font-semibold">{q.whatsapp ? formatWhatsapp(q.whatsapp) : "removido (conta excluída)"}</dd></div>
               <div><dt className="text-muted">Cidade</dt><dd>{q.city}{q.state ? `/${q.state}` : ""}{q.cep ? ` · CEP ${q.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : ""}</dd></div>
               <div><dt className="text-muted">E-mail</dt><dd>{q.email ?? "—"}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted">Endereço da instalação</dt><dd>{q.address ?? "—"}</dd></div>
               <div><dt className="text-muted">Imóvel</dt><dd>{type ? `${type.icon} ${type.label}` : q.customer_type}</dd></div>
               <div><dt className="text-muted">Conta de luz</dt><dd>{[q.bill_value_cents ? brl(q.bill_value_cents) : null, q.bill_kwh ? `${q.bill_kwh} kWh/mês` : null].filter(Boolean).join(" · ") || "ver arquivo"}</dd></div>
             </dl>
-            <a
+            {q.whatsapp && <a
               href={waLink(`Olá, ${first}! Aqui é da ${storeName || "Intell"}, sobre o seu pedido de orçamento de energia solar #${q.number}.`, q.whatsapp)}
               target="_blank"
               rel="noopener"
               className="mt-4 inline-flex rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1DA851]"
             >
               Chamar no WhatsApp
-            </a>
+            </a>}
           </Card>
 
           <Card className="p-5">

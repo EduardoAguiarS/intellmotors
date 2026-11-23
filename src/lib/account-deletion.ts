@@ -37,6 +37,21 @@ export async function anonymizeAccount(db: Db, userId: string) {
   // 2. chamados ficam (histórico de garantia), sem dados de contato
   must("chamados", await db.from("support_tickets").update({ name: DELETED_NAME, email: null, whatsapp: null }).eq("user_id", userId));
 
+  // 2b. orçamentos de energia solar ficam (histórico do lead), sem contato e sem a conta de luz (arquivo apagado)
+  const { data: bills } = await db.from("solar_quotes").select("bill_path").eq("user_id", userId).not("bill_path", "is", null);
+  const paths = (bills ?? []).map((b) => b.bill_path).filter((p): p is string => !!p);
+  if (paths.length) {
+    const r = await db.storage.from("solar-bills").remove(paths);
+    if (r.error) throw new Error(`Exclusão de conta (contas de luz): ${r.error.message}`);
+  }
+  must(
+    "orçamentos de energia solar",
+    await db
+      .from("solar_quotes")
+      .update({ name: DELETED_NAME, whatsapp: null, email: null, cep: null, address: null, message: null, bill_path: null, anonymized_at: now })
+      .eq("user_id", userId),
+  );
+
   // 3. cadastro
   must(
     "cadastro",

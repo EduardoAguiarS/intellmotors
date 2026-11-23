@@ -72,7 +72,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
         String(x.number) === t ||
         x.name.toLowerCase().includes(t) ||
         x.city.toLowerCase().includes(t) ||
-        (digits.length >= 4 && x.whatsapp.includes(digits))
+        (digits.length >= 4 && (x.whatsapp ?? "").includes(digits))
     );
   }
   const typeLabel = (id: string) => SOLAR_CUSTOMER_TYPES.find((t) => t.id === id);
@@ -83,9 +83,11 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
         title="Energia solar"
         desc="Pedidos de orçamento (leads). A conversa e a venda acontecem no WhatsApp; aqui fica o histórico, feche ou não."
         actions={
-          <Link href="/energia-solar/orcamento" target="_blank" className={btn("default", "sm")}>
-            Ver formulário do cliente ↗
-          </Link>
+          <>
+            <Link href="/admin/solar/novo" className={btn("dark", "sm")}>+ Novo orçamento</Link>
+            <Link href="/admin/solar/perguntas" className={btn("default", "sm")}>Perguntas do formulário</Link>
+            <Link href="/energia-solar/orcamento" target="_blank" className={btn("ghost", "sm")}>Ver formulário do cliente ↗</Link>
+          </>
         }
       />
       <Flash ok={ok} erro={erro} />
