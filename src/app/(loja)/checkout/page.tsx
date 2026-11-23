@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { needsLegalAcceptance } from "@/lib/legal-consent";
 import { getCart, restoreCartFromRelease } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
@@ -16,6 +17,7 @@ export const metadata = { title: "Finalizar compra" };
 export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ liberacao?: string }> }) {
   const user = await getUser();
   if (!user) redirect("/entrar?next=/checkout");
+  if (await needsLegalAcceptance(user.id)) redirect("/aceitar-termos?next=/checkout");
   const { liberacao } = await searchParams;
 
   // link de liberação com carrinho vazio: restaura os itens combinados e recarrega

@@ -28,6 +28,12 @@ export function legalVersion(md: string) {
   return { text, draft: /rascunho/i.test(text) };
 }
 
+/** "T<n>-P<n>": versões dos Termos e da Política lidas dos arquivos (o teste compara com LEGAL_VERSION). */
+export async function legalVersionFromFiles() {
+  const n = async (s: LegalSlug) => legalVersion(await legalMarkdown(s)).text.match(/Vers[aã]o (\d+)/)?.[1] ?? "?";
+  return `T${await n("termos")}-P${await n("privacidade")}`;
+}
+
 /** Página pronta para mostrar: título, aviso de versão e o corpo em HTML (sem o título e sem o bloco de versão). */
 export async function legalPage(slug: LegalSlug) {
   const md = await legalMarkdown(slug);

@@ -9,7 +9,7 @@ const inputCls = "w-full rounded-xl border border-line bg-white px-4 py-3 text-s
 export function SignupForm({ next }: { next: string }) {
   const router = useRouter();
   const [f, setF] = useState<Omit<SignUpInput, "next">>({
-    full_name: "", cpf: "", birth: "", phone: "", phone_is_whatsapp: true, email: "", password: "", password2: "",
+    full_name: "", cpf: "", birth: "", phone: "", phone_is_whatsapp: true, email: "", password: "", password2: "", accept_terms: false, marketing: false,
   });
   const [err, setErr] = useState<{ field?: string; text: string } | null>(null);
   const [sent, setSent] = useState(false);
@@ -58,6 +58,18 @@ export function SignupForm({ next }: { next: string }) {
         <Input label="Senha" bad={err?.field === "password"} type="password" value={f.password} onChange={(v) => set("password", v)} autoComplete="new-password" placeholder="mín. 8 caracteres" required />
         <Input label="Confirmar senha" bad={err?.field === "password2"} type="password" value={f.password2} onChange={(v) => set("password2", v)} autoComplete="new-password" required />
       </div>
+      {/* aceite obrigatório e ofertas opcional, desmarcada (ROADMAP F1) */}
+      <label className={`flex items-start gap-2 text-sm ${err?.field === "accept_terms" ? "text-red" : "text-ink-2"}`}>
+        <input type="checkbox" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand" />
+        <span>
+          Li e aceito os <a href="/termos" target="_blank" className="font-semibold text-brand-700 underline">Termos de uso</a> e a{" "}
+          <a href="/privacidade" target="_blank" className="font-semibold text-brand-700 underline">Política de privacidade</a>.
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm text-ink-2">
+        <input type="checkbox" checked={f.marketing} onChange={(e) => set("marketing", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand" />
+        <span>Quero receber ofertas e novidades por WhatsApp e e-mail <span className="text-muted">(opcional)</span>.</span>
+      </label>
       <p className="text-xs text-muted">CPF e nascimento são exigidos pelo Mercado Pago e para emitir a garantia. Usamos o telefone só para falar sobre seus pedidos.</p>
       {err && <p className="rounded-xl bg-red/10 px-4 py-3 text-sm text-red">{err.text}</p>}
       <button disabled={pending} className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">

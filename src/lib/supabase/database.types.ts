@@ -628,6 +628,33 @@ export type Database = {
           },
         ]
       }
+      legal_acceptances: {
+        Row: {
+          accepted_at: string
+          id: number
+          source: string
+          user_agent: string | null
+          user_id: string
+          version: string
+        }
+        Insert: {
+          accepted_at?: string
+          id?: never
+          source: string
+          user_agent?: string | null
+          user_id: string
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: never
+          source?: string
+          user_agent?: string | null
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           active: boolean | null
@@ -1187,6 +1214,10 @@ export type Database = {
           district: string | null
           full_name: string | null
           id: string
+          legal_accepted_at: string | null
+          legal_version: string | null
+          marketing_opt_in: boolean
+          marketing_opt_in_at: string | null
           number: string | null
           phone_is_whatsapp: boolean
           preferred_store_id: string | null
@@ -1209,6 +1240,10 @@ export type Database = {
           district?: string | null
           full_name?: string | null
           id: string
+          legal_accepted_at?: string | null
+          legal_version?: string | null
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           number?: string | null
           phone_is_whatsapp?: boolean
           preferred_store_id?: string | null
@@ -1231,6 +1266,10 @@ export type Database = {
           district?: string | null
           full_name?: string | null
           id?: string
+          legal_accepted_at?: string | null
+          legal_version?: string | null
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           number?: string | null
           phone_is_whatsapp?: boolean
           preferred_store_id?: string | null

@@ -153,7 +153,10 @@ Entram os três:
 - **Andamento:** ✅ (a1, 22/11) textos-rascunho em `docs/legal/` + as 4 páginas lendo esses arquivos + rodapé.
   ✅ (a2, 22/11) garantia: `0047` (products.warranty + store_settings.default_warranty, começa com "12 meses"),
   campo no cadastro do produto e em Configurações; a página do produto mostra a do produto ou a padrão.
-  Próximo (b): aceite versionado no cadastro, caixinha de ofertas, barra de cookies, baixar/excluir meus dados.
+  ✅ (b1, 22/11) aceite: `0048` (profiles.legal_version/legal_accepted_at/marketing_opt_in + histórico
+  `legal_acceptances`, que só o servidor escreve); caixinhas no cadastro; `/aceitar-termos` ao entrar (e-mail e Google)
+  e antes do checkout; versão vigente em `src/lib/legal-version.ts`, conferida por teste contra `docs/legal/`.
+  Próximo: (b2) barra de cookies; (b3) Minha conta: ofertas liga/desliga, baixar meus dados, excluir minha conta.
 - **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
 ## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)
