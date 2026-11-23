@@ -22,6 +22,7 @@ const tone: Record<SolarQuoteStatus, Tone> = { new: "warn", analyzing: "info", s
 type Row = {
   id: string;
   number: number;
+  code: string;
   created_at: string;
   status: SolarQuoteStatus;
   name: string;
@@ -54,7 +55,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   let query = supabase
     .from("solar_quotes")
-    .select("id, number, created_at, status, name, whatsapp, city, state, customer_type, bill_value_cents, bill_kwh, bill_path, handled_by, store:stores(name)")
+    .select("id, number, code, created_at, status, name, whatsapp, city, state, customer_type, bill_value_cents, bill_kwh, bill_path, handled_by, store:stores(name)")
     .order("created_at", { ascending: false })
     .limit(500);
   if (storeIds) query = query.in("store_id", storeIds);
@@ -69,7 +70,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
     const digits = q.replace(/\D/g, "");
     list = list.filter(
       (x) =>
-        String(x.number) === t ||
+        x.code.toLowerCase().includes(t) ||
         x.name.toLowerCase().includes(t) ||
         x.city.toLowerCase().includes(t) ||
         (digits.length >= 4 && (x.whatsapp ?? "").includes(digits))
@@ -106,7 +107,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
       <Card>
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
           <input type="hidden" name="aba" value={aba} />
-          <input name="q" defaultValue={q} placeholder="Nº do pedido, nome, cidade ou WhatsApp…" className={`${inputCls} min-w-0 flex-1 sm:max-w-sm`} />
+          <input name="q" defaultValue={q} placeholder="Código (SOL-…), nome, cidade ou WhatsApp…" className={`${inputCls} min-w-0 flex-1 sm:max-w-sm`} />
           <button className={btn("dark", "sm")}>Buscar</button>
         </form>
 
@@ -131,10 +132,11 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
                   .filter(Boolean)
                   .join(" · ");
                 return (
-                  <tr key={x.id} className="border-t border-line-2 hover:bg-bg/60">
+                  <tr key={x.id} className="relative cursor-pointer border-t border-line-2 hover:bg-bg/60">
                     <td className="px-4 py-3" data-label="Pedido">
-                      <Link href={`/admin/solar/${x.id}`} className="font-semibold text-blue-700 hover:underline">
-                        #{x.number}
+                      {/* o link cobre a linha inteira (clicar em qualquer lugar abre o pedido) */}
+                      <Link href={`/admin/solar/${x.id}`} className="font-semibold text-blue-700 after:absolute after:inset-0 after:content-[''] hover:underline">
+                        {x.code}
                       </Link>
                       <span className="block text-[12px] text-muted">{ago(x.created_at)}</span>
                     </td>

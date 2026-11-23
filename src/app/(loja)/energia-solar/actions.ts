@@ -18,7 +18,7 @@ import {
 const MAX_BILL_UPLOAD = 5 * 1024 * 1024;
 
 export type SolarQuoteResult =
-  | { ok: true; number: number; storeName: string; waText: string }
+  | { ok: true; code: string; storeName: string; waText: string }
   | { ok: false; error: string };
 
 const text = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -124,7 +124,7 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
       product_id: kit?.id ?? null,
       legal_version: LEGAL_VERSION,
     })
-    .select("id, number")
+    .select("id, code")
     .single();
   if (error || !data) {
     console.error("createSolarQuote: falha ao gravar o pedido", error);
@@ -138,7 +138,7 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
     .filter(Boolean)
     .join(" · ");
   const linhas = [
-    `Olá! Acabei de pedir um orçamento de energia solar pelo site (pedido #${data.number}).`,
+    `Olá! Acabei de pedir um orçamento de energia solar pelo site (pedido ${data.code}).`,
     `Nome: ${name}`,
     `Cidade: ${city}${state ? `/${state}` : ""}`,
     `Imóvel: ${typeLabel}`,
@@ -150,5 +150,5 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
   ];
 
   revalidatePath("/admin", "layout");
-  return { ok: true, number: data.number, storeName: store.name, waText: linhas.join("\n") };
+  return { ok: true, code: data.code, storeName: store.name, waText: linhas.join("\n") };
 }

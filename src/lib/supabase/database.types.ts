@@ -1648,6 +1648,7 @@ export type Database = {
           bill_value_cents: number | null
           cep: string | null
           city: string
+          code: string
           created_at: string
           created_by: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
@@ -1677,6 +1678,7 @@ export type Database = {
           bill_value_cents?: number | null
           cep?: string | null
           city: string
+          code?: string
           created_at?: string
           created_by?: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
@@ -1706,6 +1708,7 @@ export type Database = {
           bill_value_cents?: number | null
           cep?: string | null
           city?: string
+          code?: string
           created_at?: string
           created_by?: string | null
           customer_type?: Database["public"]["Enums"]["solar_customer_type"]
@@ -2648,6 +2651,7 @@ export type Database = {
         Returns: string
       }
       run_mp_reconcile: { Args: never; Returns: number }
+      solar_new_code: { Args: never; Returns: string }
       transfer_stock: {
         Args: {
           p_actor: string

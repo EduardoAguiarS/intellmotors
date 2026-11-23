@@ -54,7 +54,7 @@ export default async function SolarDetailPage({
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
-            ☀️ Pedido #{q.number} <Chip tone={tone[status]}>{SOLAR_STATUS[status].label}</Chip>
+            ☀️ Pedido {q.code} <Chip tone={tone[status]}>{SOLAR_STATUS[status].label}</Chip>
           </span>
         }
         desc={`Recebido em ${fmtDate(q.created_at, "")}${storeName ? ` · ${shortStoreName(storeName)}` : ""}${q.source === "painel" ? " · cadastrado pela equipe" : " · pelo site"}`}
@@ -77,10 +77,10 @@ export default async function SolarDetailPage({
               <div><dt className="text-muted">E-mail</dt><dd>{q.email ?? "—"}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted">Endereço da instalação</dt><dd>{q.address ?? "—"}</dd></div>
               <div><dt className="text-muted">Imóvel</dt><dd>{type ? `${type.icon} ${type.label}` : q.customer_type}</dd></div>
-              <div><dt className="text-muted">Conta de luz</dt><dd>{[q.bill_value_cents ? brl(q.bill_value_cents) : null, q.bill_kwh ? `${q.bill_kwh} kWh/mês` : null].filter(Boolean).join(" · ") || "ver arquivo"}</dd></div>
+              <div><dt className="text-muted">Conta de luz</dt><dd>{[q.bill_value_cents ? brl(q.bill_value_cents) : null, q.bill_kwh ? `${q.bill_kwh} kWh/mês` : null].filter(Boolean).join(" · ") || (q.bill_path ? "ver o arquivo abaixo" : "não informada")}</dd></div>
             </dl>
             {q.whatsapp && <a
-              href={waLink(`Olá, ${first}! Aqui é da ${storeName || "Intell"}, sobre o seu pedido de orçamento de energia solar #${q.number}.`, q.whatsapp)}
+              href={waLink(`Olá, ${first}! Aqui é da ${storeName || "Intell"}, sobre o seu pedido de orçamento de energia solar ${q.code}.`, q.whatsapp)}
               target="_blank"
               rel="noopener"
               className="mt-4 inline-flex rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1DA851]"
@@ -103,7 +103,11 @@ export default async function SolarDetailPage({
                 </a>
               )
             ) : (
-              <p className="mt-2 text-[14px] text-muted">O cliente não enviou a foto; informou o valor ou o consumo acima.</p>
+              <p className="mt-2 text-[14px] text-muted">
+                {q.bill_value_cents || q.bill_kwh
+                  ? "O cliente não enviou a foto; informou o valor ou o consumo acima."
+                  : "Sem foto e sem valor da conta. Peça ao cliente pelo WhatsApp."}
+              </p>
             )}
             {bill && <p className="mt-2 text-[12px] text-muted">O link da conta vale por 10 minutos (arquivo privado). Recarregue a página para gerar outro.</p>}
           </Card>
