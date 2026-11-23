@@ -31,7 +31,11 @@
   **"Fale com o Binho"**: o botão flutuante e os botões de WhatsApp passam a mostrar **o nome da loja**
   ("Fale com a Intell Presidente Venceslau") com a **logo da Intell** (decidido em 22/11), sem parecer que a conversa é com ele.
 
-### A2. Alternar entre Solar e Mobilidade 🚧
+### A2. Alternar entre Solar e Mobilidade ✅
+- **Concluído em 23/11/2026:** primeira visita em UMA tela com 2 passos ("O que você procura?" → "Onde você está?"); quem chega
+  por uma página da área (ex.: /energia-solar ou um kit) pula o passo 1. Lojas reais no banco de desenvolvimento: Presidente
+  Epitácio cadastrada (sem "Vende pelo site" até ter estoque e áreas de entrega); faltam horários, CEP/mapa de Epitácio e
+  conferir o WhatsApp da Bataguassu ((67) 9615-4540 parece sem o 9). Na produção, tudo do zero (GO-LIVE).
 - **Feito em 23/11/2026:** chave [☀️ Energia solar | 🛵 Mobilidade] no topo (pílula que desliza; no celular, linha própria
   embaixo do logo); menu, catálogo, busca, WhatsApp e logo mudam com a área; categoria com área (painel); home solar com cara
   de loja (vitrine com abas de kits, "orçamento em 1 minuto", prateleiras, banners da área, como funciona, perguntas, lojas
@@ -392,6 +396,11 @@ Em 22/11, `npm audit`: de 9 avisos, 7 foram corrigidos sem mudar versão princip
     (story → "Onde você está?" → cookies). Precisa de uma conta de cliente só para testes.
 - O sharp é usado no código em `opengraph-image.tsx` (prévia ao compartilhar produto) e em `pwa/app-icon` (ícone do
   app); conferir as duas imagens a cada atualização dele.
+
+### M3. Código aleatório nos pedidos da loja 📐
+- **Registrado em 23/11/2026:** como no orçamento solar (SOL-XXXXXX, feito em 23/11, migration 0056), trocar o número sequencial
+  dos pedidos (#1001…) por um código aleatório (ex.: PED-4M8T2K) no que o cliente vê: o número sequencial revela quantas
+  vendas a loja faz. Mexe no pedido do cliente, no painel, nos avisos e na referência do Mercado Pago (branch própria).
 
 ## H. Depois do go-live
 

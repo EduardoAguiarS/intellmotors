@@ -354,6 +354,14 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 23/11/2026: primeira visita em 2 passos e código do orçamento
+
+- **Primeira visita:** a janela pergunta primeiro **"O que você procura?"** (Energia solar ou Mobilidade elétrica) e depois
+  **"Onde você está?"** (a loja). Quem chega por uma página de energia solar já começa pela loja.
+- **Código do orçamento solar:** cada pedido tem um código como **SOL-7K3F9Q** (no lugar de #1, #2…). Ele aparece para o cliente
+  e no painel, e dá para buscar por ele. Não revela quantos pedidos a loja recebe.
+- **Painel → Energia solar:** clicar em qualquer lugar da linha abre o pedido.
+
 ### 23/11/2026: energia solar, a loja solar e os pedidos de orçamento
 
 - **Duas áreas no mesmo site:** no topo, a chave **☀️ Energia solar | 🛵 Mobilidade**. Cada área tem o seu menu, o seu
