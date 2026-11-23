@@ -116,8 +116,8 @@ Entram os três:
 | Item | Situação |
 |---|---|
 | Ensaio do banco do zero (todas as migrations num projeto vazio) | ✅ 22/11: 45 migrations ok; achou e corrigiu cargos ausentes (`0046`) |
-| Política de privacidade e termos de uso (LGPD), aceite no cadastro | 💭 texto com o jurídico |
-| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 💭 |
+| Política de privacidade e termos de uso (LGPD), aceite no cadastro | 📐 desenhado (F1); texto com o jurídico |
+| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 📐 desenhado (F1) |
 | E-mails transacionais (pedido, pagamento, entrega, liberação, avise-me sem conta) | 💭 dá para desenvolver antes do domínio |
 | `sitemap.xml`, `robots.txt`, prévia ao compartilhar (WhatsApp/Instagram) | 💭 |
 | Ícone da aba com o sol da logo | 💭 |
@@ -125,6 +125,32 @@ Entram os três:
 | Alerta de erros (checkout que falha, função que cai) | 💭 |
 | Telas de detalhe e cadastro do painel no celular | 💭 |
 | Push da equipe: só configuração (chaves novas) | ver `GO-LIVE.md` seção 6 |
+
+### F1. LGPD, trocas e garantia 📐
+
+> Decidido por enquete em 22/11. Os textos finais (Política de privacidade e Termos de uso) passam pelo jurídico da loja
+> antes de publicar; o sistema guarda a versão aceita.
+
+- **Aceite dos Termos de uso e da Política de privacidade:** caixinha obrigatória **no cadastro**, com links para os dois
+  textos; registrar **quando** e **qual versão** foi aceita. No checkout, só um lembrete com os links.
+- **Nova versão dos textos:** quem já tem conta vê "Atualizamos nossos termos" (com o resumo do que mudou) no próximo
+  login ou checkout e aceita de novo.
+- **Ofertas e novidades (WhatsApp/e-mail):** caixinha **separada e desmarcada** ("Quero receber ofertas"); quem não marcar
+  só recebe mensagens do pedido; dá para desmarcar a qualquer momento em Minha conta.
+- **Direitos do titular, em Minha conta:** "Baixar meus dados" (arquivo com cadastro, endereços, pedidos e chamados) e
+  "Excluir minha conta" (com confirmação). Na exclusão, os pedidos continuam guardados **sem dados pessoais** pelo prazo
+  fiscal; o resto é apagado.
+- **Cookies:** barra discreta na primeira visita com **Aceitar** e **Recusar**. Essenciais (login, sacola, loja escolhida)
+  sempre funcionam; **analytics só liga depois do Aceitar**. A escolha fica guardada e pode ser mudada no rodapé.
+- **Canal de privacidade (encarregado):** **e-mail próprio** (ex.: privacidade@dominio), com o nome do responsável na
+  Política. Definir junto com o domínio (GO-LIVE).
+- **Trocas e devoluções:** **o mínimo da lei**: 7 dias de arrependimento em compra online (dinheiro de volta, inclusive
+  frete) e troca ou conserto por defeito dentro da garantia. Página própria, em linguagem simples.
+- **Garantia:** **varia por produto**: campo "garantia" no cadastro do produto (ex.: "12 meses motor, 6 meses bateria"),
+  mostrado na página do produto; a página de Garantia explica a regra geral (garantia legal de 90 dias para duráveis +
+  a do fabricante/loja) e como acionar (chamado de Garantia no site).
+- **Páginas novas:** `/privacidade`, `/termos`, `/trocas-e-devolucoes`, `/garantia`, com links no rodapé.
+- **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
 ## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)
 
