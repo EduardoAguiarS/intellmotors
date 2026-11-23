@@ -9,6 +9,7 @@ import { interestFreeOffer, maxInstallmentsFor, pixPrice, type PaymentRules } fr
 import { useSelectedVariant } from "./variant-context";
 import { colorOf, isLight } from "@/lib/colors";
 import { useSiteContact } from "./site-contact";
+import { askStore } from "@/lib/store-gate";
 
 export type BuyVariant = { id: string; name: string; price: number; oldPrice: number | null; off: number; available: number };
 
@@ -49,6 +50,8 @@ export function ProductBuy({
   }
 
   function add(goToCart: boolean) {
+    // sacola só com a loja confirmada (ROADMAP A3): o estoque é o da loja escolhida
+    if (contact?.multi && !contact.confirmed) return askStore();
     setMsg(null);
     start(async () => {
       const r = await addToCart(v.id, qty);

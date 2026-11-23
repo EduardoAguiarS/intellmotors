@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getStaff, getUser } from "@/lib/auth";
-import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
+import { getOnlineStores, getSiteStore, isSiteStoreConfirmed, storeContact } from "@/lib/site-store";
 import { StorePicker } from "./store-picker";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
@@ -95,7 +95,7 @@ export async function StoreHeader() {
         {pickerStores.length > 1 && siteStore ? (
           <Suspense fallback={<span>📍 Sua loja: <b>{contact.name}</b></span>}>
             {/* key: ao trocar de loja o seletor recomeça fechado (a página recarrega com a loja nova) */}
-            <StorePicker key={siteStore.id} stores={pickerStores} currentId={siteStore.id} />
+            <StorePicker key={siteStore.id} stores={pickerStores} currentId={siteStore.id} confirmed={await isSiteStoreConfirmed()} />
           </Suspense>
         ) : (
           <>

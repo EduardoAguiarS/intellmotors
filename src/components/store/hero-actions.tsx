@@ -83,7 +83,7 @@ export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
   const [sheet, setSheet] = useState(false);
   const [video, setVideo] = useState(false);
   const contact = useSiteContact(); // WhatsApp da loja que o site está mostrando (multiloja)
-  const ask = waLink(`Oi, ${owner.name}! Vi o ${item.name} no site e queria saber mais.`, contact?.whatsapp);
+  const ask = waLink(`Oi! Vi o ${item.name} no site e queria saber mais.`, contact?.whatsapp);
 
   return (
     <>

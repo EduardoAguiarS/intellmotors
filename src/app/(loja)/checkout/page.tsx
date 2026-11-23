@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { needsLegalAcceptance } from "@/lib/legal-consent";
+import { isSiteStoreConfirmed } from "@/lib/site-store";
 import { getCart, restoreCartFromRelease } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
@@ -18,6 +19,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const user = await getUser();
   if (!user) redirect("/entrar?next=/checkout");
   if (await needsLegalAcceptance(user.id)) redirect("/aceitar-termos?next=/checkout");
+  // loja confirmada antes de pagar (ROADMAP A3): volta para a sacola com a janela aberta
+  if (!(await isSiteStoreConfirmed())) redirect("/carrinho?loja=confirmar");
   const { liberacao } = await searchParams;
 
   // link de liberação com carrinho vazio: restaura os itens combinados e recarrega
