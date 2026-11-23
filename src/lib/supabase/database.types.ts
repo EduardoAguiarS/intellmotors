@@ -72,6 +72,7 @@ export type Database = {
       banners: {
         Row: {
           active: boolean | null
+          area: string
           created_at: string | null
           created_by: string | null
           created_via: string | null
@@ -88,6 +89,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean | null
+          area?: string
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
@@ -104,6 +106,7 @@ export type Database = {
         }
         Update: {
           active?: boolean | null
+          area?: string
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null

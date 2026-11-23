@@ -14,6 +14,7 @@ type Banner = {
   id: string;
   title: string | null;
   subtitle: string | null;
+  area: string;
   image_path: string;
   mobile_image_path: string | null;
   link: string | null;
@@ -44,7 +45,7 @@ export default async function HomeAdminPage({
   const supabase = await createClient();
 
   const [{ data: bannerRows }, { data: featuredRows }, { data: productRows }, { data: popup }] = await Promise.all([
-    supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link, sort_order, active").order("sort_order"),
+    supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link, sort_order, active, area").order("sort_order"),
     supabase
       .from("featured_products")
       .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
@@ -197,7 +198,14 @@ export default async function HomeAdminPage({
                     <input name="link" defaultValue={editing?.link ?? ""} placeholder="/catalogo" className={inputCls} />
                   </Field>
                   <div className="mt-5">
-                    <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativo" hint="Inativo fica guardado aqui, mas some da loja." />
+                    <Field label="Área do site" hint="Em qual home o banner aparece.">
+                    <select name="area" defaultValue={editing?.area ?? "mobilidade"} className={inputCls}>
+                      <option value="mobilidade">🛵 Mobilidade</option>
+                      <option value="solar">☀️ Energia solar</option>
+                      <option value="todas">As duas</option>
+                    </select>
+                  </Field>
+                  <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativo" hint="Inativo fica guardado aqui, mas some da loja." />
                   </div>
                 </Section>
                 {canWrite && (

@@ -123,7 +123,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   return (
     <div className="mx-auto max-w-[1240px] px-6">
       <div className="mt-6 text-[13px] text-muted">
-        <Link href="/" className="hover:text-ink">Início</Link>
+        <Link href={isSolar ? "/energia-solar" : "/"} className="hover:text-ink">Início</Link>
         {p.category && (
           <>
             {" › "}

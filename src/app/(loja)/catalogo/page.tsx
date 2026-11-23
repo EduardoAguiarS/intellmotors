@@ -95,7 +95,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
   });
 
   const shown = list.slice(0, pagina * PAGE_SIZE);
-  const title = q ? `Resultados para “${q}”` : cat?.name ?? (ofertas ? "Ofertas" : "Todos os produtos");
+  const title = q ? `Resultados para “${q}”` : cat?.name ?? (ofertas ? "Ofertas" : (area === "solar" ? "Kits de energia solar" : "Todos os produtos"));
   const hasFilters = !!(marcas.length || precos.length || estoque || ofertas);
 
   const moreParams = new URLSearchParams();

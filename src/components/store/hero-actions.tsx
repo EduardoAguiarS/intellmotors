@@ -14,6 +14,9 @@ type Item = {
   cover: string | null;
   priceText: string;
   installmentText: string | null;
+  /** botão principal (kits: "Pedir orçamento", direto no formulário) */
+  ctaLabel?: string;
+  ctaHref?: string;
   specs: HeroSpec[];
   summary: string | null;
   video: string | null;
@@ -89,10 +92,10 @@ export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
     <>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
-          href={`/produto/${item.slug}`}
+          href={item.ctaHref ?? `/produto/${item.slug}`}
           className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]"
         >
-          Comprar
+          {item.ctaLabel ?? "Comprar"}
         </Link>
         {item.video ? (
           <button
@@ -186,8 +189,8 @@ function SpecSheet({ item, ask, ownerName, onClose }: { item: Item; ask: string;
         {item.summary && <p className="mt-4 line-clamp-4 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{item.summary}</p>}
 
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
-          <Link href={`/produto/${item.slug}`} className="rounded-full bg-brand py-3.5 text-center text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]">
-            Comprar
+          <Link href={item.ctaHref ?? `/produto/${item.slug}`} className="rounded-full bg-brand py-3.5 text-center text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]">
+            {item.ctaLabel ?? "Comprar"}
           </Link>
           <a
             href={ask}
@@ -232,10 +235,10 @@ function VideoPlayer({ item, src, onClose }: { item: Item; src: string; onClose:
           ×
         </button>
         <Link
-          href={`/produto/${item.slug}`}
+          href={item.ctaHref ?? `/produto/${item.slug}`}
           className="absolute inset-x-4 bottom-16 rounded-full bg-brand py-3 text-center text-[15px] font-semibold text-[#14161A] shadow-lg transition hover:bg-[#FFB547]"
         >
-          Comprar · {item.priceText}
+          {item.ctaLabel ?? "Comprar"} · {item.priceText}
         </Link>
       </div>
     </Overlay>

@@ -14,9 +14,9 @@ import { NotificationsBell } from "./notifications-bell";
 import { StoreMenu } from "./store-menu";
 
 /** Logo Intell Solar & Motors. */
-export function Logo({ className = "" }: { className?: string }) {
+export function Logo({ className = "", home = "/" }: { className?: string; home?: string }) {
   return (
-    <Link href="/" aria-label="Intell Solar & Motors, página inicial" className={`shrink-0 ${className}`}>
+    <Link href={home} aria-label="Intell Solar & Motors, página inicial" className={`shrink-0 ${className}`}>
       <BrandLogo priority />
     </Link>
   );
@@ -40,7 +40,7 @@ export async function StoreHeader() {
     <>
       <header className="sticky top-0 z-40 border-b border-black/[.07] bg-white">
         <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-3 px-4 text-[13px] sm:h-14 sm:gap-5 sm:px-5">
-          <Logo />
+          <Logo home={(await getSiteArea()) === "solar" ? "/energia-solar" : "/"} />
           <AreaSwitch area={await getSiteArea()} className="hidden md:grid" />
 
           <nav aria-label="Categorias" className="hidden flex-1 items-center justify-center gap-5 whitespace-nowrap lg:flex xl:gap-7">

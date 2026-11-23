@@ -56,6 +56,7 @@ export async function saveBanner(id: string | null, fd: FormData) {
     subtitle: text(fd, "subtitle").slice(0, 160) || null,
     link: readLink(fd, id),
     active: fd.get("active") === "on",
+    area: ["solar", "todas"].includes(text(fd, "area")) ? text(fd, "area") : "mobilidade",
   };
 
   const supabase = await createClient();

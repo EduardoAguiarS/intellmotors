@@ -18,16 +18,17 @@ const pill = (on: boolean) =>
 
 /** Orçamento de energia solar (ROADMAP B1): sem login; perguntas mudam conforme o tipo de imóvel. */
 export function SolarQuoteForm({
-  questions, defaults, kit = null,
+  questions, defaults, kit = null, initial,
 }: {
   kit?: { id: string; name: string } | null;
+  initial?: { type?: SolarCustomerType | null; value?: string | null };
   questions: SolarQuestion[];
   defaults: { name: string; whatsapp: string; email: string; city: string; state: string; cep: string };
 }) {
   const contact = useSiteContact();
-  const [type, setType] = useState<SolarCustomerType | null>(null);
+  const [type, setType] = useState<SolarCustomerType | null>(initial?.type ?? null);
   const [bill, setBill] = useState<File | null>(null);
-  const [noBill, setNoBill] = useState(false);
+  const [noBill, setNoBill] = useState(!!initial?.value);
   const [preparing, setPreparing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -167,7 +168,7 @@ export function SolarQuoteForm({
         <div className="grid gap-x-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-[13px] text-muted">Valor médio da conta (R$)</span>
-            <input name="bill_value" inputMode="decimal" placeholder="Ex.: 450" className={inputCls} />
+            <input name="bill_value" inputMode="decimal" placeholder="Ex.: 450" defaultValue={initial?.value ?? ""} className={inputCls} />
           </label>
           <label className="block">
             <span className="mb-1.5 mt-3 block text-[13px] text-muted sm:mt-0">ou consumo por mês (kWh)</span>
