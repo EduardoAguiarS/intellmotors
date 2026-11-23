@@ -18,8 +18,9 @@ const pill = (on: boolean) =>
 
 /** Orçamento de energia solar (ROADMAP B1): sem login; perguntas mudam conforme o tipo de imóvel. */
 export function SolarQuoteForm({
-  questions, defaults,
+  questions, defaults, kit = null,
 }: {
+  kit?: { id: string; name: string } | null;
   questions: SolarQuestion[];
   defaults: { name: string; whatsapp: string; email: string; city: string; state: string; cep: string };
 }) {
@@ -107,6 +108,14 @@ export function SolarQuoteForm({
 
   return (
     <form onSubmit={submit} className="rounded-[28px] bg-white p-6 sm:p-9">
+      {kit && (
+        <div className="mb-6 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-[14px]">
+          <span className="text-[22px]">☀️</span>
+          <span>Kit escolhido: <b>{kit.name}</b></span>
+          <input type="hidden" name="product_id" value={kit.id} />
+        </div>
+      )}
+
       {/* 1. tipo de imóvel */}
       <span className="block text-[14px] font-semibold">Onde vai ser a instalação?</span>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">

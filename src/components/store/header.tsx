@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getStaff, getUser } from "@/lib/auth";
 import { getOnlineStores, getSiteStore, isSiteStoreConfirmed, storeContact } from "@/lib/site-store";
+import { getSiteArea } from "@/lib/site-area";
+import { AreaSwitch } from "./area-switch";
 import { StorePicker } from "./store-picker";
 import { getCart } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
@@ -25,7 +27,7 @@ const shortName = (name: string) => name.split(/\s+/)[0];
 
 export async function StoreHeader() {
   const [user, staff, cart, categories, onlineStores, siteStore] = await Promise.all([
-    getUser(), getStaff(), getCart(), getCategories(), getOnlineStores(), getSiteStore(),
+    getUser(), getStaff(), getCart(), getCategories(await getSiteArea()), getOnlineStores(), getSiteStore(),
   ]);
   // multiloja: com duas ou mais lojas vendendo pelo site, a faixa azul mostra "Sua loja" (com troca)
   const contact = storeContact(siteStore);
@@ -39,6 +41,7 @@ export async function StoreHeader() {
       <header className="sticky top-0 z-40 border-b border-black/[.07] bg-white">
         <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-3 px-4 text-[13px] sm:h-14 sm:gap-5 sm:px-5">
           <Logo />
+          <AreaSwitch area={await getSiteArea()} className="hidden md:grid" />
 
           <nav aria-label="Categorias" className="hidden flex-1 items-center justify-center gap-5 whitespace-nowrap lg:flex xl:gap-7">
             {categories.slice(0, 6).map((c) => (
@@ -46,7 +49,11 @@ export async function StoreHeader() {
                 {shortName(c.name)}
               </Link>
             ))}
-            <Link href="/catalogo?ofertas=1" className="text-[13.5px] font-medium text-brand-700 transition hover:text-ink">Ofertas</Link>
+            {(await getSiteArea()) === "solar" ? (
+              <Link href="/energia-solar/orcamento" className="text-[13.5px] font-medium text-brand-700 transition hover:text-ink">Pedir orçamento</Link>
+            ) : (
+              <Link href="/catalogo?ofertas=1" className="text-[13.5px] font-medium text-brand-700 transition hover:text-ink">Ofertas</Link>
+            )}
           </nav>
 
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
@@ -87,6 +94,10 @@ export async function StoreHeader() {
             {/* celular e tablet: menu em tela cheia (categorias, conta, suporte e, para a equipe, o painel) */}
             <StoreMenu categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} isStaff={!!staff} loggedIn={!!user} />
           </div>
+        </div>
+        {/* celular: a chave fica numa linha própria, embaixo do logo */}
+        <div className="flex justify-center px-4 pb-2.5 md:hidden">
+          <AreaSwitch area={await getSiteArea()} />
         </div>
       </header>
 

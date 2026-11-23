@@ -28,7 +28,7 @@ export function ColorDots({ colors, size = 10 }: { colors: { name: string; hex: 
  * em escala com o catálogo, preço e botão. Altura total (h-full) para a fileira ficar alinhada.
  */
 export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale }) {
-  const meters = metersOf(p.specs, scale, ["potencia_w", "autonomia_km"]);
+  const meters = metersOf(p.specs, scale, p.area === "solar" ? ["potencia_kwp", "geracao_kwh_mes"] : ["potencia_w", "autonomia_km"]);
   const badge = p.soldOut ? "Esgotado" : p.off > 0 ? `−${p.off}%` : p.freeShipping ? "Frete grátis" : null;
   return (
     <Link
@@ -80,11 +80,11 @@ export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale
           <div className="min-w-0">
             {p.oldPrice && <span className="block text-[12.5px] text-muted line-through">{brl(p.oldPrice)}</span>}
             <span className="font-display block text-[20px] font-semibold leading-tight">
-              {p.multiPrice && <span className="mr-1 font-sans text-[12px] font-normal text-muted">a partir de</span>}
+              {(p.multiPrice || p.quoteOnly) && <span className="mr-1 font-sans text-[12px] font-normal text-muted">a partir de</span>}
               {brl(p.price)}
             </span>
             <span className="block text-[12.5px] text-muted">
-              {p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `${brl(p.pixPrice)} no Pix`}
+              {p.quoteOnly ? "Orçamento pelo WhatsApp" : p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `${brl(p.pixPrice)} no Pix`}
             </span>
           </div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-[18px] text-white transition group-hover:bg-brand">

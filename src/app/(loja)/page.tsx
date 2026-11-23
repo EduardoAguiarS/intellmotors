@@ -14,6 +14,7 @@ import { SPECS, bannerImageUrl, formatSpec, publicImageUrl } from "@/lib/product
 import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@/components/store/icons";
 import { getSiteContact, getSiteStockMap } from "@/lib/site-store";
 import { inShowcase } from "@/lib/showcase";
+import { AreaSync } from "@/components/store/area-switch";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
 const USE: Record<string, { title: string; text: string }> = {
@@ -37,7 +38,7 @@ export default async function Home() {
       .order("sort_order")
       .limit(12),
     supabase.from("products").select(CARD_SELECT).eq("active", true).order("created_at", { ascending: false }).limit(200),
-    getCategories(),
+    getCategories("mobilidade"),
     getSettings(),
     supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link").eq("active", true).order("sort_order").limit(6),
     getOwner(),
@@ -52,8 +53,8 @@ export default async function Home() {
   ]);
 
   // vitrines: esgotado na loja escolhida não aparece (ROADMAP M1)
-  const featured = inShowcase(toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings, stock));
-  const all = toCards(allRows, settings, stock);
+  const featured = inShowcase(toCards((featuredRows ?? []).map((r) => (r as unknown as { product: unknown }).product), settings, stock)).filter((p) => p.area === "mobilidade");
+  const all = toCards(allRows, settings, stock).filter((p) => p.area === "mobilidade");
   const scale = specScaleOf(all);
   const latest = inShowcase(all).slice(0, 10);
   const picks = inShowcase(all.filter((p) => p.binhoPick)).slice(0, 10);
@@ -108,6 +109,7 @@ export default async function Home() {
 
   return (
     <>
+      <AreaSync area="mobilidade" />
       {/* janela de abertura (story/reels), editada em Painel → Home e destaques */}
       {popup?.active && popup.media_path && (popup.media_type === "image" || popup.media_type === "video") && (
         <HomeStory

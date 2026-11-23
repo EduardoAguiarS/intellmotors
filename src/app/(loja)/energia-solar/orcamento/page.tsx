@@ -9,8 +9,12 @@ export const metadata: Metadata = {
   description: "Envie a sua conta de luz e receba um orçamento de energia solar pelo WhatsApp.",
 };
 
-export default async function OrcamentoSolarPage() {
+export default async function OrcamentoSolarPage({ searchParams }: { searchParams: Promise<{ kit?: string }> }) {
+  const { kit: kitSlug } = await searchParams;
   const supabase = await createClient();
+  const { data: kit } = kitSlug
+    ? await supabase.from("products").select("id, name").eq("slug", kitSlug).eq("active", true).maybeSingle()
+    : { data: null };
   const user = await getUser();
   const [{ data: questions }, { data: profile }] = await Promise.all([
     supabase
@@ -39,7 +43,7 @@ export default async function OrcamentoSolarPage() {
         <h1 className="font-display mt-2 text-[clamp(30px,4.5vw,44px)] font-semibold leading-tight">Peça o seu orçamento</h1>
         <p className="mt-2 max-w-xl text-[16px] text-muted">Leva poucos minutos. A loja analisa e responde pelo WhatsApp.</p>
       </div>
-      <SolarQuoteForm questions={(questions ?? []) as SolarQuestion[]} defaults={defaults} />
+      <SolarQuoteForm questions={(questions ?? []) as SolarQuestion[]} defaults={defaults} kit={kit} />
     </div>
   );
 }

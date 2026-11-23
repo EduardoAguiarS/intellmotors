@@ -4,17 +4,18 @@ import { WhatsAppFloat } from "@/components/store/whatsapp-float";
 import { SiteContactProvider } from "@/components/store/site-contact";
 import { getOwner } from "@/lib/settings";
 import { getOnlineStores, getSiteContact, getSiteStore, isSiteStoreConfirmed } from "@/lib/site-store";
+import { areaWhatsapp } from "@/lib/site-area";
 
 export default async function LojaLayout({ children }: { children: React.ReactNode }) {
   // contato (WhatsApp, horário) da loja que o site está mostrando para esta pessoa (multiloja, etapas 4a/4b);
   // o provider entrega o mesmo contato para os botões de WhatsApp dos componentes do navegador
   const [owner, contact, onlineStores] = await Promise.all([getOwner(), getSiteContact(), getOnlineStores()]);
   return (
-    <SiteContactProvider value={{ ...contact, multi: onlineStores.length > 1, confirmed: await isSiteStoreConfirmed() }}>
+    <SiteContactProvider value={{ ...contact, whatsapp: await areaWhatsapp(contact.whatsapp), multi: onlineStores.length > 1, confirmed: await isSiteStoreConfirmed() }}>
       <StoreHeader />
       <main className="min-h-[60vh]">{children}</main>
       <StoreFooter />
-      <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intell Solar & Motors"} whatsapp={contact.whatsapp} hours={contact.hours} />
+      <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intell Solar & Motors"} whatsapp={await areaWhatsapp(contact.whatsapp)} hours={contact.hours} />
     </SiteContactProvider>
   );
 }
