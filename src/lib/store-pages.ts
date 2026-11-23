@@ -31,7 +31,8 @@ export function mapLinks(s: Store) {
   const where = [[s.street, s.number].filter(Boolean).join(", "), s.district, `${s.city} - ${s.state}`, cep, "Brasil"]
     .filter(Boolean)
     .join(", ");
-  const q = encodeURIComponent(where);
+  // com a posição cadastrada (0050), o ponto exato; sem ela, o endereço
+  const q = s.latitude != null && s.longitude != null ? `${s.latitude},${s.longitude}` : encodeURIComponent(where);
   return {
     embed: `https://www.google.com/maps?q=${q}&output=embed`,
     directions: `https://www.google.com/maps/dir/?api=1&destination=${q}`,

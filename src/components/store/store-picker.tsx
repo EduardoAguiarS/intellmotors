@@ -5,8 +5,19 @@ import { chooseSiteStore, storesForCep, type StoreForCep } from "@/app/(loja)/ac
 import { formatCep } from "@/lib/cep";
 import { brl } from "@/lib/format";
 import { STORE_LATER_KEY, STORE_PICKER_EVENT } from "@/lib/store-gate";
+import { nearest } from "@/lib/geo";
 
-export type PickerStore = { id: string; name: string; city: string; address: string; hours: string; pickup: boolean };
+export type PickerStore = {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  hours: string;
+  pickup: boolean;
+  /** posição no mapa (0050), para "Usar minha localização" */
+  lat: number | null;
+  lng: number | null;
+};
 
 type Mode = "first" | "confirm" | "change";
 
@@ -135,6 +146,7 @@ export function StorePicker({ stores, currentId, confirmed }: { stores: PickerSt
             </div>
 
             <CepFinder here={here} currentId={current.id} confirmed={confirmed} onPick={() => setOpen(false)} />
+            <LocationFinder stores={stores} here={here} currentId={current.id} confirmed={confirmed} onPick={() => setOpen(false)} />
 
             <ul className="mt-4 space-y-2">
               {stores.map((s) => {
@@ -229,6 +241,75 @@ function CepFinder({ here, currentId, confirmed, onPick }: { here: string; curre
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** "Usar minha localização" (ROADMAP A3b): loja mais perto, calculada aqui no aparelho (nada vai para o servidor). */
+function LocationFinder({
+  stores, here, currentId, confirmed, onPick,
+}: { stores: PickerStore[]; here: string; currentId: string; confirmed: boolean; onPick: () => void }) {
+  const [state, setState] = useState<
+    { kind: "idle" } | { kind: "busy" } | { kind: "error"; text: string } | { kind: "found"; store: PickerStore; km: number }
+  >({ kind: "idle" });
+  const located = stores.flatMap((s) => (s.lat != null && s.lng != null ? [{ ...s, lat: s.lat, lng: s.lng }] : []));
+  if (!located.length) return null;
+
+  function locate() {
+    if (!("geolocation" in navigator)) {
+      setState({ kind: "error", text: "Este aparelho não informa a localização. Use o CEP ou escolha na lista." });
+      return;
+    }
+    setState({ kind: "busy" });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const n = nearest(located, { lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setState(n ? { kind: "found", store: n.item, km: n.km } : { kind: "error", text: "Não achamos uma loja perto. Escolha na lista." });
+      },
+      (err) =>
+        setState({
+          kind: "error",
+          text:
+            err.code === err.PERMISSION_DENIED
+              ? "Sem permissão para ver a localização. Use o CEP ou escolha na lista."
+              : "Não deu para pegar a localização agora. Use o CEP ou escolha na lista.",
+        }),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 } // sempre a posição atual (não reaproveita a última),
+    );
+  }
+
+  const km = state.kind === "found" ? (state.km < 1 ? "menos de 1 km" : `cerca de ${Math.round(state.km)} km`) : "";
+  return (
+    <div className="mt-2 rounded-2xl bg-bg p-4">
+      {state.kind !== "found" && (
+        <button
+          type="button"
+          onClick={locate}
+          disabled={state.kind === "busy"}
+          className="w-full rounded-full border border-line bg-white px-4 py-2.5 text-[13.5px] font-semibold disabled:opacity-60"
+        >
+          {state.kind === "busy" ? "Procurando a loja mais perto…" : "📍 Usar minha localização"}
+        </button>
+      )}
+      {state.kind === "error" && <p className="mt-2 text-[13px] text-muted">{state.text}</p>}
+      {state.kind === "found" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <span>
+            📍 Mais perto de você: <b>{state.store.name}</b> · {km}
+          </span>
+          {state.store.id === currentId && confirmed ? (
+            <span className="font-semibold text-blue-700">✓ já é a sua</span>
+          ) : (
+            <form action={chooseSiteStore} onSubmit={onPick}>
+              <input type="hidden" name="store" value={state.store.id} />
+              <input type="hidden" name="next" value={here} />
+              <button className="font-semibold text-blue-700 hover:underline">
+                {state.store.id === currentId ? "Confirmar esta loja" : "Escolher esta loja"}
+              </button>
+            </form>
+          )}
+        </div>
       )}
     </div>
   );

@@ -2010,7 +2010,9 @@ export type Database = {
           id: string
           is_default: boolean
           lat: number | null
+          latitude: number | null
           lng: number | null
+          longitude: number | null
           name: string
           number: string | null
           online: boolean
@@ -2040,7 +2042,9 @@ export type Database = {
           id?: string
           is_default?: boolean
           lat?: number | null
+          latitude?: number | null
           lng?: number | null
+          longitude?: number | null
           name: string
           number?: string | null
           online?: boolean
@@ -2070,7 +2074,9 @@ export type Database = {
           id?: string
           is_default?: boolean
           lat?: number | null
+          latitude?: number | null
           lng?: number | null
+          longitude?: number | null
           name?: string
           number?: string | null
           online?: boolean

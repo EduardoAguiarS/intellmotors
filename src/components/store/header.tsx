@@ -31,7 +31,7 @@ export async function StoreHeader() {
   const contact = storeContact(siteStore);
   const pickerStores = onlineStores.map((s) => {
     const c = storeContact(s);
-    return { id: s.id, name: s.name, city: s.city, address: c.address, hours: c.hours, pickup: c.pickup };
+    return { id: s.id, name: s.name, city: s.city, address: c.address, hours: c.hours, pickup: c.pickup, lat: s.latitude, lng: s.longitude };
   });
 
   return (
