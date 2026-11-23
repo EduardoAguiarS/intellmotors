@@ -37,6 +37,9 @@ export async function saveStore(id: string | null, fd: FormData) {
   if (!/^[A-Z]{2}$/.test(state)) fail("UF: duas letras (ex.: SP).", id);
   if (cep && cep.length !== 8) fail("O CEP precisa ter 8 números (ou deixe em branco).", id);
   if (!whatsapp) fail("WhatsApp da loja: informe com DDD, ex.: (18) 99766-4152.", id);
+  const solarRaw = text(fd, "whatsapp_solar");
+  const whatsapp_solar = solarRaw ? normalizeWhatsapp(solarRaw) : null;
+  if (solarRaw && !whatsapp_solar) fail("WhatsApp de energia solar: informe com DDD ou deixe em branco.", id);
   if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 11)) fail("Telefone: informe com DDD (ou deixe em branco).", id);
   if (cnpj && cnpj.length !== 14) fail("O CNPJ precisa ter 14 números (ou deixe em branco).", id);
   const location = parseLatLng(text(fd, "location"));
@@ -61,6 +64,7 @@ export async function saveStore(id: string | null, fd: FormData) {
     district: text(fd, "district") || null,
     complement: text(fd, "complement") || null,
     whatsapp,
+    whatsapp_solar,
     phone: phoneDigits || null,
     hours: text(fd, "hours").slice(0, 120) || null,
     cnpj: cnpj || null,

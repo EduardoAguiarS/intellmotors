@@ -354,6 +354,22 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 23/11/2026: energia solar, a loja solar e os pedidos de orçamento
+
+- **Duas áreas no mesmo site:** no topo, a chave **☀️ Energia solar | 🛵 Mobilidade**. Cada área tem o seu menu, o seu
+  catálogo, os seus banners e o seu WhatsApp (cada loja pode ter um WhatsApp só de energia solar: Painel → Lojas).
+- **Kits solares:** cadastre em Painel → Produtos, numa categoria com "Área do site: Energia solar" (Painel → Categorias). A
+  ficha técnica muda sozinha para kit (potência em kWp, geração por mês, placas, inversor, área no telhado). Kit nunca tem
+  sacola: o preço aparece como "a partir de" e o botão é **Pedir orçamento deste kit**. A venda fecha pelo WhatsApp.
+- **Home da energia solar:** vitrine com os kits, "Peça o seu orçamento em 1 minuto", banners da área (Painel → Home e
+  destaques → "Área do site"), como funciona, perguntas frequentes e as lojas.
+- **Pedido de orçamento:** sem conta no site. A pessoa escolhe o tipo de imóvel, envia a foto ou o PDF da conta de luz (ou
+  digita o valor) e responde às perguntas daquele tipo de imóvel. A conta de luz fica num arquivo privado.
+- **Painel → Energia solar:** os pedidos (leads) com status, a conta de luz, "Assumir", anotação interna e "Chamar no
+  WhatsApp"; **Novo orçamento** (cliente que chegou direto pelo WhatsApp) e **Perguntas do formulário**.
+- **Quem vê:** quem tem a área **Energia solar** no cargo, só nas lojas da pessoa; recebe aviso no celular a cada pedido.
+- **Privacidade:** os orçamentos entram em "Baixar meus dados"; ao excluir a conta, o lead fica sem nome, contato e conta de luz.
+
 ### 23/11/2026: loja escolhida, atendimento com o nome da loja e vitrine sem esgotados
 
 - **Primeira visita:** com duas ou mais lojas no site, aparece a janela **"Onde você está?"** para a pessoa escolher a

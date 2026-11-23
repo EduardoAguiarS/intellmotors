@@ -13,6 +13,8 @@ import { PRODUCT_PAYMENT_COLUMNS, rulesFor, type ProductPaymentOverrides } from 
 import { Gallery } from "@/components/store/gallery";
 import { VariantProvider } from "@/components/store/variant-context";
 import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
+import { SolarKitCta } from "@/components/store/solar-kit-cta";
+import { ALL_SPECS } from "@/lib/products";
 import { CepCheck } from "@/components/store/cep-check";
 import { SpecMeter } from "@/components/store/spec-meter";
 import { metersOf, specScaleOf } from "@/lib/catalog";
@@ -38,7 +40,7 @@ type Product = ProductPaymentOverrides & {
   binho_note: string | null;
   warranty: string | null;
   video_path: string | null;
-  category: { name: string; slug: string } | null;
+  category: { name: string; slug: string; area?: string | null } | null;
   variants: VariantRow[];
   images: (ImageRow & { variant_id: string | null })[];
 };
@@ -48,7 +50,7 @@ const getProduct = cache(async (slug: string) => {
   const { data } = await supabase
     .from("products")
     .select(
-      `id, code, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, warranty, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
+      `id, code, name, slug, brand, description, specs, free_shipping, shipping_extra_cents, binho_pick, binho_note, warranty, quote_only, video_path, ${PRODUCT_PAYMENT_COLUMNS}, category:categories(name, slug, area), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(id, storage_path, sort_order, alt, variant_id)`
     )
     .eq("slug", slug)
     .eq("active", true)
@@ -108,8 +110,11 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
 
   // garantia do produto ou a padrão da loja (0047, ROADMAP F1)
   const garantia = p.warranty || (await getDefaultWarranty());
+  // área solar (ou "só orçamento"): sem sacola, sem frete; o botão abre o orçamento com o kit (ROADMAP A2/B2)
+  const isSolar = p.category?.area === "solar";
+  const quote = isSolar || !!(p as { quote_only?: boolean | null }).quote_only;
   const specs = (p.specs ?? {}) as Specs;
-  const specRows = SPECS.filter((s) => specs[s.key] !== undefined && specs[s.key] !== "").map((s) => ({
+  const specRows = ALL_SPECS.filter((s) => specs[s.key] !== undefined && specs[s.key] !== "").map((s) => ({
     key: s.key,
     label: s.name,
     value: formatSpec(specs[s.key], s.unit),
@@ -118,7 +123,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   return (
     <div className="mx-auto max-w-[1240px] px-6">
       <div className="mt-6 text-[13px] text-muted">
-        <Link href="/" className="hover:text-ink">Início</Link>
+        <Link href={isSolar ? "/energia-solar" : "/"} className="hover:text-ink">Início</Link>
         {p.category && (
           <>
             {" › "}
@@ -163,6 +168,9 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
           {/* recomendação do dono (antes do preço: é o que mais pesa para quem vem do Instagram) */}
           {p.binho_pick && <BinhoNote note={p.binho_note} />}
 
+          {quote ? (
+            <SolarKitCta slug={p.slug} name={p.name} price={def.price} oldPrice={def.oldPrice} solar={isSolar} />
+          ) : (
           <div className="mt-4">
             <ProductBuy
               variants={buyVariants}
@@ -173,6 +181,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
               userEmail={user?.email ?? null}
             />
           </div>
+          )}
 
           {meters.length > 0 && (
             <div className="mt-6 space-y-4 rounded-[20px] bg-[#14161A] p-5">
@@ -181,22 +190,22 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
           )}
 
           <hr className="my-5 border-line" />
-          {multiStore && (
+          {multiStore && !quote && (
             <p className="mb-3 text-[13px] text-muted">
               📍 Estoque e entrega de <b className="text-ink">{contact.name}</b>
             </p>
           )}
-          <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} pickupAddress={contact.address} />
+          {!quote && <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} pickupAddress={contact.address} />}
 
           <hr className="my-5 border-line" />
           <ul className="space-y-2 text-[13px] text-muted">
             {/* garantias da loja: azul do logo (informação / confiança) */}
-            {contact.pickup && (
+            {contact.pickup && !quote && (
               <li className="flex items-center gap-2">
                 <PinIcon className="text-[16px] text-blue" /> Retirada grátis na loja{multiStore ? ` de ${contact.city}` : ""}
               </li>
             )}
-            <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>
+            {!quote && <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>}
             <li className="flex items-center gap-2">
               <WrenchIcon className="text-[16px] text-blue" />
               <span>

@@ -18,15 +18,17 @@ const pill = (on: boolean) =>
 
 /** Orçamento de energia solar (ROADMAP B1): sem login; perguntas mudam conforme o tipo de imóvel. */
 export function SolarQuoteForm({
-  questions, defaults,
+  questions, defaults, kit = null, initial,
 }: {
+  kit?: { id: string; name: string } | null;
+  initial?: { type?: SolarCustomerType | null; value?: string | null };
   questions: SolarQuestion[];
   defaults: { name: string; whatsapp: string; email: string; city: string; state: string; cep: string };
 }) {
   const contact = useSiteContact();
-  const [type, setType] = useState<SolarCustomerType | null>(null);
+  const [type, setType] = useState<SolarCustomerType | null>(initial?.type ?? null);
   const [bill, setBill] = useState<File | null>(null);
-  const [noBill, setNoBill] = useState(false);
+  const [noBill, setNoBill] = useState(!!initial?.value);
   const [preparing, setPreparing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +109,14 @@ export function SolarQuoteForm({
 
   return (
     <form onSubmit={submit} className="rounded-[28px] bg-white p-6 sm:p-9">
+      {kit && (
+        <div className="mb-6 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-[14px]">
+          <span className="text-[22px]">☀️</span>
+          <span>Kit escolhido: <b>{kit.name}</b></span>
+          <input type="hidden" name="product_id" value={kit.id} />
+        </div>
+      )}
+
       {/* 1. tipo de imóvel */}
       <span className="block text-[14px] font-semibold">Onde vai ser a instalação?</span>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -158,7 +168,7 @@ export function SolarQuoteForm({
         <div className="grid gap-x-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-[13px] text-muted">Valor médio da conta (R$)</span>
-            <input name="bill_value" inputMode="decimal" placeholder="Ex.: 450" className={inputCls} />
+            <input name="bill_value" inputMode="decimal" placeholder="Ex.: 450" defaultValue={initial?.value ?? ""} className={inputCls} />
           </label>
           <label className="block">
             <span className="mb-1.5 mt-3 block text-[13px] text-muted sm:mt-0">ou consumo por mês (kWh)</span>

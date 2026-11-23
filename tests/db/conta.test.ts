@@ -9,7 +9,7 @@ import { carrinho, db, fazerPedido, limpar, movimentar, novaLoja, novaVariacaoAt
  * Cliente com pedido entregue, carrinho, avise-me e chamado de garantia.
  */
 
-let S: string, v: string, pedido: string, ticket: string;
+let S: string, v: string, pedido: string, ticket: string, solar: string;
 let c: Cliente;
 
 beforeAll(async () => {
@@ -28,8 +28,19 @@ beforeAll(async () => {
     .single();
   if (t.error) throw t.error;
   ticket = t.data.id;
+  const sq = await db
+    .from("solar_quotes")
+    .insert({ user_id: c.id, store_id: S, name: "Cliente Teste", whatsapp: "5518999990000", city: "Teste", customer_type: "residencial", bill_path: `teste/${c.id}.webp` })
+    .select("id")
+    .single();
+  if (sq.error) throw sq.error;
+  solar = sq.data.id;
 });
-afterAll(limpar);
+afterAll(async () => {
+  await db.from("staff_notifications").delete().eq("url", `/admin/solar/${solar}`);
+  await db.from("solar_quotes").delete().eq("store_id", S);
+  await limpar();
+});
 
 describe("pedido em andamento impede excluir", () => {
   it("pedido aguardando pagamento conta como em andamento; entregue não", async () => {
@@ -48,6 +59,7 @@ describe("baixar meus dados", () => {
     expect(d.pedidos).toHaveLength(1);
     expect(d.chamados).toHaveLength(1);
     expect(d.avise_me).toHaveLength(1);
+    expect(d.orcamentos_energia_solar).toHaveLength(1);
   });
 });
 
@@ -71,5 +83,13 @@ describe("excluir a conta", () => {
     const fresh = createClient(process.env.SUPABASE_TEST_URL!, process.env.SUPABASE_TEST_ANON_KEY!, { auth: { persistSession: false } });
     const { error } = await fresh.auth.signInWithPassword({ email: c.email, password: c.password });
     expect(error).not.toBeNull();
+  });
+});
+
+describe("excluir a conta: orçamento de energia solar", () => {
+  it("fica como histórico, sem contato e sem a conta de luz", async () => {
+    const { data } = await db.from("solar_quotes").select("name, whatsapp, email, bill_path, anonymized_at, status").eq("id", solar).single();
+    expect(data).toMatchObject({ name: DELETED_NAME, whatsapp: null, email: null, bill_path: null, status: "new" });
+    expect(data?.anonymized_at).toBeTruthy();
   });
 });

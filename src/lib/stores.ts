@@ -27,10 +27,12 @@ export type Store = {
   /** posição no mapa (0050): "Usar minha localização" e mapa da página da loja; opcional */
   latitude: number | null;
   longitude: number | null;
+  /** WhatsApp da área de energia solar (0054); vazio = whatsapp */
+  whatsapp_solar: string | null;
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 

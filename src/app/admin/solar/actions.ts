@@ -3,9 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { staffCanStore } from "@/lib/admin-store";
-import { SOLAR_STATUS, type SolarQuoteStatus } from "@/lib/solar";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { canSeeStore, getStoreScope, staffCanStore } from "@/lib/admin-store";
+import { normalizeWhatsapp } from "@/lib/stores";
+import {
+  BILL_TYPES, QUESTION_KINDS, SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, readKwh, readMoneyCents,
+  type SolarCustomerType, type SolarQuestionKind, type SolarQuoteStatus,
+} from "@/lib/solar";
 
 function back(id: string, key: "ok" | "erro", msg: string): never {
   redirect(`/admin/solar/${id}?${key}=${encodeURIComponent(msg)}`);
@@ -20,10 +24,10 @@ async function guard(id: string) {
   return staff;
 }
 
-function refresh(id: string) {
+function refresh(id?: string) {
   revalidatePath("/admin", "layout");
   revalidatePath("/admin/solar");
-  revalidatePath(`/admin/solar/${id}`);
+  if (id) revalidatePath(`/admin/solar/${id}`);
 }
 
 /** Muda o status. Sair de "Novo" assume o pedido para quem clicou, se ninguém assumiu. */
@@ -61,4 +65,104 @@ export async function saveSolarNote(id: string, fd: FormData) {
   if (error) back(id, "erro", error.message);
   refresh(id);
   back(id, "ok", "Anotação salva.");
+}
+
+const txt = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
+
+/**
+ * Lead cadastrado pelo vendedor (cliente que chegou direto pelo WhatsApp). Já nasce "Em análise", atendido por quem
+ * cadastrou. Conta de luz opcional. Grava com a chave de serviço depois de conferir cargo e loja.
+ */
+export async function createSolarQuoteByStaff(fd: FormData) {
+  const fail = (m: string): never => redirect(`/admin/solar/novo?erro=${encodeURIComponent(m)}`);
+  const staff = await getStaff();
+  if (!staff || !can(staff, "solar", "write")) return fail("Seu cargo não pode cadastrar pedidos de energia solar.");
+  const scope = await getStoreScope(staff.user_id);
+  const storeId = txt(fd, "store_id", 40) || scope.current?.id || scope.stores[0]?.id;
+  if (!canSeeStore(scope, storeId)) return fail("Escolha uma loja que você acessa.");
+
+  const type = SOLAR_CUSTOMER_TYPES.find((t) => t.id === txt(fd, "customer_type"))?.id as SolarCustomerType | undefined;
+  if (!type) return fail("Escolha o tipo de imóvel.");
+  const name = txt(fd, "name", 120);
+  if (name.length < 2) return fail("Informe o nome do cliente.");
+  const whatsapp = normalizeWhatsapp(txt(fd, "whatsapp", 30));
+  if (!whatsapp) return fail("WhatsApp do cliente: informe com DDD.");
+  const city = txt(fd, "city", 80);
+  if (city.length < 2) return fail("Informe a cidade da instalação.");
+  const state = txt(fd, "state", 2).toUpperCase();
+  if (state && !/^[A-Z]{2}$/.test(state)) return fail("UF: duas letras (ex.: SP).");
+
+  const file = fd.get("bill");
+  const bill = file instanceof File && file.size > 0 ? file : null;
+  if (bill && !BILL_TYPES.includes(bill.type)) return fail("A conta de luz precisa ser foto (JPG, PNG, WEBP) ou PDF.");
+  if (bill && bill.size > 5 * 1024 * 1024) return fail("O arquivo da conta passa de 5 MB.");
+
+  const sb = createServiceClient();
+  let billPath: string | null = null;
+  if (bill) {
+    const ext = bill.type === "application/pdf" ? "pdf" : bill.type.split("/")[1].replace("jpeg", "jpg");
+    billPath = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await sb.storage.from("solar-bills").upload(billPath, bill, { contentType: bill.type, upsert: false });
+    if (upErr) return fail("Não foi possível guardar a conta de luz. Tente de novo ou cadastre sem ela.");
+  }
+
+  const { data, error } = await sb
+    .from("solar_quotes")
+    .insert({
+      source: "painel",
+      created_by: staff.user_id,
+      handled_by: staff.user_id,
+      status: "analyzing",
+      store_id: storeId!,
+      name,
+      whatsapp,
+      city,
+      state: state || null,
+      address: txt(fd, "address", 300) || null,
+      customer_type: type,
+      bill_path: billPath,
+      bill_kwh: readKwh(txt(fd, "bill_kwh", 20)),
+      bill_value_cents: readMoneyCents(txt(fd, "bill_value", 30)),
+      message: txt(fd, "message", 2000) || null,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    if (billPath) await sb.storage.from("solar-bills").remove([billPath]);
+    return fail(`Não foi possível cadastrar: ${error?.message ?? "erro desconhecido"}`);
+  }
+  refresh();
+  redirect(`/admin/solar/${data.id}?ok=${encodeURIComponent("Pedido cadastrado. Ele já está em análise e atribuído a você.")}`);
+}
+
+/** Cria ou altera uma pergunta do formulário de orçamento. */
+export async function saveSolarQuestion(id: string | null, fd: FormData) {
+  const go = (key: "ok" | "erro", m: string): never => redirect(`/admin/solar/perguntas?${key}=${encodeURIComponent(m)}`);
+  const staff = await getStaff();
+  if (!staff || !can(staff, "solar", "write")) return go("erro", "Seu cargo não pode alterar as perguntas.");
+
+  const label = txt(fd, "label", 200);
+  if (label.length < 3) return go("erro", "Escreva a pergunta (pelo menos 3 letras).");
+  const kind = QUESTION_KINDS.find((k) => k.id === txt(fd, "kind"))?.id as SolarQuestionKind | undefined;
+  if (!kind) return go("erro", "Escolha o tipo de resposta.");
+  const options = [...new Set(String(fd.get("options") ?? "").split("\n").map((s) => s.trim().slice(0, 80)).filter(Boolean))].slice(0, 20);
+  if ((kind === "choice" || kind === "multi") && options.length < 2) return go("erro", `"${label}": escreva pelo menos 2 opções, uma por linha.`);
+  const audience = fd.getAll("audience").map(String).filter((a): a is SolarCustomerType => SOLAR_CUSTOMER_TYPES.some((t) => t.id === a));
+
+  const values = {
+    label,
+    help: txt(fd, "help", 300) || null,
+    kind,
+    options: kind === "choice" || kind === "multi" ? options : [],
+    required: fd.get("required") === "on",
+    audience,
+    sort_order: Math.max(0, Math.min(9999, Number(txt(fd, "sort_order", 6)) || 0)),
+    active: fd.get("active") === "on",
+  };
+  const supabase = await createClient();
+  const { error } = id ? await supabase.from("solar_questions").update(values).eq("id", id) : await supabase.from("solar_questions").insert(values);
+  if (error) return go("erro", error.message);
+  revalidatePath("/admin/solar/perguntas");
+  revalidatePath("/energia-solar/orcamento");
+  go("ok", id ? "Pergunta salva." : "Pergunta criada.");
 }

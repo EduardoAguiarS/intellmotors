@@ -13,6 +13,8 @@ export type HeroItem = {
   cover: string | null;
   priceText: string;
   installmentText: string | null;
+  ctaLabel?: string;
+  ctaHref?: string;
   oldPriceText: string | null;
   off: number;
   meters: Meter[];

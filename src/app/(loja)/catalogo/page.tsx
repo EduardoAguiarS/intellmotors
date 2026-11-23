@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, toCards } from "@/lib/catalog";
+import { getSiteArea } from "@/lib/site-area";
 import { getSettings } from "@/lib/settings";
 import { ProductGrid } from "@/components/store/product-card";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
@@ -54,12 +55,16 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
   const pagina = Math.max(1, Number(sp.pagina) || 1);
 
   // stock: saldo da loja que o site está mostrando (multiloja; na principal é o número da variação)
-  const [categories, settings, stock] = await Promise.all([getCategories(), getSettings(), getSiteStockMap()]);
+  const [allCats, settings, stock, siteArea] = await Promise.all([getCategories(), getSettings(), getSiteStockMap(), getSiteArea()]);
+  // área: a da categoria pedida no link (ex.: um kit solar) ou a escolhida na chave do topo
+  const area = allCats.find((c) => c.slug === sp.categoria)?.area ?? siteArea;
+  const categories = allCats.filter((c) => c.area === area);
   const cat = categories.find((c) => c.slug === sp.categoria);
 
   const supabase = await createClient();
   let query = supabase.from("products").select(CARD_SELECT).eq("active", true).limit(500);
   if (cat) query = query.eq("category_id", cat.id);
+  else query = query.in("category_id", categories.map((c) => c.id));
   if (q) {
     const safe = q.replace(/[,()%*\\]/g, " ");
     query = query.or(`name.ilike.%${safe}%,brand.ilike.%${safe}%`);
@@ -90,7 +95,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
   });
 
   const shown = list.slice(0, pagina * PAGE_SIZE);
-  const title = q ? `Resultados para “${q}”` : cat?.name ?? (ofertas ? "Ofertas" : "Todos os produtos");
+  const title = q ? `Resultados para “${q}”` : cat?.name ?? (ofertas ? "Ofertas" : (area === "solar" ? "Kits de energia solar" : "Todos os produtos"));
   const hasFilters = !!(marcas.length || precos.length || estoque || ofertas);
 
   const moreParams = new URLSearchParams();

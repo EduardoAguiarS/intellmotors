@@ -2,8 +2,9 @@ import { SPECS, type Specs } from "@/lib/products";
 import type { ProductPaymentOverrides, StoreSettings } from "@/lib/payment";
 import { Field, Section, Toggle, inputCls } from "./ui";
 import { MoneyInput } from "./money-input";
+import { SpecsFields } from "./specs-fields";
 
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; area?: string | null };
 type ProductLike = {
   name: string;
   slug: string;
@@ -57,20 +58,8 @@ export function ProductInfoFields({ product, categories }: { product?: ProductLi
         </Field>
       </Section>
 
-      <Section title="Especificações" desc="Aparecem na página do produto. Preencha só o que fizer sentido.">
-        <div className="grid gap-x-4 sm:grid-cols-2">
-          {SPECS.map((s) => (
-            <Field key={s.key} label={s.label}>
-              <input
-                name={`spec_${s.key}`}
-                defaultValue={specs[s.key] ?? ""}
-                inputMode={s.type === "number" ? "decimal" : undefined}
-                placeholder={s.placeholder}
-                className={inputCls}
-              />
-            </Field>
-          ))}
-        </div>
+      <Section title="Especificações" desc="Aparecem na página do produto. Os campos mudam com a categoria: veículo elétrico ou kit de energia solar.">
+        <SpecsFields categories={categories} categoryId={product?.category_id ?? null} specs={specs} />
       </Section>
 
       <Section title="Garantia" desc="Deixe em branco para usar a garantia padrão da loja (Configurações).">
@@ -148,11 +137,12 @@ export function ShippingFields({ freeShipping = false, extraCents = 0 }: { freeS
   );
 }
 
-export function VisibilityFields({ active = true, featured = false }: { active?: boolean; featured?: boolean }) {
+export function VisibilityFields({ active = true, featured = false, quoteOnly = false }: { active?: boolean; featured?: boolean; quoteOnly?: boolean }) {
   return (
     <div className="space-y-4">
       <Toggle name="active" defaultChecked={active} label="Ativo na loja" hint="Inativo some da loja, mas mantém o histórico de pedidos." />
       <Toggle name="featured" defaultChecked={featured} label="Destaque na home" hint="Aparece em “Ofertas da semana”." />
+      <Toggle name="quote_only" defaultChecked={quoteOnly} label="Só orçamento" hint="Sem sacola: o botão vira “Pedir orçamento” e a venda fecha pelo WhatsApp (kits solares)." />
     </div>
   );
 }

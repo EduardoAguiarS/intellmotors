@@ -6,7 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 type Db = SupabaseClient<Database>;
 
 export async function exportAccountData(db: Db, userId: string, email: string | null) {
-  const [cadastro, pedidos, chamados, aviseMe, liberacoes, aceites, newsletter] = await Promise.all([
+  const [cadastro, pedidos, chamados, aviseMe, liberacoes, aceites, newsletter, solar] = await Promise.all([
     db.from("profiles").select("*").eq("id", userId).maybeSingle(),
     db
       .from("orders")
@@ -24,6 +24,11 @@ export async function exportAccountData(db: Db, userId: string, email: string | 
     db.from("sale_release_requests").select("created_at, status, cep, city, state, items").eq("user_id", userId),
     db.from("legal_acceptances").select("version, source, accepted_at").eq("user_id", userId).order("accepted_at"),
     db.from("newsletter_subscribers").select("email, active, created_at").eq("user_id", userId),
+    db
+      .from("solar_quotes")
+      .select("number, created_at, status, name, whatsapp, email, city, state, cep, address, customer_type, bill_kwh, bill_value_cents, answers, message")
+      .eq("user_id", userId)
+      .order("created_at"),
   ]);
 
   return {
@@ -37,5 +42,6 @@ export async function exportAccountData(db: Db, userId: string, email: string | 
     pedidos_de_liberacao: liberacoes.data ?? [],
     aceites_dos_termos: aceites.data ?? [],
     newsletter: newsletter.data ?? [],
+    orcamentos_energia_solar: solar.data ?? [],
   };
 }

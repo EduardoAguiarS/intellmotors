@@ -7,7 +7,7 @@
 > **Situação:** 💭 a desenhar · 📐 desenhado (decidido, pronto para detalhar e construir) · 🚧 em construção · ✅ pronto
 
 ## Ordem de construção (proposta de 21/11)
-- **Atualização (23/11):** A (sem A2) e M1 concluídos. Próximo: C (custos e relatórios), com S1 já e S2–S4 intercalados antes do go-live.
+- **Ordem (23/11, revisada):** B1 ✅ → loja solar ✅ (falta a 1ª visita em 2 passos e as lojas reais) → B4 agenda de instalação → C custos e relatórios → B2/B3 (kits ligados às peças, materiais, PDF, baixa na conclusão). S1 já; S2–S4 antes do go-live.
 
 1. **Base:** ensaio do banco do zero → testes automáticos (G) → LGPD, trocas e garantia (F).
 2. **Loja e atendimento (A):** entrada Solar × Mobilidade, loja sugerida e confirmada, WhatsApp com o nome da loja.
@@ -31,7 +31,15 @@
   **"Fale com o Binho"**: o botão flutuante e os botões de WhatsApp passam a mostrar **o nome da loja**
   ("Fale com a Intell Presidente Venceslau") com a **logo da Intell** (decidido em 22/11), sem parecer que a conversa é com ele.
 
-### A2. Alternar entre Solar e Mobilidade 📐
+### A2. Alternar entre Solar e Mobilidade 🚧
+- **Feito em 23/11/2026:** chave [☀️ Energia solar | 🛵 Mobilidade] no topo (pílula que desliza; no celular, linha própria
+  embaixo do logo); menu, catálogo, busca, WhatsApp e logo mudam com a área; categoria com área (painel); home solar com cara
+  de loja (vitrine com abas de kits, "orçamento em 1 minuto", prateleiras, banners da área, como funciona, perguntas, lojas
+  com WhatsApp de solar); banners por área (0055); WhatsApp de energia solar por loja (0054).
+- **Falta (próxima branch):** primeira visita em UMA tela com 2 passos (área → loja); cadastrar as lojas reais no banco de
+  desenvolvimento (Epitácio, Bataguassu real, WhatsApp de solar de cada uma).
+- **Decidido:** do site antigo (intellsolarmotors.com.br) só entram números, obras e depoimentos que a loja CONFIRMAR
+  (o antigo tinha textos de modelo: "500+ projetos", ISO, obras em outras cidades); "economia garantida" não entra (CDC).
 - **Chave no topo do site** para alternar entre as áreas (menu, cores e home mudam conforme a área).
 - **Primeira visita pelo endereço principal:** tela de escolha com as duas áreas lado a lado ("Energia solar" ou
   "Mobilidade elétrica"); a escolha fica lembrada.
@@ -52,7 +60,13 @@
 
 ## B. Energia solar
 
-### B1. Orçamento de energia solar pelo site 📐
+### B1. Orçamento de energia solar pelo site ✅
+- **Feito em 23/11/2026:** formulário sem login (conta de luz em arquivo PRIVADO, foto OU valor/consumo, perguntas por tipo de
+  imóvel, loja confirmada, até 3 pedidos por WhatsApp em 24 h, kit escolhido); painel Energia solar (leads: novo → em análise
+  → enviado → fechado/não fechou; conta por link de 10 min; assumir; anotação; WhatsApp do cliente); lead cadastrado pelo
+  vendedor; perguntas configuráveis; área "Energia solar" nos cargos; aviso no celular; LGPD. Migrations 0051 a 0053.
+- **Decidido:** a venda de energia solar SEMPRE fecha no WhatsApp com o vendedor; o painel guarda o lead, feche ou não.
+  A mensagem leva o link do pedido no painel (não um link aberto da conta de luz: LGPD).
 - **Painel + WhatsApp:** o pedido fica salvo no painel com status (novo, em análise, enviado, fechado) e a foto da
   conta de luz; o WhatsApp da loja abre com o resumo e o **link da foto** (o link do WhatsApp não leva arquivo).
 - **Campos:** nome, WhatsApp, cidade, foto da conta de luz, consumo e valor da conta, endereço da instalação, tipo de
@@ -62,6 +76,11 @@
 - A detalhar: tipos de resposta (escolha, texto, número, sim/não), loja que recebe (a selecionada, A3).
 
 ### B2. Kits de energia solar 📐
+- **Feito em 23/11/2026 (vitrine):** kit = produto de categoria Energia solar, sempre "só orçamento" (sem sacola, nunca
+  esgotado), ficha própria (kWp, kWh/mês, placas, potência da placa, inversor, m²), "a partir de R$", botão "Pedir orçamento
+  deste kit" (formulário com o kit escolhido). Um produto por tamanho de kit.
+- **Decidido:** a loja vende a INSTALAÇÃO COMPLETA, não material avulso. Placas, inversores e estruturas não aparecem no site:
+  entram depois do C como peças/materiais do estoque (composição do kit, custo, baixa por peça na instalação).
 - **Só orçamento:** o kit aparece com fotos, ficha técnica e "a partir de R$"; o botão abre o orçamento (B1).
 - **Kit = conjunto de itens do estoque** (painéis, inversor, estrutura…). Vender/instalar um kit **baixa cada peça**
   do estoque; a disponibilidade do kit = quantos dá para montar com as peças da loja.
@@ -71,6 +90,12 @@
 - **Orçamento final montado no painel:** kit + materiais + mão de obra + margem → **gera PDF** com a marca para
   mandar no WhatsApp.
 - A detalhar: a instalação fechada baixa os materiais do estoque; modelo do PDF.
+
+### B4. Agenda de instalação 📐
+- **Registrado em 23/11/2026:** quando o lead vira "Fechado", aparece "Agendar instalação". Calendário no painel (semana e mês),
+  por loja e equipe: data, horário, endereço, responsáveis, status (agendada → em andamento → concluída / remarcada), aviso
+  no celular e lembrete no dia anterior. Visita técnica antes do orçamento também pode entrar.
+- Na conclusão, baixa das peças do kit e dos materiais (liga com B2/B3, depois do C). Começa só no painel; Google Agenda depois.
 
 ---
 

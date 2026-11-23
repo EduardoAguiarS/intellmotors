@@ -66,6 +66,10 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
 
   const sb = createServiceClient();
 
+  // kit escolhido na página do produto (opcional)
+  const kitId = text(fd, "product_id", 40);
+  const { data: kit } = kitId ? await sb.from("products").select("id, name").eq("id", kitId).eq("active", true).maybeSingle() : { data: null };
+
   // perguntas do tipo de cliente (o servidor confere de novo)
   const { data: qs } = await sb
     .from("solar_questions")
@@ -117,6 +121,7 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
       bill_value_cents: valueCents,
       answers: answers as unknown as Json,
       message,
+      product_id: kit?.id ?? null,
       legal_version: LEGAL_VERSION,
     })
     .select("id, number")
@@ -137,6 +142,7 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
     `Nome: ${name}`,
     `Cidade: ${city}${state ? `/${state}` : ""}`,
     `Imóvel: ${typeLabel}`,
+    ...(kit ? [`Kit escolhido: ${kit.name}`] : []),
     `Conta de luz: ${conta}`,
     ...answers.slice(0, 6).map((a) => `${a.label}: ${answerText(a)}`),
     "",
