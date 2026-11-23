@@ -43,8 +43,9 @@ export async function PrivacySection({ marketing }: { marketing: boolean }) {
         <summary className="cursor-pointer font-semibold text-red">Excluir minha conta</summary>
         {abertos.length ? (
           <p className="mt-3 rounded-xl bg-amber/10 px-4 py-3 text-ink-2">
-            Você tem pedido em andamento ({abertos.map((o) => `#${o.number}`).join(", ")}). A conta pode ser excluída depois que
-            ele for entregue, retirado ou cancelado.
+            {abertos.length > 1 ? "Você tem pedidos em andamento" : "Você tem um pedido em andamento"} (
+            {abertos.map((o) => `#${o.number}`).join(", ")}). A conta pode ser excluída quando{" "}
+            {abertos.length > 1 ? "todos forem entregues, retirados ou cancelados" : "ele for entregue, retirado ou cancelado"}.
           </p>
         ) : (
           <form action={deleteAccount} className="mt-3 space-y-3">

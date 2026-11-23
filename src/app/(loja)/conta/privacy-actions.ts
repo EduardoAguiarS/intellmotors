@@ -32,7 +32,12 @@ export async function deleteAccount(fd: FormData) {
 
   const abertos = await openOrders(db, user.id);
   if (abertos.length)
-    back("erro", `Você tem pedido em andamento (${abertos.map((o) => `#${o.number}`).join(", ")}). A conta pode ser excluída depois que ele for entregue, retirado ou cancelado.`);
+    back(
+      "erro",
+      abertos.length > 1
+        ? `Você tem pedidos em andamento (${abertos.map((o) => `#${o.number}`).join(", ")}). A conta pode ser excluída quando todos forem entregues, retirados ou cancelados.`
+        : `Você tem um pedido em andamento (#${abertos[0].number}). A conta pode ser excluída quando ele for entregue, retirado ou cancelado.`,
+    );
 
   try {
     await anonymizeAccount(db, user.id);
