@@ -32,7 +32,7 @@ export function SolarQuoteForm({
   const [preparing, setPreparing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ number: number; storeName: string; waText: string } | null>(null);
+  const [done, setDone] = useState<{ code: string; storeName: string; waText: string } | null>(null);
   const [pending, start] = useTransition();
   const shown = useMemo(() => questionsFor(questions, type), [questions, type]);
 
@@ -76,7 +76,7 @@ export function SolarQuoteForm({
     start(async () => {
       const r = await createSolarQuote(fd);
       if (r.ok) {
-        setDone({ number: r.number, storeName: r.storeName, waText: r.waText });
+        setDone({ code: r.code, storeName: r.storeName, waText: r.waText });
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else setError(r.error);
     });
@@ -86,7 +86,7 @@ export function SolarQuoteForm({
     return (
       <div className="rounded-[28px] bg-white p-8 text-center sm:p-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-green/10 text-[32px]">☀️</div>
-        <h2 className="font-display mt-5 text-[28px] font-semibold">Pedido #{done.number} enviado</h2>
+        <h2 className="font-display mt-5 text-[28px] font-semibold">Pedido {done.code} enviado</h2>
         <p className="mx-auto mt-3 max-w-md text-[15px] text-muted">
           A equipe da <b className="text-ink">{done.storeName}</b> vai analisar a sua conta e responder pelo WhatsApp.
         </p>

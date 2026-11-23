@@ -26,7 +26,7 @@ export async function exportAccountData(db: Db, userId: string, email: string | 
     db.from("newsletter_subscribers").select("email, active, created_at").eq("user_id", userId),
     db
       .from("solar_quotes")
-      .select("number, created_at, status, name, whatsapp, email, city, state, cep, address, customer_type, bill_kwh, bill_value_cents, answers, message")
+      .select("code, created_at, status, name, whatsapp, email, city, state, cep, address, customer_type, bill_kwh, bill_value_cents, answers, message")
       .eq("user_id", userId)
       .order("created_at"),
   ]);

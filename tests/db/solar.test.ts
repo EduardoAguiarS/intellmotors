@@ -70,12 +70,13 @@ describe("regras do pedido", () => {
   });
 
   it("numera os pedidos e cria o aviso da equipe na loja do pedido", async () => {
-    const { data: p } = await db.from("solar_quotes").select("number").eq("id", pedidoB).single();
+    const { data: p } = await db.from("solar_quotes").select("number, code").eq("id", pedidoB).single();
     expect(p?.number).toBeGreaterThan(0);
+    expect(p?.code).toMatch(/^SOL-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/);
     const { data: n } = await db.from("staff_notifications").select("topic, store_id, title").eq("url", `/admin/solar/${pedidoB}`);
     expect(n).toHaveLength(1);
     expect(n?.[0]).toMatchObject({ topic: "solar", store_id: B });
-    expect(n?.[0].title).toContain("Orçamento solar #");
+    expect(n?.[0].title).toContain("Orçamento solar SOL-");
   });
 });
 
