@@ -354,6 +354,19 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 23/11/2026: loja escolhida, atendimento com o nome da loja e vitrine sem esgotados
+
+- **Primeira visita:** com duas ou mais lojas no site, aparece a janela **"Onde você está?"** para a pessoa escolher a
+  loja pelo CEP, pela localização do aparelho ou pela lista. Dá para fechar com "Só olhando".
+- **Antes de comprar ou conversar:** pôr na sacola, abrir o WhatsApp e ir ao checkout pedem a loja confirmada. Assim
+  ninguém escolhe um produto que está esgotado na loja onde vai comprar.
+- **Posição da loja no mapa:** campo novo em Painel → Lojas. Com ele, o botão "Usar minha localização" sugere a loja
+  mais perto (a localização do cliente fica só no aparelho dele) e o mapa da página da loja mostra o ponto exato.
+- **Atendimento:** o botão de ajuda passa a dizer "Fale com a Intell Presidente Venceslau" (nome da loja escolhida),
+  com o sol da logo da Intell.
+- **Vitrine da home:** produto esgotado na loja escolhida some dos destaques e volta sozinho quando repõe. No catálogo
+  ele continua aparecendo, com o selo "Esgotado".
+
 ### 22/11/2026
 
 - **Ensaio do banco do zero aprovado.** As 45 migrations subiram num projeto Supabase vazio sem erro. O ensaio achou

@@ -24,7 +24,7 @@
 
 ## A. Marca e estrutura do site
 
-### A1. Binho, IntellSolar e IntellMotors 🚧
+### A1. Binho, IntellSolar e IntellMotors ✅
 - **Um site só, com duas áreas** (Solar e Mobilidade): mesma conta de cliente, mesmo carrinho e mesmo painel.
 - **Binho com menos peso no atendimento:** o selo **"Escolha do Binho"** continua (forte na Mobilidade). Sai o
   **"Fale com o Binho"**: o botão flutuante e os botões de WhatsApp passam a mostrar **o nome da loja**
@@ -36,7 +36,7 @@
   "Mobilidade elétrica"); a escolha fica lembrada.
 - A detalhar: o que é comum às duas áreas (conta, carrinho, rodapé) e o que muda (catálogo, home, banners, cores).
 
-### A3. Loja selecionada e WhatsApp 🚧
+### A3. Loja selecionada e WhatsApp ✅
 - **Decidido em 22/11 (2ª rodada):** hoje o site NÃO pergunta a loja (usa a principal sem avisar). Com 2+ lojas no site:
   **janela "Onde você está?" na primeira visita** (CEP, "Usar minha localização" ou lista de lojas; dá para fechar com
   "Só olhando"). A loja precisa estar **confirmada pelo cliente** antes de **pôr na sacola**, de **abrir o WhatsApp** e do
@@ -299,7 +299,7 @@ Painel de números para acompanhar a loja e o sistema.
 
 Coisas pequenas, que podem entrar a qualquer momento (entre itens grandes), cada uma com teste.
 
-### M1. Produtos esgotados aparecendo em destaque 🚧
+### M1. Produtos esgotados aparecendo em destaque ✅
 Produto sem estoque continua nos destaques da home (ex.: "Ofertas da semana", "Escolha do Binho", carrosséis), ocupando
 espaço de vitrine com algo que o cliente não consegue comprar.
 - A conferir no código: quais blocos da home e do site usam "destaque" (featured_products, binho_pick, promoções) e se
