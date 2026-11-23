@@ -354,6 +354,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 23/11/2026: chamadas entre as áreas e troca de área mais clara
+
+- **Troca de área (chave ☀️ Energia solar | 🛵 Mobilidade):** ao tocar, aparece uma camada com o ícone e o nome da área até
+  a página nova ficar pronta (no mínimo meio segundo); as duas homes ficam pré-carregadas; a chave não aceita outro toque
+  durante a troca.
+- **Dica da chave:** "Novo: toque aqui para trocar…", uma vez só por aparelho; espera a janela da primeira visita fechar e
+  some ao tocar ou em 8 segundos.
+- **Chamadas cruzadas** (uma área apresenta a outra, como o "conheça também" das grandes lojas): bloco grande no fim de cada
+  home; linha "Nossas áreas" no rodapé de todas as páginas; cartão "Conheça também" no fim da página do produto (longe do
+  botão de comprar); cartão no pedido pago (só depois do pagamento confirmado) e no orçamento solar enviado.
+  Componente: src/components/store/cross-area.tsx.
+
 ### 23/11/2026: agenda de instalação
 
 - **Painel → Agenda:** semana e mês (no celular, lista por dia). Tipos: 🔎 visita técnica, ☀️ instalação, 🧽 manutenção e

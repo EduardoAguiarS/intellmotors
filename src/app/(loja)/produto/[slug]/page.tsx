@@ -14,6 +14,7 @@ import { Gallery } from "@/components/store/gallery";
 import { VariantProvider } from "@/components/store/variant-context";
 import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { SolarKitCta } from "@/components/store/solar-kit-cta";
+import { CrossAreaCard } from "@/components/store/cross-area";
 import { ALL_SPECS } from "@/lib/products";
 import { CepCheck } from "@/components/store/cep-check";
 import { SpecMeter } from "@/components/store/spec-meter";
@@ -256,6 +257,8 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
           )}
       </div>
       </VariantProvider>
+      {/* conheça também (abaixo de tudo, longe do botão de comprar) */}
+      <CrossAreaCard to={isSolar ? "mobilidade" : "solar"} lead="Conheça também" className="mt-5" />
     </div>
   );
 }

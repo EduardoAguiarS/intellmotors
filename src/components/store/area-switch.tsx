@@ -15,6 +15,13 @@ const LOOK: Record<SiteArea, { icon: string; name: string; bar: string }> = {
 };
 /** a camada de transição fica pelo menos este tempo (não "pisca" quando a troca é rápida) */
 const MIN_MS = 500;
+/** dica "Novo: troque aqui…" aparece uma vez só por aparelho */
+const HINT_KEY = "intell_area_hint";
+const markHintSeen = () => {
+  try {
+    localStorage.setItem(HINT_KEY, "1");
+  } catch {}
+};
 
 /** Garante a área certa ao abrir uma página de uma área por link direto (ex.: um kit solar). */
 export function useAreaCookie(area: SiteArea) {
@@ -43,6 +50,34 @@ export function AreaSwitch({ area, className = "" }: { area: SiteArea; className
   const [target, setTarget] = useState<SiteArea | null>(null);
   const [pending, start] = useTransition();
   const startedAt = useRef(0);
+  const [hint, setHint] = useState(false);
+
+  // dica da chave: espera não haver janela aberta (primeira visita, loja) e some sozinha em 8 s
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(HINT_KEY) === "1";
+    } catch {}
+    if (seen) return;
+    let show: ReturnType<typeof setTimeout> | undefined;
+    const poll = setInterval(() => {
+      if (document.querySelector('[role="dialog"], dialog[open]')) return;
+      clearInterval(poll);
+      show = setTimeout(() => setHint(true), 1200);
+    }, 800);
+    return () => {
+      clearInterval(poll);
+      if (show) clearTimeout(show);
+    };
+  }, []);
+  useEffect(() => {
+    if (!hint) return;
+    const t = setTimeout(() => {
+      setHint(false);
+      markHintSeen();
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [hint]);
 
   useEffect(() => setCur(area), [area]);
   // pré-carrega as duas homes: o toque já encontra boa parte pronta
@@ -60,6 +95,8 @@ export function AreaSwitch({ area, className = "" }: { area: SiteArea; className
 
   const go = (a: SiteArea) => {
     if (a === cur || target) return;
+    setHint(false);
+    markHintSeen();
     setCur(a);
     setTarget(a);
     startedAt.current = Date.now();
@@ -103,6 +140,24 @@ export function AreaSwitch({ area, className = "" }: { area: SiteArea; className
             </button>
           );
         })}
+        {hint && (
+          <span className="absolute left-1/2 top-full z-50 mt-3 w-[250px] -translate-x-1/2">
+            <span role="note" className="relative block rounded-2xl bg-[#14161A] px-4 py-3 text-left text-[13px] font-normal leading-snug text-white shadow-[0_18px_40px_-16px_rgba(20,22,26,.6)] motion-safe:animate-[heroIn_.3s_ease-out]">
+              <span aria-hidden className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-[#14161A]" />
+              <b className="text-[#FFB547]">Novo:</b> toque aqui para trocar entre energia solar e mobilidade elétrica.
+              <button
+                type="button"
+                onClick={() => {
+                  setHint(false);
+                  markHintSeen();
+                }}
+                className="mt-2 block font-semibold text-white/90 underline-offset-2 hover:underline"
+              >
+                Entendi
+              </button>
+            </span>
+          </span>
+        )}
       </div>
 
       {/* camada de transição: deixa claro que a troca está acontecendo */}
