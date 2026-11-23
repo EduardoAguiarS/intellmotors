@@ -270,3 +270,9 @@ body {
     cursor: not-allowed;
   }
 }
+
+/* barrinha da troca de área (chave Solar × Mobilidade) */
+@keyframes areaBar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}

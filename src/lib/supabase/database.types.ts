@@ -39,6 +39,107 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_staff: {
+        Row: {
+          appointment_id: string
+          user_id: string
+        }
+        Insert: {
+          appointment_id: string
+          user_id: string
+        }
+        Update: {
+          appointment_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_staff_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          address: string | null
+          city: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          customer_whatsapp: string | null
+          ends_at: string
+          id: string
+          kind: Database["public"]["Enums"]["appointment_kind"]
+          notes: string | null
+          quote_id: string | null
+          rescheduled_count: number
+          starts_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+          store_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          customer_whatsapp?: string | null
+          ends_at: string
+          id?: string
+          kind: Database["public"]["Enums"]["appointment_kind"]
+          notes?: string | null
+          quote_id?: string | null
+          rescheduled_count?: number
+          starts_at: string
+          status?: Database["public"]["Enums"]["appointment_status"]
+          store_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          customer_whatsapp?: string | null
+          ends_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["appointment_kind"]
+          notes?: string | null
+          quote_id?: string | null
+          rescheduled_count?: number
+          starts_at?: string
+          status?: Database["public"]["Enums"]["appointment_status"]
+          store_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "solar_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -1827,6 +1928,7 @@ export type Database = {
           title: string
           topic: string
           url: string
+          user_ids: string[] | null
         }
         Insert: {
           attempts?: number
@@ -1838,6 +1940,7 @@ export type Database = {
           title: string
           topic: string
           url?: string
+          user_ids?: string[] | null
         }
         Update: {
           attempts?: number
@@ -1849,6 +1952,7 @@ export type Database = {
           title?: string
           topic?: string
           url?: string
+          user_ids?: string[] | null
         }
         Relationships: [
           {
@@ -2441,6 +2545,11 @@ export type Database = {
       app_actor: { Args: never; Returns: string }
       app_trusted: { Args: never; Returns: boolean }
       app_via: { Args: never; Returns: string }
+      appointment_label: {
+        Args: { a: Database["public"]["Tables"]["appointments"]["Row"] }
+        Returns: string
+      }
+      appointments_reminder: { Args: never; Returns: number }
       brl_text: { Args: { p_cents: number }; Returns: string }
       can_store: { Args: { p_store: string }; Returns: boolean }
       cancel_order: {
@@ -2480,6 +2589,7 @@ export type Database = {
           title: string
           topic: string
           url: string
+          user_ids: string[] | null
         }[]
         SetofOptions: {
           from: "*"
@@ -2617,6 +2727,7 @@ export type Database = {
         Args: { p_action: string; p_module: string }
         Returns: boolean
       }
+      is_assigned: { Args: { p_appointment: string }; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       is_superadmin: { Args: never; Returns: boolean }
       mark_order_paid: { Args: { p_order: string }; Returns: undefined }
@@ -2632,6 +2743,17 @@ export type Database = {
       }
       notify_stock_alerts: {
         Args: { p_store: string; p_variant: string }
+        Returns: undefined
+      }
+      notify_users: {
+        Args: {
+          p_body: string
+          p_store: string
+          p_title: string
+          p_topic: string
+          p_url: string
+          p_users: string[]
+        }
         Returns: undefined
       }
       release_order_stock: {
@@ -2665,6 +2787,12 @@ export type Database = {
       }
     }
     Enums: {
+      appointment_kind: "visita" | "instalacao" | "manutencao" | "homologacao"
+      appointment_status:
+        | "agendado"
+        | "em_andamento"
+        | "concluido"
+        | "cancelado"
       coupon_kind: "percent" | "fixed"
       coupon_scope: "all" | "category" | "product" | "binho"
       delivery_method: "delivery" | "pickup"
@@ -2828,6 +2956,13 @@ export const Constants = {
   },
   public: {
     Enums: {
+      appointment_kind: ["visita", "instalacao", "manutencao", "homologacao"],
+      appointment_status: [
+        "agendado",
+        "em_andamento",
+        "concluido",
+        "cancelado",
+      ],
       coupon_kind: ["percent", "fixed"],
       coupon_scope: ["all", "category", "product", "binho"],
       delivery_method: ["delivery", "pickup"],

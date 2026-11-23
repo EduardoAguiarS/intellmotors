@@ -42,6 +42,7 @@ const nav: Item[] = [
   { group: "Vendas" },
   { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders" },
   { href: "/admin/solar", label: "Energia solar", short: "Solar", icon: "☀️", module: "solar" },
+  { href: "/admin/agenda", label: "Agenda", short: "Agenda", icon: "📅", module: null },
   { href: "/admin/liberacoes", label: "Liberação de vendas", short: "Liberações", icon: "📍", module: "releases" },
   { href: "/admin/cupons", label: "Cupons", short: "Cupons", icon: "🏷️", module: "coupons" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers" },

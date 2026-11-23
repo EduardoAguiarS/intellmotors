@@ -15,7 +15,7 @@ import { pushConfigured, sendPush } from "@/lib/push";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Notice = { id: number; topic: string; title: string; body: string | null; url: string; store_id: string | null };
+type Notice = { id: number; topic: string; title: string; body: string | null; url: string; store_id: string | null; user_ids?: string[] | null };
 type StaffRow = {
   user_id: string;
   all_stores: boolean;
@@ -71,7 +71,8 @@ export async function POST(req: Request) {
   for (const n of notices) {
     const users = new Set(
       staff
-        .filter((s) => canSee(s, n.topic) && inStore(s, n.store_id) && !(s.push_muted ?? []).includes(n.topic))
+        // aviso para pessoas (agenda, 0057): só elas; senão, todos da área na loja
+        .filter((s) => (n.user_ids?.length ? n.user_ids.includes(s.user_id) : canSee(s, n.topic) && inStore(s, n.store_id)) && !(s.push_muted ?? []).includes(n.topic))
         .map((s) => s.user_id)
     );
     const targets = subs.filter((s) => users.has(s.user_id) && !gone.has(s.id));
