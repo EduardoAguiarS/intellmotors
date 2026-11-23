@@ -181,13 +181,13 @@ export default async function Home() {
                     href={`/catalogo?categoria=${c.slug}`}
                     className="group flex h-full flex-col rounded-[24px] bg-white p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-26px_rgba(20,22,26,.45)]"
                   >
-                    <div className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-[18px] bg-[#EEF0F3]">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[#EEF0F3]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={catCover.get(c.slug)}
                         alt=""
                         loading="lazy"
-                        className="blend-photo max-h-[80%] max-w-[78%] object-contain transition duration-500 group-hover:scale-[1.05]"
+                        className="blend-photo absolute inset-0 m-auto max-h-[80%] max-w-[78%] object-contain transition duration-500 group-hover:scale-[1.05]"
                       />
                     </div>
                     <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
