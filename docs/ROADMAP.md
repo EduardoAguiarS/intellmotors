@@ -7,6 +7,7 @@
 > **Situação:** 💭 a desenhar · 📐 desenhado (decidido, pronto para detalhar e construir) · 🚧 em construção · ✅ pronto
 
 ## Ordem de construção (proposta de 21/11)
+- **Atualização (23/11):** A (sem A2) e M1 concluídos. Próximo: C (custos e relatórios), com S1 já e S2–S4 intercalados antes do go-live.
 
 1. **Base:** ensaio do banco do zero → testes automáticos (G) → LGPD, trocas e garantia (F).
 2. **Loja e atendimento (A):** entrada Solar × Mobilidade, loja sugerida e confirmada, WhatsApp com o nome da loja.
@@ -286,6 +287,12 @@ Emitir nota fiscal das vendas (pedido pago → nota emitida e enviada ao cliente
 
 ## L. Medição de métricas 💭
 
+- **Mapa de calor e onde o cliente desiste (23/11):** ferramenta gratuita, ligada SÓ para quem aceitou os cookies
+  (analyticsAllowed(), barra de cookies do F1), escondendo das gravações tudo o que é pessoal (CPF, endereço, cartão).
+  Opções: **PostHog** (sugerida: funis "viu → sacola → pagou", gravações, mapa de calor; grátis até 1 milhão de eventos e
+  5 mil gravações por mês; dados por 1 ano; limite de cobrança) ou **Microsoft Clarity** (mapa de calor e gravações sem
+  limite e sem plano pago; dados por 30 dias; apagar os dados de uma pessoa exige apagar o projeto). Decidir por enquete.
+
 Painel de números para acompanhar a loja e o sistema.
 - **Negócio:** vendas, ticket médio, conversão (visita → sacola → checkout → pago), abandono de carrinho, produtos mais
   vistos x mais vendidos, origem dos clientes (Instagram, Google, WhatsApp), por loja e por período.
@@ -294,6 +301,46 @@ Painel de números para acompanhar a loja e o sistema.
   D (perfil dos alunos dos cursos).
 - Perguntas (fazer quando chegar a vez): quais 5 números o dono quer ver todo dia? Dentro do painel (Dashboard) ou numa
   ferramenta externa? Metas por loja? Alertas (ex.: "nenhuma venda hoje até as 15h", "checkout com erro")?
+
+## S. Segurança (sem custo) 📐
+
+Registrado em 23/11. Já feito: regras de acesso (RLS) em todas as tabelas com testes de permissão, preços calculados no
+servidor, cargos com permissões e registro de quem fez o quê (audit_log), dependências atualizadas, direitos da LGPD.
+
+### S1. Contas e verificação em duas etapas (sem código; dá para começar já)
+- Duas etapas em GitHub, Vercel, Supabase, Mercado Pago, Google, e-mail e, depois, no registro do domínio.
+- Gerenciador de senhas (ex.: Bitwarden, gratuito) e uma senha diferente por serviço.
+- Só quem precisa tem acesso a cada conta; ao sair alguém da equipe, tirar o acesso no mesmo dia.
+- Vale também para as contas NOVAS da loja no go-live (docs/GO-LIVE.md).
+
+### S2. Login e clientes
+- Proteção contra robôs (Cloudflare Turnstile, gratuito; o login do Supabase já aceita) no cadastro, login e "esqueci a senha".
+- Verificação em duas etapas obrigatória para a equipe no painel (código de aplicativo autenticador, Supabase).
+- Senha mínima mais forte no cadastro.
+
+### S3. Site
+- Cabeçalhos de segurança no next.config.ts (impedir que outra página abra o site escondido, limitar scripts, HTTPS sempre).
+- Firewall da Vercel (gratuito): proteção contra sobrecarga automática; no Hobby, até 3 regras próprias, 1 delas de
+  limite de acessos (ex.: login e checkout).
+
+### S4. Revisão antes do go-live
+- Security Advisor do Supabase (painel) sem alertas.
+- Conferir que o webhook do Mercado Pago valida a assinatura (só o Mercado Pago marca pedido como pago).
+- Revisar uploads do painel (tipos e tamanhos de arquivo).
+
+### S5. Backup
+- O plano gratuito do Supabase não guarda cópias ("No backups" no painel). Cópia automática semanal pelo GitHub Actions,
+  CRIPTOGRAFADA (tem dados de clientes), com teste de restauração.
+
+### S6. Vigilância e incidente
+- Alertas de dependências com falha no GitHub e análise de código gratuita na pipeline.
+- Aviso de erros do site (já previsto em "comunicação e alcance").
+- Roteiro do que fazer se algo vazar (LGPD: comunicar a ANPD e os clientes afetados), ligado ao encarregado de privacidade.
+
+**Atenção (custo obrigatório, já previsto no GO-LIVE):** o plano Hobby da Vercel é para uso pessoal e não comercial;
+para vender, a produção precisa da Vercel Pro da loja.
+
+**Ordem sugerida:** S1 já; S2 a S4 antes do go-live, intercalados com o item C; S5 e S6 até o go-live.
 
 ## M. Ajustes rápidos 💭
 
