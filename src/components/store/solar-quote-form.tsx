@@ -9,6 +9,7 @@ import { askStore } from "@/lib/store-gate";
 import { SOLAR_CUSTOMER_TYPES, questionsFor, type SolarCustomerType, type SolarQuestion } from "@/lib/solar";
 import { createSolarQuote } from "@/app/(loja)/energia-solar/actions";
 import { useSiteContact } from "./site-contact";
+import { CrossAreaCard } from "./cross-area";
 
 const inputCls =
   "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15";
@@ -103,6 +104,7 @@ export function SolarQuoteForm({
             Voltar
           </Link>
         </div>
+        <CrossAreaCard to="mobilidade" lead="Enquanto isso, conheça também" className="mx-auto mt-8 max-w-md" />
       </div>
     );
   }

@@ -32,6 +32,9 @@
   ("Fale com a Intell Presidente Venceslau") com a **logo da Intell** (decidido em 22/11), sem parecer que a conversa é com ele.
 
 ### A2. Alternar entre Solar e Mobilidade ✅
+- **Feito em 23/11/2026 (noite):** troca de área com camada de transição (ícone e nome da área até a página ficar pronta),
+  homes pré-carregadas, dica "Novo: troque aqui…" (uma vez só) e chamadas cruzadas entre as áreas (fim das homes, rodapé,
+  página do produto, pedido pago e orçamento enviado).
 - **Concluído em 23/11/2026:** primeira visita em UMA tela com 2 passos ("O que você procura?" → "Onde você está?"); quem chega
   por uma página da área (ex.: /energia-solar ou um kit) pula o passo 1. Lojas reais no banco de desenvolvimento: Presidente
   Epitácio cadastrada (sem "Vende pelo site" até ter estoque e áreas de entrega); faltam horários, CEP/mapa de Epitácio e
@@ -61,6 +64,16 @@
 - Deixar claro em todo o site de qual loja é o estoque mostrado.
 
 ---
+
+### A4. Painel separado por área 📐
+- **Decidido em 23/11/2026 (enquete):** chave no topo do menu do painel **[☀️ Solar | 🛵 Mobilidade | ⚙️ Geral]**; o menu
+  mostra só a área escolhida, e a tela inicial mostra os números dela (solar: leads novos e instalações de hoje;
+  mobilidade: pedidos para separar e estoque baixo).
+- **Solar:** orçamentos, agenda, kits, perguntas do formulário, banners da home solar. **Mobilidade:** pedidos, produtos,
+  categorias, estoque, cupons, liberação de vendas, banners da home. **Geral:** clientes, suporte, lojas, áreas atendidas,
+  equipe e cargos, configurações, notificações.
+- **Cargos:** quem só tem permissões de uma área nem vê a chave (o painel já abre na área dele). **Multiloja:** o seletor
+  de loja continua no topo, valendo para as três áreas.
 
 ## B. Energia solar
 

@@ -4,10 +4,11 @@ import { getCategories } from "@/lib/catalog";
 import { BrandLogo } from "@/components/brand";
 import { CookieBar, CookieSettingsLink } from "@/components/store/cookie-bar";
 import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
+import { getSiteArea } from "@/lib/site-area";
 
 export async function StoreFooter() {
   // contato e endereço da loja que o site está mostrando (multiloja, etapa 4a); link para a página dela (fase 3)
-  const [categories, contact, store, stores] = await Promise.all([getCategories(), getSiteContact(), getSiteStore(), getOnlineStores()]);
+  const [categories, contact, store, stores] = await Promise.all([getCategories(await getSiteArea()), getSiteContact(), getSiteStore(), getOnlineStores()]);
   return (
     <footer className="mt-24 bg-bg text-[12px] text-muted">
       <div className="mx-auto max-w-[1200px] px-5">
@@ -58,6 +59,13 @@ export async function StoreFooter() {
               <Link href="/lojas" className="block py-1 hover:text-ink hover:underline">Todas as lojas</Link>
             )}
           </div>
+        </div>
+
+        {/* as duas áreas da loja, em todas as páginas */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-line py-4">
+          <span className="mr-1 font-semibold text-ink">Nossas áreas:</span>
+          <Link href="/energia-solar" className="rounded-full bg-white px-3.5 py-1.5 font-medium text-ink ring-1 ring-line transition hover:ring-ink/30">☀️ Energia solar</Link>
+          <Link href="/" className="rounded-full bg-white px-3.5 py-1.5 font-medium text-ink ring-1 ring-line transition hover:ring-ink/30">🛵 Mobilidade elétrica</Link>
         </div>
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">

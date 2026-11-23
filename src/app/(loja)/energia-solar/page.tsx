@@ -13,6 +13,7 @@ import { HeroShowcase, type HeroItem } from "@/components/store/hero-showcase";
 import { BannerStrip } from "@/components/store/banner-strip";
 import { ProductShelf } from "@/components/store/product-card";
 import { SolarQuickQuote } from "@/components/store/solar-quick-quote";
+import { CrossAreaBanner } from "@/components/store/cross-area";
 
 export const metadata: Metadata = {
   title: "Energia solar",
@@ -217,6 +218,8 @@ export default async function EnergiaSolarHome() {
             </div>
           </section>
         )}
+        {/* chamada para a outra área (antes do rodapé) */}
+        <CrossAreaBanner to="mobilidade" />
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { ArrowIcon, CardIcon, ChatIcon, KeyIcon, TruckIcon, WrenchIcon } from "@
 import { getSiteContact, getSiteStockMap } from "@/lib/site-store";
 import { inShowcase } from "@/lib/showcase";
 import { AreaSync } from "@/components/store/area-switch";
+import { CrossAreaBanner } from "@/components/store/cross-area";
 
 /** Para que serve cada categoria, na língua de quem vai usar. */
 const USE: Record<string, { title: string; text: string }> = {
@@ -262,6 +263,9 @@ export default async function Home() {
             </div>
           ))}
         </section>
+
+        {/* chamada para a outra área (antes do rodapé) */}
+        <CrossAreaBanner to="solar" />
 
         {all.length === 0 && (
           <p className="mt-16 rounded-[24px] bg-white px-6 py-16 text-center text-muted">Nenhum produto à venda ainda.</p>

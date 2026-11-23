@@ -9,6 +9,7 @@ import { waLink } from "@/lib/store";
 import { getStoreById, storeContact } from "@/lib/site-store";
 import { SLA_HOURS } from "@/lib/support";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
+import { CrossAreaCard } from "@/components/store/cross-area";
 import { CardPaymentForm, PixPayment } from "@/components/store/payment-panel";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { changePaymentMethod } from "./actions";
@@ -202,6 +203,8 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
               </p>
             )}
           </section>
+          {/* só depois do pagamento confirmado: nunca distrai quem ainda vai pagar */}
+          {o.status === "paid" && <CrossAreaCard to="solar" lead="Enquanto o seu pedido é separado" />}
         </div>
 
         <aside className="rounded-2xl border border-line bg-white p-6 lg:sticky lg:top-[140px]">
