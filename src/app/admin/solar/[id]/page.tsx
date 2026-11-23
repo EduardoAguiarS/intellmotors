@@ -87,6 +87,12 @@ export default async function SolarDetailPage({
             >
               Chamar no WhatsApp
             </a>}
+            {can(me, "agenda", "write") && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link href={`/admin/agenda/novo?lead=${q.id}&tipo=visita`} className={btn("default", "sm")}>🔎 Agendar visita técnica</Link>
+                <Link href={`/admin/agenda/novo?lead=${q.id}&tipo=instalacao`} className={btn("default", "sm")}>📅 Agendar instalação</Link>
+              </div>
+            )}
           </Card>
 
           <Card className="p-5">

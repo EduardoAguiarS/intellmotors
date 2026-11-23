@@ -354,6 +354,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 23/11/2026: agenda de instalação
+
+- **Painel → Agenda:** semana e mês (no celular, lista por dia). Tipos: 🔎 visita técnica, ☀️ instalação, 🧽 manutenção e
+  📋 homologação. "Só os meus" mostra só os compromissos em que você está escalado.
+- **Novo compromisso:** tipo, loja, data e hora, duração, cliente, WhatsApp, endereço e a **equipe escalada**. No pedido de
+  orçamento solar, os botões **Agendar visita técnica** e **Agendar instalação** já trazem os dados do cliente.
+- **Andamento:** agendado → em andamento → concluído (ou cancelado). Quem está escalado também muda o andamento, mas não a data.
+- **Avisos no celular:** quem é escalado recebe aviso ao ser escalado, quando o compromisso é remarcado ou cancelado, e um
+  **lembrete às 18h da véspera**. Para o cliente: **Avisar o cliente no WhatsApp**, com a mensagem pronta.
+- **Quem organiza:** cargos com a área **Agenda** (Equipe e cargos). Instaladores não precisam da área: veem os próprios
+  compromissos em "Minha agenda".
+
 ### 23/11/2026: primeira visita em 2 passos e código do orçamento
 
 - **Primeira visita:** a janela pergunta primeiro **"O que você procura?"** (Energia solar ou Mobilidade elétrica) e depois

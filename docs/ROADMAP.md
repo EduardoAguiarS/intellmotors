@@ -7,7 +7,7 @@
 > **Situação:** 💭 a desenhar · 📐 desenhado (decidido, pronto para detalhar e construir) · 🚧 em construção · ✅ pronto
 
 ## Ordem de construção (proposta de 21/11)
-- **Ordem (23/11, revisada):** B1 ✅ → loja solar ✅ (falta a 1ª visita em 2 passos e as lojas reais) → B4 agenda de instalação → C custos e relatórios → B2/B3 (kits ligados às peças, materiais, PDF, baixa na conclusão). S1 já; S2–S4 antes do go-live.
+- **Ordem (23/11, revisada):** B1 ✅ → loja solar ✅ → B4 agenda ✅ → C custos e relatórios → B2/B3 (kits ligados às peças, materiais, PDF, baixa na conclusão da instalação). S1 já; S2–S4 antes do go-live.
 
 1. **Base:** ensaio do banco do zero → testes automáticos (G) → LGPD, trocas e garantia (F).
 2. **Loja e atendimento (A):** entrada Solar × Mobilidade, loja sugerida e confirmada, WhatsApp com o nome da loja.
@@ -95,7 +95,14 @@
   mandar no WhatsApp.
 - A detalhar: a instalação fechada baixa os materiais do estoque; modelo do PDF.
 
-### B4. Agenda de instalação 📐
+### B4. Agenda de instalação ✅
+- **Feito em 23/11/2026:** Painel → Agenda (semana, mês e lista no celular; "Só os meus"); compromissos de visita técnica,
+  instalação, manutenção e homologação, por loja, com cliente, endereço, duração e equipe escalada (equipe do painel);
+  "Agendar visita técnica / instalação" a partir do lead solar (dados preenchidos); status agendado → em andamento →
+  concluído / cancelado (o instalador escalado também muda, mas não a data); remarcar conta quantas vezes; avisos no celular
+  para quem é escalado, remarcado e cancelado; lembrete da véspera às 18h (pg_cron); "Avisar o cliente no WhatsApp" com
+  a mensagem pronta. Área "Agenda" nos cargos. Migration 0057.
+- **Falta (com B2/B3):** baixa das peças do kit e dos materiais ao concluir a instalação.
 - **Registrado em 23/11/2026:** quando o lead vira "Fechado", aparece "Agendar instalação". Calendário no painel (semana e mês),
   por loja e equipe: data, horário, endereço, responsáveis, status (agendada → em andamento → concluída / remarcada), aviso
   no celular e lembrete no dia anterior. Visita técnica antes do orçamento também pode entrar.
@@ -370,6 +377,17 @@ servidor, cargos com permissões e registro de quem fez o quê (audit_log), depe
 para vender, a produção precisa da Vercel Pro da loja.
 
 **Ordem sugerida:** S1 já; S2 a S4 antes do go-live, intercalados com o item C; S5 e S6 até o go-live.
+
+## W. WhatsApp automático (API oficial da Meta) 📐
+
+Registrado em 23/11/2026. Hoje os avisos ao CLIENTE são "mensagem pronta" (o vendedor toca e envia, grátis); os da equipe são
+notificações no celular (push, grátis). Automático para o cliente só pela API oficial do WhatsApp Business:
+- Paga por mensagem: templates (o que a empresa inicia: confirmação, lembrete, "pagamento aprovado") são cobrados; desde
+  01/10/2026 até os templates de serviço com a conversa aberta. Grátis: 1.000 respostas/mês por número, dentro de 24 h
+  depois de o cliente escrever. Referência de custo no Brasil: cerca de US$ 0,0068 por mensagem de serviço.
+- Exige: conta Business verificada, número dedicado e modelos de mensagem aprovados pela Meta.
+- NÃO usar programas "gratuitos" que imitam o WhatsApp Web: violam as regras e o número da loja pode ser bloqueado.
+- Usos: confirmação e lembrete de agendamento (B4), instalação concluída, pedido pago e saiu para entrega.
 
 ## M. Ajustes rápidos 💭
 
