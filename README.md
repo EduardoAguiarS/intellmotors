@@ -88,3 +88,28 @@ Configuration com o domínio final.
 
 A cada implementação, atualizar `docs/DOCUMENTACAO.md` (seção afetada + Histórico) e este README
 quando mudar setup, estrutura ou situação.
+
+## Testes
+
+Testes automáticos com **Vitest**, rodando no Mac e a cada push no GitHub Actions (`.github/workflows/testes.yml`).
+Desenho completo e progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md), item G.
+
+| Comando | O que testa | Banco |
+|---|---|---|
+| `npm test` | Funções do código: preço, Pix, parcelas, datas, CEP, CPF, telefone (`tests/unit/`) | nenhum |
+| `npm run test:db` | Regras do banco: estoque e transferência, checkout e entrega, cupons, permissões, pagamento e expiração (`tests/db/`) | **só de testes** |
+
+**Banco dos testes de banco**
+- No Mac: projeto Supabase `intellmotors-testes` (São Paulo), com endereço e chaves no `.env.test.local` (fora do git).
+  Para recriar o arquivo: `npx supabase projects api-keys --project-ref pmtonejcxeikinsfplbe -o json` e montar
+  `SUPABASE_TEST_URL`, `SUPABASE_TEST_ANON_KEY` e `SUPABASE_TEST_SERVICE_ROLE_KEY`.
+- No GitHub Actions: um Supabase montado do zero a cada execução (todas as migrations + `supabase/seed.sql`).
+  Cada push também é um ensaio das migrations num banco vazio.
+- **Trava:** os testes se recusam a rodar no banco de desenvolvimento (`bhmorbmeiedtaltiabyy`).
+
+**Regras da casa**
+- Cada teste de banco cria os próprios dados (prefixo `teste-`) e apaga tudo no fim (`limpar()` em `tests/db/helpers.ts`).
+  Se a limpeza avisar que algo sobrou, corrigir a ordem em `limpar()`.
+- **Migration nova:** aplicar também no banco de testes (`npx supabase link --project-ref pmtonejcxeikinsfplbe`,
+  `npx supabase db push`) e **voltar o link** para o desenvolvimento (`bhmorbmeiedtaltiabyy`).
+- Regra de negócio nova ou alterada → teste novo ou ajustado no mesmo PR.
