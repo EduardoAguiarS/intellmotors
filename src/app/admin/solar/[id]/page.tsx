@@ -1,0 +1,176 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { can, requirePermission } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { canSeeStore, getStoreScope, shortStoreName } from "@/lib/admin-store";
+import { brl, fmtDate } from "@/lib/format";
+import { formatWhatsapp } from "@/lib/stores";
+import { waLink } from "@/lib/store";
+import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type SolarQuoteStatus } from "@/lib/solar";
+import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
+import { assignSolar, saveSolarNote, setSolarStatus } from "../actions";
+
+export const metadata = { title: "Pedido de energia solar" };
+
+const tone: Record<SolarQuoteStatus, Tone> = { new: "warn", analyzing: "info", sent: "info", won: "ok", lost: "neutral" };
+const FLOW: SolarQuoteStatus[] = ["new", "analyzing", "sent", "won", "lost"];
+
+export default async function SolarDetailPage({
+  params, searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; erro?: string }>;
+}) {
+  const me = await requirePermission("solar", "read");
+  const { id } = await params;
+  const { ok, erro } = await searchParams;
+  const supabase = await createClient();
+  const { data: q } = await supabase
+    .from("solar_quotes")
+    .select("*, store:stores(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!q) notFound();
+  const scope = await getStoreScope(me.user_id);
+  if (!canSeeStore(scope, q.store_id)) notFound();
+
+  const writable = can(me, "solar", "write");
+  const sb = createServiceClient();
+  // conta de luz: link temporário (10 min), só depois de conferir permissão e loja
+  const bill = q.bill_path ? (await sb.storage.from("solar-bills").createSignedUrl(q.bill_path, 600)).data?.signedUrl ?? null : null;
+  const isPdf = !!q.bill_path?.endsWith(".pdf");
+  const { data: handler } = q.handled_by
+    ? await sb.from("staff_users").select("display_name").eq("user_id", q.handled_by).maybeSingle()
+    : { data: null };
+
+  const type = SOLAR_CUSTOMER_TYPES.find((t) => t.id === q.customer_type);
+  const answers = (Array.isArray(q.answers) ? q.answers : []) as unknown as SolarAnswer[];
+  const status = q.status as SolarQuoteStatus;
+  const first = q.name.split(" ")[0];
+  const storeName = (q as unknown as { store: { name: string } | null }).store?.name ?? "";
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            ☀️ Pedido #{q.number} <Chip tone={tone[status]}>{SOLAR_STATUS[status].label}</Chip>
+          </span>
+        }
+        desc={`Recebido em ${fmtDate(q.created_at, "")}${storeName ? ` · ${shortStoreName(storeName)}` : ""}`}
+        actions={
+          <Link href="/admin/solar" className={btn("ghost", "sm")}>
+            ← Todos os pedidos
+          </Link>
+        }
+      />
+      <Flash ok={ok} erro={erro} />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-4">
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Cliente</h2>
+            <dl className="mt-3 grid gap-x-6 gap-y-2 text-[14px] sm:grid-cols-2">
+              <div><dt className="text-muted">Nome</dt><dd className="font-semibold">{q.name}</dd></div>
+              <div><dt className="text-muted">WhatsApp</dt><dd className="font-semibold">{formatWhatsapp(q.whatsapp)}</dd></div>
+              <div><dt className="text-muted">Cidade</dt><dd>{q.city}{q.state ? `/${q.state}` : ""}{q.cep ? ` · CEP ${q.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : ""}</dd></div>
+              <div><dt className="text-muted">E-mail</dt><dd>{q.email ?? "—"}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-muted">Endereço da instalação</dt><dd>{q.address ?? "—"}</dd></div>
+              <div><dt className="text-muted">Imóvel</dt><dd>{type ? `${type.icon} ${type.label}` : q.customer_type}</dd></div>
+              <div><dt className="text-muted">Conta de luz</dt><dd>{[q.bill_value_cents ? brl(q.bill_value_cents) : null, q.bill_kwh ? `${q.bill_kwh} kWh/mês` : null].filter(Boolean).join(" · ") || "ver arquivo"}</dd></div>
+            </dl>
+            <a
+              href={waLink(`Olá, ${first}! Aqui é da ${storeName || "Intell"}, sobre o seu pedido de orçamento de energia solar #${q.number}.`, q.whatsapp)}
+              target="_blank"
+              rel="noopener"
+              className="mt-4 inline-flex rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1DA851]"
+            >
+              Chamar no WhatsApp
+            </a>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Conta de luz</h2>
+            {bill ? (
+              isPdf ? (
+                <a href={bill} target="_blank" rel="noopener" className={`${btn("default", "sm")} mt-3`}>
+                  📄 Abrir o PDF da conta ↗
+                </a>
+              ) : (
+                <a href={bill} target="_blank" rel="noopener" className="mt-3 block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={bill} alt="Conta de luz enviada pelo cliente" className="max-h-[520px] w-auto rounded-xl border border-line" />
+                </a>
+              )
+            ) : (
+              <p className="mt-2 text-[14px] text-muted">O cliente não enviou a foto; informou o valor ou o consumo acima.</p>
+            )}
+            {bill && <p className="mt-2 text-[12px] text-muted">O link da conta vale por 10 minutos (arquivo privado). Recarregue a página para gerar outro.</p>}
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Respostas</h2>
+            {answers.length ? (
+              <dl className="mt-3 space-y-2 text-[14px]">
+                {answers.map((a) => (
+                  <div key={a.question_id}>
+                    <dt className="text-muted">{a.label}</dt>
+                    <dd className="font-semibold">{answerText(a)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-2 text-[14px] text-muted">Sem respostas às perguntas.</p>
+            )}
+            {q.message && (
+              <div className="mt-4 rounded-xl bg-bg p-3 text-[14px]">
+                <span className="text-muted">Mensagem do cliente:</span>
+                <p className="mt-1 whitespace-pre-wrap">{q.message}</p>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Andamento</h2>
+            <p className="mt-1 text-[13px] text-muted">Atendido por: <b className="text-ink">{handler?.display_name ?? "ninguém ainda"}</b></p>
+            {writable ? (
+              <>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {FLOW.map((s) => (
+                    <form key={s} action={setSolarStatus.bind(null, q.id, s)}>
+                      <button disabled={s === status} className={btn(s === status ? "dark" : "default", "sm")}>
+                        {SOLAR_STATUS[s].label}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+                {q.handled_by !== me.user_id && (
+                  <form action={assignSolar.bind(null, q.id)} className="mt-3">
+                    <button className={btn("soft", "sm")}>Assumir este pedido</button>
+                  </form>
+                )}
+              </>
+            ) : (
+              <p className="mt-3 text-[13px] text-muted">Seu cargo só pode ver os pedidos.</p>
+            )}
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Anotação interna</h2>
+            <p className="mt-1 text-[12.5px] text-muted">Só a equipe vê. Ex.: valor do orçamento enviado, data da visita, motivo de não fechar.</p>
+            <form action={saveSolarNote.bind(null, q.id)} className="mt-3">
+              <textarea name="admin_note" rows={6} maxLength={4000} defaultValue={q.admin_note ?? ""} disabled={!writable} className={inputCls} />
+              {writable && <button className={`${btn("dark", "sm")} mt-2`}>Salvar anotação</button>}
+            </form>
+          </Card>
+
+          <p className="px-1 text-[12px] text-muted">
+            Aceite da privacidade: versão {q.legal_version ?? "—"}. Atualizado em {fmtDate(q.updated_at, "")}.
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
