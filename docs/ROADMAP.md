@@ -150,6 +150,10 @@ Entram os três:
   mostrado na página do produto; a página de Garantia explica a regra geral (garantia legal de 90 dias para duráveis +
   a do fabricante/loja) e como acionar (chamado de Garantia no site).
 - **Páginas novas:** `/privacidade`, `/termos`, `/trocas-e-devolucoes`, `/garantia`, com links no rodapé.
+- **Andamento:** ✅ (a1, 22/11) textos-rascunho em `docs/legal/` + as 4 páginas lendo esses arquivos + rodapé.
+  ✅ (a2, 22/11) garantia: `0047` (products.warranty + store_settings.default_warranty, começa com "12 meses"),
+  campo no cadastro do produto e em Configurações; a página do produto mostra a do produto ou a padrão.
+  Próximo (b): aceite versionado no cadastro, caixinha de ofertas, barra de cookies, baixar/excluir meus dados.
 - **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
 ## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)

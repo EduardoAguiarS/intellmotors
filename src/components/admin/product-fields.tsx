@@ -11,6 +11,7 @@ type ProductLike = {
   description: string | null;
   specs: unknown;
   category_id: string | null;
+  warranty?: string | null;
 };
 
 export function ProductInfoFields({ product, categories }: { product?: ProductLike; categories: Category[] }) {
@@ -70,6 +71,12 @@ export function ProductInfoFields({ product, categories }: { product?: ProductLi
             </Field>
           ))}
         </div>
+      </Section>
+
+      <Section title="Garantia" desc="Deixe em branco para usar a garantia padrão da loja (Configurações).">
+        <Field label="Garantia deste produto" hint='Ex.: "12 meses no motor e na controladora, 6 meses na bateria".'>
+          <input name="warranty" maxLength={200} defaultValue={product?.warranty ?? ""} placeholder="Padrão da loja" className={inputCls} />
+        </Field>
       </Section>
     </>
   );

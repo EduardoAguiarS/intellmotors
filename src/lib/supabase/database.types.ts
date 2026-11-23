@@ -1110,6 +1110,7 @@ export type Database = {
           updated_by: string | null
           updated_via: string | null
           video_path: string | null
+          warranty: string | null
         }
         Insert: {
           active?: boolean | null
@@ -1135,6 +1136,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           video_path?: string | null
+          warranty?: string | null
         }
         Update: {
           active?: boolean | null
@@ -1160,6 +1162,7 @@ export type Database = {
           updated_by?: string | null
           updated_via?: string | null
           video_path?: string | null
+          warranty?: string | null
         }
         Relationships: [
           {
@@ -1825,6 +1828,7 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           created_via: string | null
+          default_warranty: string
           id: number
           interest_free_installments: number
           max_installments: number
@@ -1845,6 +1849,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          default_warranty?: string
           id?: number
           interest_free_installments?: number
           max_installments?: number
@@ -1865,6 +1870,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           created_via?: string | null
+          default_warranty?: string
           id?: number
           interest_free_installments?: number
           max_installments?: number

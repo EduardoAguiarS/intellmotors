@@ -48,3 +48,10 @@ export const getOwner = cache(async (): Promise<Owner> => {
     photo: photoPath ? bannerImageUrl(photoPath) : null,
   };
 });
+
+/** Garantia padrão da loja (Painel → Configurações), usada nos produtos sem garantia própria (0047, ROADMAP F1). */
+export const getDefaultWarranty = cache(async (): Promise<string> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("store_settings").select("default_warranty").eq("id", 1).maybeSingle();
+  return data?.default_warranty || "12 meses";
+});
