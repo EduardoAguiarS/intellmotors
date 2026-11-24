@@ -65,7 +65,13 @@
 
 ---
 
-### A4. Painel separado por área 📐
+### A4. Painel separado por área ✅
+- **Feito em 24/11/2026:** chave [☀️ Solar | 🛵 Mobilidade | ⚙️ Geral] na lateral (no celular, embaixo do logo); menu e barra de
+  baixo do celular só com a área escolhida; a área segue a página aberta (um aviso que abre um pedido leva para Mobilidade);
+  bolinha vermelha na área escondida que tem pendência; Kits, Categorias e Banners filtrados pela área (subir/descer troca só
+  com o vizinho da mesma tela); tela inicial de Solar (novos, em análise, enviados, fechados em 30 dias, agenda da semana) e de
+  Geral (chamados e atalhos); Agenda aparece só para quem tem a área no cargo ou foi escalado.
+- **Falta (fica para depois):** em "Banners da home solar" ainda aparecem os destaques e a janela da home de mobilidade.
 - **Decidido em 23/11/2026 (enquete):** chave no topo do menu do painel **[☀️ Solar | 🛵 Mobilidade | ⚙️ Geral]**; o menu
   mostra só a área escolhida, e a tela inicial mostra os números dela (solar: leads novos e instalações de hoje;
   mobilidade: pedidos para separar e estoque baixo).

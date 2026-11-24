@@ -1,3 +1,4 @@
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -54,7 +55,9 @@ export default async function HomeAdminPage({
     supabase.from("home_popup").select("active, media_path, media_type, cta_text, cta_link, allow_reply, instagram_url").eq("id", 1).maybeSingle(),
   ]);
 
-  const banners = (bannerRows ?? []) as Banner[];
+  // painel por área (ROADMAP A4): banners da área escolhida e os de "todas"
+  const area = await getAdminAreaCookie();
+  const banners = ((bannerRows ?? []) as Banner[]).filter((b) => !area || area === "geral" || b.area === "todas" || b.area === area);
   const featured = (featuredRows ?? []) as unknown as Featured[];
   const editing = banners.find((b) => b.id === editar) ?? null;
   const featuredIds = new Set(featured.map((f) => f.product_id));
@@ -63,10 +66,10 @@ export default async function HomeAdminPage({
   return (
     <>
       <PageHeader
-        title="Home e destaques"
+        title={area === "solar" ? "Banners da home solar" : "Home e destaques"}
         desc="O que aparece na página inicial da loja."
         actions={
-          <Link href="/" target="_blank" className={btn("default", "sm")}>
+          <Link href={area === "solar" ? "/energia-solar" : "/"} target="_blank" className={btn("default", "sm")}>
             Ver a home ↗
           </Link>
         }
@@ -199,7 +202,7 @@ export default async function HomeAdminPage({
                   </Field>
                   <div className="mt-5">
                     <Field label="Área do site" hint="Em qual home o banner aparece.">
-                    <select name="area" defaultValue={editing?.area ?? "mobilidade"} className={inputCls}>
+                    <select name="area" defaultValue={editing?.area ?? (area === "solar" ? "solar" : "mobilidade")} className={inputCls}>
                       <option value="mobilidade">🛵 Mobilidade</option>
                       <option value="solar">☀️ Energia solar</option>
                       <option value="todas">As duas</option>

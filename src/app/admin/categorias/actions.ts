@@ -53,10 +53,13 @@ export async function saveCategory(id: string | null, fd: FormData) {
 export async function moveCategory(id: string, dir: "up" | "down") {
   await guard();
   const supabase = await createClient();
-  const { data } = await supabase.from("categories").select("id, sort_order").order("sort_order").order("name");
+  const { data } = await supabase.from("categories").select("id, sort_order, area").order("sort_order").order("name");
   const list = data ?? [];
   const i = list.findIndex((c) => c.id === id);
-  const j = dir === "up" ? i - 1 : i + 1;
+  // painel por área (ROADMAP A4): troca com a vizinha da MESMA área (a tela mostra uma área por vez)
+  const step = dir === "up" ? -1 : 1;
+  let j = i + step;
+  while (j >= 0 && j < list.length && (list[j].area === "solar") !== (list[i]?.area === "solar")) j += step;
   if (i < 0 || j < 0 || j >= list.length) return;
   // renumera tudo (10, 20, 30…) já trocando os dois de lugar
   [list[i], list[j]] = [list[j], list[i]];

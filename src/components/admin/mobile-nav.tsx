@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OPEN_INSTALL_EVENT, isStandaloneApp } from "./install-app";
 import { LogoutForm } from "./push-device";
+import { useAdminArea } from "./admin-area";
+import { ADMIN_AREAS, AREA_PRIMARY } from "@/lib/admin-area";
 
 /*
  * Navegação do painel no celular (some a partir de 1024 px, onde a lateral aparece).
@@ -14,8 +16,7 @@ import { LogoutForm } from "./push-device";
 
 export type MobileNavItem = { href: string; label: string; short: string; icon: string; group: string; badge: number };
 
-/** Ordem de prioridade para a barra de baixo; o que o cargo não vê é pulado. */
-const PRIMARY = ["/admin", "/admin/pedidos", "/admin/liberacoes", "/admin/suporte", "/admin/produtos", "/admin/estoque"];
+/* barra de baixo: as telas mais usadas da área escolhida (AREA_PRIMARY em lib/admin-area); o que o cargo não vê é pulado */
 
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
 
@@ -28,8 +29,14 @@ function Badge({ n }: { n: number }) {
   );
 }
 
-export function AdminMobileNav({ items, name, role }: { items: MobileNavItem[]; name: string; role: string }) {
+export function AdminMobileNav({ name, role }: { name: string; role: string }) {
   const pathname = usePathname();
+  // painel por área (ROADMAP A4): Início e Avisos sempre; o resto, só da área escolhida
+  const { area, items: all } = useAdminArea();
+  const areaInfo = ADMIN_AREAS.find((a) => a.id === area);
+  const items: MobileNavItem[] = all
+    .filter((i) => i.area === null || i.area === area)
+    .map((i) => ({ href: i.href, label: i.label, short: i.short, icon: i.icon, group: i.area === null ? "Início" : (areaInfo?.icon ?? "") + " " + (areaInfo?.label ?? ""), badge: i.badge }));
   const [open, setOpen] = useState(false);
   const [standalone, setStandalone] = useState(false);
 
@@ -47,7 +54,7 @@ export function AdminMobileNav({ items, name, role }: { items: MobileNavItem[]; 
     };
   }, [open]);
 
-  const primary = PRIMARY.map((h) => items.find((i) => i.href === h)).filter((i): i is MobileNavItem => !!i).slice(0, 4);
+  const primary = AREA_PRIMARY[area].map((h) => items.find((i) => i.href === h)).filter((i): i is MobileNavItem => !!i).slice(0, 4);
   const rest = items.filter((i) => !primary.includes(i));
   const restBadge = rest.reduce((s, i) => s + i.badge, 0);
   const restActive = rest.some((i) => isActive(pathname, i.href));
