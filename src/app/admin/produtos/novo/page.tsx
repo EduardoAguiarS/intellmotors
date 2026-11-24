@@ -15,7 +15,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
   const { erro } = await searchParams;
   const supabase = await createClient();
   const [{ data: categories }, settings] = await Promise.all([
-    supabase.from("categories").select("id, name, area").eq("active", true).order("sort_order"),
+    supabase.from("categories").select("id, name, area, site_visible").eq("active", true).order("sort_order"),
     getSettings(),
   ]);
 

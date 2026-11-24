@@ -19,6 +19,7 @@ import { ProductVideoInput } from "@/components/admin/product-video-input";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
 import { getStoreScope, stockForScope, type ScopedStock } from "@/lib/admin-store";
 import { Authorship, ChangeHistory } from "@/components/admin/authorship";
+import { KitComposition, type KitItemRow, type PartOption } from "@/components/admin/kit-composition";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -60,11 +61,25 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
       )
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("categories").select("id, name, area").order("sort_order"),
+    supabase.from("categories").select("id, name, area, site_visible").order("sort_order"),
     getSettings(),
   ]);
   if (!data) notFound();
   const product = data as unknown as Product;
+  // kit solar (categoria solar que aparece no site): composição com as peças (categorias fora do site), ROADMAP B2
+  const cat = (categories ?? []).find((c) => c.id === product.category_id);
+  const isKit = cat?.area === "solar" && cat.site_visible !== false;
+  let kitItems: KitItemRow[] = [];
+  let parts: PartOption[] = [];
+  if (isKit) {
+    const partCats = (categories ?? []).filter((c) => c.site_visible === false).map((c) => c.id);
+    const [k, pr] = await Promise.all([
+      supabase.from("kit_items").select("part_id, quantity, unit, part:products!kit_items_part_id_fkey(id, name, code, specs)").eq("kit_id", product.id).order("sort_order"),
+      supabase.from("products").select("id, name, code, specs").in("category_id", partCats.length ? partCats : ["00000000-0000-0000-0000-000000000000"]).order("name"),
+    ]);
+    kitItems = (k.data ?? []) as unknown as KitItemRow[];
+    parts = (pr.data ?? []) as unknown as PartOption[];
+  }
   const images = sortImages(product.images);
   // multiloja: o saldo mostrado segue a loja escolhida no seletor (em "Todas as lojas", a soma, com cada loja embaixo)
   const scope = await getStoreScope(staff.user_id);
@@ -239,6 +254,8 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
           </Section>
         </Card>
       </div>
+
+      {isKit && <KitComposition kitId={product.id} items={kitItems} parts={parts} canWrite={canWrite} />}
 
       {/* Variações */}
       <Card className="mt-5 p-6">

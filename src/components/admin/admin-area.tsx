@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ADMIN_AREAS, ADMIN_AREA_COOKIE, activeHref, areaOfPath, type AdminArea } from "@/lib/admin-area";
 
 /*
@@ -121,9 +121,10 @@ export function AdminAreaSwitch({ variant = "side", className = "" }: { variant?
 export function AdminSideNav() {
   const { area, items } = useAdminArea();
   const pathname = usePathname();
+  const search = useSearchParams();
   const fixed = items.filter((i) => i.area === null);
   const mine = items.filter((i) => i.area === area);
-  const active = activeHref(pathname, [...fixed, ...mine].map((i) => i.href));
+  const active = activeHref(pathname, [...fixed, ...mine].map((i) => i.href), search.toString());
   const link = (i: AdminNavItem) => {
     const on = i.href === active;
     return (

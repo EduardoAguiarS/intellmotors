@@ -17,7 +17,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   const supabase = await createClient();
 
   const [{ data }, { data: prods }] = await Promise.all([
-    supabase.from("categories").select("id, name, slug, icon, description, sort_order, active, area").order("sort_order").order("name"),
+    supabase.from("categories").select("id, name, slug, icon, description, sort_order, active, area, site_visible").order("sort_order").order("name"),
     supabase.from("products").select("category_id, active"),
   ]);
   // painel por área (ROADMAP A4): em Solar, as categorias de kits; em Mobilidade, as outras
@@ -78,7 +78,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                       {ps.length}
                       {ps.some((p) => !p.active) && <span className="text-xs text-muted"> ({ps.filter((p) => p.active).length} ativos)</span>}
                     </td>
-                    <td data-label="Status" className="px-4 py-3"><Chip tone={c.active ? "ok" : "neutral"}>{c.active ? "Ativa" : "Inativa"}</Chip></td>
+                    <td data-label="Status" className="px-4 py-3"><Chip tone={c.active ? "ok" : "neutral"}>{c.active ? "Ativa" : "Inativa"}</Chip>{" "}{(c as { site_visible?: boolean }).site_visible === false && <Chip tone="neutral">Só no painel</Chip>}</td>
                     <td data-actions className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1.5">
                         <Link href={`/admin/produtos?cat=${c.id}&status=todos`} className={btn("ghost", "sm")}>Ver produtos</Link>
@@ -120,6 +120,14 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                   <input type="hidden" name="sort_order" value={editing?.sort_order ?? (cats.length + 1) * 10} />
                   <div className="mt-5">
                     <Toggle name="active" defaultChecked={editing ? editing.active !== false : true} label="Ativa" hint="Inativa some do menu e dos filtros. Os produtos continuam no painel." />
+                  </div>
+                  <div className="mt-3">
+                    <Toggle
+                      name="site_visible"
+                      defaultChecked={editing ? (editing as { site_visible?: boolean }).site_visible !== false : true}
+                      label="Aparece no site"
+                      hint="Desligada: a categoria e os produtos dela ficam só no painel (ex.: peças solares que montam os kits)."
+                    />
                   </div>
                 </Section>
                 {canWrite && (
