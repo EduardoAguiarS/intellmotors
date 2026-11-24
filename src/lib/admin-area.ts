@@ -15,14 +15,13 @@ export const ADMIN_AREA_COOKIE = "painel_area";
 
 export const isAdminArea = (v: unknown): v is AdminArea => v === "solar" || v === "mobilidade" || v === "geral";
 
-/** telas que pertencem a uma área só; as comuns (Painel, Notificações, Produtos, Categorias, Home) seguem a área escolhida */
+/** telas que pertencem a uma área só; as comuns (Painel, Notificações, Produtos, Categorias, Estoque, Home) seguem a área escolhida */
 const PATH_AREA: [string, AdminArea][] = [
   ["/admin/solar", "solar"],
   ["/admin/agenda", "solar"],
   ["/admin/pedidos", "mobilidade"],
   ["/admin/liberacoes", "mobilidade"],
   ["/admin/cupons", "mobilidade"],
-  ["/admin/estoque", "mobilidade"],
   ["/admin/clientes", "geral"],
   ["/admin/suporte", "geral"],
   ["/admin/lojas", "geral"],
