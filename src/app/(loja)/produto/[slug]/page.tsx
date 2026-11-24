@@ -110,7 +110,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   const images = sortImages(p.images).map((i) => ({ src: publicImageUrl(i.storage_path), variantId: i.variant_id }));
 
   // garantia do produto ou a padrão da loja (0047, ROADMAP F1)
-  const garantia = p.warranty || (await getDefaultWarranty());
+  const garantia = fmtWarranty(p.warranty || (await getDefaultWarranty()));
   // área solar (ou "só orçamento"): sem sacola, sem frete; o botão abre o orçamento com o kit (ROADMAP A2/B2)
   const isSolar = p.category?.area === "solar";
   const quote = isSolar || !!(p as { quote_only?: boolean | null }).quote_only;
@@ -190,13 +190,18 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
             </div>
           )}
 
-          <hr className="my-5 border-line" />
-          {multiStore && !quote && (
-            <p className="mb-3 text-[13px] text-muted">
-              📍 Estoque e entrega de <b className="text-ink">{contact.name}</b>
-            </p>
+          {/* kit/orçamento não tem frete nem CEP: sem esse bloco, sobravam duas linhas seguidas */}
+          {!quote && (
+            <>
+              <hr className="my-5 border-line" />
+              {multiStore && (
+                <p className="mb-3 text-[13px] text-muted">
+                  📍 Estoque e entrega de <b className="text-ink">{contact.name}</b>
+                </p>
+              )}
+              <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} pickupAddress={contact.address} />
+            </>
           )}
-          {!quote && <CepCheck freeShipping={p.free_shipping} extraCents={p.shipping_extra_cents} priceCents={def.price} pickupAddress={contact.address} />}
 
           <hr className="my-5 border-line" />
           <ul className="space-y-2 text-[13px] text-muted">
@@ -210,7 +215,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
             <li className="flex items-center gap-2">
               <WrenchIcon className="text-[16px] text-blue" />
               <span>
-                Assistência técnica própria e garantia de {garantia} ·{" "}
+                Assistência técnica própria{garantia ? ` e garantia de ${garantia}` : ""} ·{" "}
                 <Link href="/suporte?tipo=maintenance" className="font-semibold text-blue-700 hover:underline">
                   Abrir chamado
                 </Link>
@@ -261,4 +266,11 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
       <CrossAreaCard to={isSolar ? "mobilidade" : "solar"} lead="Conheça também" className="mt-5" />
     </div>
   );
+}
+
+/** Garantia digitada só com o número ("12") vira "12 meses"; textos completos ficam como estão. */
+function fmtWarranty(w: string | null | undefined): string {
+  const t = (w ?? "").trim();
+  if (/^\d+$/.test(t)) return `${t} ${t === "1" ? "mês" : "meses"}`;
+  return t;
 }
