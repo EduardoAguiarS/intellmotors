@@ -147,3 +147,40 @@ export async function stockTransfer(variantId: string, fd: FormData) {
   refresh();
   back("ok", `Transferência registrada: ${qty} un. de ${fromName} para ${toName}.`, variantId);
 }
+
+/**
+ * Informar custo do que já está na prateleira (0060): define o custo médio por loja sem mexer no saldo.
+ * Precisa da área "Custo e margem" com edição e acesso à(s) loja(s). Só os campos preenchidos são salvos.
+ */
+export async function stockSetCosts(fd: FormData) {
+  function fail(msg: string): never {
+    redirect(`${PATH}?custos=1&erro=${encodeURIComponent(msg)}#custos`);
+  }
+  const staff = await getStaff();
+  if (!staff || !can(staff, "costs", "write")) fail("Seu cargo não pode informar custo.");
+  const scope = await getStoreScope(staff.user_id);
+  const target = text(fd, "store_id");
+  const stores = target === "todas" ? scope.stores.map((s) => s.id) : [target];
+  if (!stores.length || stores.some((id) => !id || !canSeeStore(scope, id))) fail("Você não tem acesso a essa loja.");
+
+  const items: [string, number][] = [];
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("cost_")) continue;
+    const cents = parseBRL(v);
+    if (cents == null) continue;
+    if (Number.isNaN(cents) || cents < 0) fail("Custo inválido: use números como 1.234,56.");
+    items.push([k.slice(5), cents]);
+  }
+  if (!items.length) fail("Preencha o custo de pelo menos um item.");
+
+  const db = createServiceClient();
+  for (const storeId of stores) {
+    for (const [variantId, cents] of items) {
+      const { error } = await db.rpc("set_stock_cost", { p_actor: staff.user_id, p_store: storeId, p_variant: variantId, p_cost: cents });
+      if (error) fail(`Erro ao salvar o custo: ${error.message}`);
+    }
+  }
+
+  refresh();
+  redirect(`${PATH}?ok=${encodeURIComponent(`Custo salvo em ${items.length} item(ns)${stores.length > 1 ? ` em ${stores.length} lojas` : ""}.`)}`);
+}

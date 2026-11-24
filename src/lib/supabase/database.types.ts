@@ -2865,6 +2865,15 @@ export type Database = {
         Returns: string
       }
       run_mp_reconcile: { Args: never; Returns: number }
+      set_stock_cost: {
+        Args: {
+          p_actor: string
+          p_cost: number
+          p_store: string
+          p_variant: string
+        }
+        Returns: undefined
+      }
       solar_new_code: { Args: never; Returns: string }
       transfer_stock: {
         Args: {
