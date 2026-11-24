@@ -2,12 +2,12 @@ import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
-import { brl, fmtDayTime } from "@/lib/format";
+import { brl, centsToInput, fmtDayTime } from "@/lib/format";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { stockAdjust, stockEntry, stockTransfer } from "./actions";
+import { stockAdjust, stockEntry, stockSetCosts, stockTransfer } from "./actions";
 
 export const metadata = { title: "Estoque" };
 
@@ -51,13 +51,14 @@ const label = (v: Variant) => `${v.product?.name ?? "?"}${v.name !== "Padrão" ?
 /** "Intell Presidente Venceslau" → "Presidente Venceslau" (etiquetas curtas) */
 const shortName = (name: string) => name.replace(/^Intell\s+/i, "");
 
-type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; transferir?: string; ok?: string; erro?: string };
+type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; transferir?: string; custos?: string; ok?: string; erro?: string };
 
 export default async function EstoquePage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requirePermission("inventory", "read");
   const canWrite = can(staff, "inventory", "write");
   const canCost = can(staff, "costs", "read"); // custo e margem: só quem tem a área "Custo e margem" (0059)
-  const { q = "", filtro = "todos", variante, ajustar, transferir, ok, erro } = await searchParams;
+  const canCostWrite = can(staff, "costs", "write"); // informar custo do que já está na prateleira (0060)
+  const { q = "", filtro = "todos", variante, ajustar, transferir, custos, ok, erro } = await searchParams;
   const supabase = await createClient();
   const db = createServiceClient();
 
@@ -193,6 +194,12 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   }, 0);
   const noCost = all.filter((v) => v.stock > 0 && !costOf.has(v.id)).length;
 
+  // "Informar custo" (0060): itens da tela, primeiro os sem custo e com saldo
+  const costing = custos === "1" && canCostWrite;
+  const costList = variants
+    .slice()
+    .sort((a, b) => Number(costOf.has(a.id)) - Number(costOf.has(b.id)) || Number(b.stock > 0) - Number(a.stock > 0));
+
   return (
     <>
       <PageHeader
@@ -207,7 +214,14 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
             "O saldo só muda por movimentação: entrada, venda, reserva, devolução ou ajuste."
           )
         }
-        actions={canWrite && !solar && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
+        actions={
+          (canCostWrite || (canWrite && !solar)) && (
+            <div className="flex flex-wrap gap-2">
+              {canCostWrite && <Link href="/admin/estoque?custos=1#custos" className={btn("default", "sm")}>Informar custo</Link>}
+              {canWrite && !solar && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
+            </div>
+          )
+        }
       />
       <Flash ok={ok} erro={erro} />
 
@@ -226,13 +240,73 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
           <Card className="p-4">
             <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Itens sem custo</span>
             <b className={`mt-1 block text-xl ${noCost > 0 ? "text-amber" : ""}`}>{noCost}</b>
-            <span className="block text-xs text-muted">{noCost > 0 ? "Com saldo e sem custo: informe na próxima entrada" : "Tudo com custo"}</span>
+            <span className="block text-xs text-muted">{noCost > 0 ? "Com saldo e sem custo" : "Tudo com custo"}</span>
+            {noCost > 0 && canCostWrite && (
+              <Link href="/admin/estoque?custos=1#custos" className="mt-1 inline-block text-[13px] font-semibold text-brand-700">
+                Informar custos →
+              </Link>
+            )}
           </Card>
         </div>
       )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <div className="space-y-5">
+          {costing && (
+            <div id="custos" className="scroll-mt-24">
+              <Card className="p-6">
+                <form action={stockSetCosts}>
+                  <Section
+                    first
+                    title="Informar custo"
+                    desc="Custo por unidade do que já está na prateleira. Não muda o saldo e fica no histórico com o seu nome. Só os campos preenchidos são salvos."
+                  >
+                    {store || !scope.multi ? (
+                      <input type="hidden" name="store_id" value={entryDefault?.id ?? ""} />
+                    ) : (
+                      <Field label="Aplicar em" required>
+                        <select name="store_id" required defaultValue="todas" className={inputCls}>
+                          <option value="todas">Todas as minhas lojas</option>
+                          {scope.stores.map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
+                    <table className="rtable mt-3 w-full text-sm">
+                      <tbody>
+                        {costList.map((v) => (
+                          <tr key={v.id} className="border-t border-line-2">
+                            <td data-main className="py-2 pr-3">
+                              <span className="font-medium">{label(v)}</span>
+                              <span className="block text-xs text-muted">
+                                saldo {v.stock} · venda {priceOf(v) ? brl(priceOf(v)) : "—"}
+                                {costOf.has(v.id) ? ` · custo atual ${brl(costOf.get(v.id) ?? 0)}` : " · sem custo"}
+                              </span>
+                            </td>
+                            <td data-label="Custo / un." className="w-40 py-2">
+                              <input
+                                name={`cost_${v.id}`}
+                                inputMode="decimal"
+                                placeholder={costOf.has(v.id) ? centsToInput(costOf.get(v.id)) : "0,00"}
+                                aria-label={`Custo por unidade de ${label(v)}`}
+                                className={inputCls}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {costList.length === 0 && <p className="mt-3 text-sm text-muted">Nenhum item nesta tela.</p>}
+                    <div className="mt-5 flex gap-2">
+                      <SubmitButton className={btn("primary")}>Salvar custos</SubmitButton>
+                      <Link href="/admin/estoque" className={btn("ghost")}>Fechar</Link>
+                    </div>
+                  </Section>
+                </form>
+              </Card>
+            </div>
+          )}
           <Card>
             <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
               <input name="q" defaultValue={q} placeholder={solar ? "Buscar peça ou SKU…" : "Buscar produto ou SKU…"} className={`${inputCls} sm:max-w-[260px]`} />
@@ -362,7 +436,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                                 <> · <Link href={`/admin/pedidos/${m.order.id}`} className="font-semibold text-brand-700">#{m.order.number}</Link></>
                               )}
                               {m.actor && nameOf.has(m.actor) && <> · por {nameOf.get(m.actor)}</>}
-                              {canCost && m.unit_cost_cents != null && m.quantity !== 0 && <> · custo {brl(m.unit_cost_cents)}/un.</>}
+                              {canCost && m.unit_cost_cents != null && <> · custo {brl(m.unit_cost_cents)}/un.</>}
                             </span>
                           </td>
                           <td data-label="Tipo" className="py-2 pr-3"><Chip tone={ml.tone}>{ml.label}</Chip></td>

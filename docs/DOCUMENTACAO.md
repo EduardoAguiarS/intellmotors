@@ -354,6 +354,15 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: informar custo do estoque que já existe (migration 0060)
+
+- Estoque → **Informar custo** (botão no topo e link no quadro "Itens sem custo"): lista os itens da tela, primeiro os
+que têm saldo e não têm custo, com um campo de custo por unidade para cada. Salva todos de uma vez; só os preenchidos.
+- Não muda o saldo. Cada custo vira uma movimentação de quantidade 0 ("Custo informado" ou "Custo corrigido") com quem
+fez; o valor só aparece para quem tem a área Custo e margem. Custo igual ao atual não grava nada.
+- Com uma loja escolhida, vale para ela; em "Todas as lojas", escolhe uma loja ou todas.
+- Precisa de **Custo e margem → Ver e editar**. Função set_stock_cost (só o servidor chama); testes em tests/db/custo.test.ts.
+
 ### 24/11/2026: custo de compra, custo médio e margem (ROADMAP C1, migration 0059)
 
 - **Entrada de estoque** ganhou valor pago por unidade, frete (total) e impostos e outros (total), todos opcionais.

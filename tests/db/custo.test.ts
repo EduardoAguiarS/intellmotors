@@ -77,3 +77,30 @@ describe("custo é privado", () => {
     expect(cli ?? []).toEqual([]);
   });
 });
+
+describe("informar custo (set_stock_cost, 0060)", () => {
+  const informar = (v: string, loja: string, custo: number) =>
+    db.rpc("set_stock_cost", { p_actor: null as unknown as string, p_store: loja, p_variant: v, p_cost: custo });
+
+  it("define o custo sem mexer no saldo e registra no histórico", async () => {
+    const v = await novaVariacao();
+    await entrada(v, A, 5, null);
+    expect((await informar(v, A, 9000)).error).toBeNull();
+    expect(await medio(v, A)).toBe(9000);
+    const { data: s } = await db.from("store_stock").select("stock").eq("variant_id", v).eq("store_id", A).single();
+    expect(s?.stock).toBe(5);
+    const { data: m } = await db.from("inventory_movements").select("quantity, unit_cost_cents, note").eq("variant_id", v).eq("quantity", 0).single();
+    expect(m).toMatchObject({ quantity: 0, unit_cost_cents: 9000, note: "Custo informado" });
+    await entrada(v, A, 5, 11000); // 5 × 90 + 5 × 110 = média 100
+    expect(await medio(v, A)).toBe(10000);
+  });
+
+  it("custo igual não grava de novo; negativo é recusado", async () => {
+    const v = await novaVariacao();
+    await entrada(v, A, 2, 5000);
+    await informar(v, A, 5000);
+    const { count } = await db.from("inventory_movements").select("id", { count: "exact", head: true }).eq("variant_id", v).eq("quantity", 0);
+    expect(count).toBe(0);
+    expect((await informar(v, A, -1)).error?.message).toContain("invalid_cost");
+  });
+});
