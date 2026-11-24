@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getStaff } from "@/lib/auth";
 import { parseBRL, parseIntField, slugify } from "@/lib/format";
 import { ALL_SPECS, MAX_IMAGES } from "@/lib/products";
+import { PART_SPECS, isPartKind } from "@/lib/kit";
+import { recomputeKitsFor } from "@/lib/kit-server";
 
 /* ---------- helpers ---------- */
 
@@ -37,6 +39,19 @@ function readSpecs(fd: FormData) {
       if (Number.isFinite(n)) specs[s.key] = n;
     } else {
       specs[s.key] = raw;
+    }
+  }
+  // peça (categoria fora do site, ROADMAP B2): o tipo e a ficha daquele tipo (lib/kit)
+  const kind = text(fd, "spec_tipo_peca");
+  if (isPartKind(kind)) {
+    specs.tipo_peca = kind;
+    for (const s of PART_SPECS[kind]) {
+      const raw = text(fd, "spec_" + s.key);
+      if (!raw) continue;
+      if (s.type === "number") {
+        const n = Number(raw.replace(",", "."));
+        if (Number.isFinite(n)) specs[s.key] = n;
+      } else specs[s.key] = raw;
     }
   }
   return specs;
@@ -199,6 +214,8 @@ export async function updateProduct(productId: string, fd: FormData) {
   if (error) fail(path, error.code === "23505" ? "Já existe outro produto com esse endereço (slug)." : error.message);
 
   await setFeatured(supabase, productId, fd.get("featured") === "on");
+  // kit: refaz a ficha a partir das peças; peça: refaz a ficha dos kits que usam ela (ROADMAP B2)
+  await recomputeKitsFor(supabase, productId);
   done(path, "Produto salvo.");
 }
 

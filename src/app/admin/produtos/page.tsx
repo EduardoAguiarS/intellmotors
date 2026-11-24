@@ -26,7 +26,7 @@ type Row = {
   featured: unknown;
 };
 
-type Props = { searchParams: Promise<{ q?: string; cat?: string; status?: string; vitrine?: string; ok?: string; erro?: string }> };
+type Props = { searchParams: Promise<{ q?: string; cat?: string; status?: string; vitrine?: string; tipo?: string; ok?: string; erro?: string }> };
 
 /** Filtro "Vitrine": onde o produto aparece em destaque na loja. */
 const VITRINE = [
@@ -52,13 +52,16 @@ function BinhoChip({ name }: { name: string }) {
 export default async function ProdutosPage({ searchParams }: Props) {
   const staff = await requirePermission("products", "read");
   const canWrite = can(staff, "products", "write");
-  const { q = "", cat = "", status = "ativos", vitrine = "", ok, erro } = await searchParams;
+  const { q = "", cat = "", status = "ativos", vitrine = "", tipo = "", ok, erro } = await searchParams;
   const supabase = await createClient();
   // painel por área (ROADMAP A4): em Solar, só os kits (categorias solares); em Mobilidade, o resto
   const area = await getAdminAreaCookie();
   const inArea = (c: { area?: string | null }) => !area || area === "geral" || (area === "solar" ? c.area === "solar" : c.area !== "solar");
-  const { data: areaCats } = await supabase.from("categories").select("id, area");
+  const { data: areaCats } = await supabase.from("categories").select("id, area, site_visible");
   const solarIds = (areaCats ?? []).filter((c) => c.area === "solar").map((c) => c.id);
+  // Solar: Kits = categorias solares do site; Peças e materiais (?tipo=pecas) = categorias fora do site (ROADMAP B2)
+  const kitIds = (areaCats ?? []).filter((c) => c.area === "solar" && c.site_visible !== false).map((c) => c.id);
+  const pecaIds = (areaCats ?? []).filter((c) => c.site_visible === false).map((c) => c.id);
 
   // destaques da home ficam em outra tabela: pega a lista antes para poder filtrar por ela
   const { data: featRows } = await supabase.from("featured_products").select("product_id");
@@ -85,7 +88,10 @@ export default async function ProdutosPage({ searchParams }: Props) {
     if (featIds.length) query = query.not("id", "in", `(${featIds.join(",")})`);
   }
 
-  if (area === "solar") query = query.in("category_id", solarIds.length ? solarIds : [NONE]);
+  if (area === "solar") {
+    const ids = tipo === "pecas" ? pecaIds : kitIds;
+    query = query.in("category_id", ids.length ? ids : [NONE]);
+  }
   if (area === "mobilidade" && solarIds.length) query = query.or("category_id.is.null,category_id.not.in.(" + solarIds.join(",") + ")");
   const scope = await getStoreScope(staff.user_id);
   const [{ data, error }, { data: categories }, owner, { count: binhoCount }, scoped] = await Promise.all([
@@ -109,11 +115,18 @@ export default async function ProdutosPage({ searchParams }: Props) {
       : p
   );
   const filtering = !!(q || cat || vitrine || status !== "ativos");
+  // lista vazia conforme o que se está vendo: Produtos (mobilidade), Kits ou Peças e materiais (ROADMAP B2)
+  const noun =
+    area === "solar" && tipo === "pecas"
+      ? { icon: "🔩", none: "Nenhuma peça cadastrada ainda.", filtered: "Nenhuma peça com esses filtros.", first: "Cadastrar a primeira peça" }
+      : area === "solar"
+        ? { icon: "☀️", none: "Nenhum kit cadastrado ainda.", filtered: "Nenhum kit com esses filtros.", first: "Cadastrar o primeiro kit" }
+        : { icon: "🛴", none: "Nenhum produto cadastrado ainda.", filtered: "Nenhum produto com esses filtros.", first: "Cadastrar o primeiro produto" };
 
   return (
     <>
       <PageHeader
-        title={area === "solar" ? "Kits" : "Produtos"}
+        title={area === "solar" ? (tipo === "pecas" ? "Peças e materiais" : "Kits") : "Produtos"}
         desc={
           <>
             Cadastre com foto, preço e estoque por variação.{" "}
@@ -131,7 +144,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           canWrite && (
             <div className="flex flex-wrap items-start gap-2">
               <OptimizePhotos />
-              <Link href="/admin/produtos/novo" className={btn("primary", "sm")}>+ Novo produto</Link>
+              <Link href="/admin/produtos/novo" className={btn("primary", "sm")}>{tipo === "pecas" ? "+ Nova peça" : "+ Novo produto"}</Link>
             </div>
           )
         }
@@ -141,6 +154,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <Card>
         {/* no celular: busca na linha toda e os filtros dois a dois */}
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
+          {tipo && <input type="hidden" name="tipo" value={tipo} />}
           <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
           <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="">Todas as categorias</option>
@@ -162,10 +176,15 @@ export default async function ProdutosPage({ searchParams }: Props) {
 
         {products.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <div className="text-4xl">🛴</div>
-            <p className="mt-3 font-semibold">{filtering ? "Nenhum produto com esses filtros." : "Nenhum produto cadastrado ainda."}</p>
+            <div className="text-4xl">{noun.icon}</div>
+            <p className="mt-3 font-semibold">{filtering ? noun.filtered : noun.none}</p>
+            {!filtering && tipo === "pecas" && (
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+                Placas, inversores, cabos e estruturas que montam os kits. Ficam fora do site: cadastre na categoria Peças solares.
+              </p>
+            )}
             {!filtering && canWrite && (
-              <Link href="/admin/produtos/novo" className={`${btn("primary")} mt-4`}>Cadastrar o primeiro produto</Link>
+              <Link href="/admin/produtos/novo" className={`${btn("primary")} mt-4`}>{noun.first}</Link>
             )}
           </div>
         ) : (

@@ -45,10 +45,16 @@ export const AREA_PRIMARY: Record<AdminArea, string[]> = {
 };
 
 /** item do menu ativo: o caminho mais específico que bate (ex.: Perguntas do formulário, e não Orçamentos) */
-export function activeHref(pathname: string, hrefs: string[]): string | null {
+export function activeHref(pathname: string, hrefs: string[], search = ""): string | null {
+  // itens com ?filtro (ex.: Peças e materiais) só acendem com o mesmo filtro; o mais específico ganha
+  const full = search ? pathname + "?" + search : pathname;
   return (
     hrefs
-      .filter((h) => (h === "/admin" ? pathname === h : pathname === h || pathname.startsWith(h + "/")))
+      .filter((h) =>
+        h.includes("?")
+          ? full === h || full.startsWith(h + "&")
+          : h === "/admin" ? pathname === h : pathname === h || pathname.startsWith(h + "/")
+      )
       .sort((a, b) => b.length - a.length)[0] ?? null
   );
 }

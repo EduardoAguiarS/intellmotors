@@ -317,6 +317,7 @@ export type Database = {
           icon: string | null
           id: string
           name: string
+          site_visible: boolean
           slug: string
           sort_order: number | null
           updated_at: string | null
@@ -333,6 +334,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
+          site_visible?: boolean
           slug: string
           sort_order?: number | null
           updated_at?: string | null
@@ -349,6 +351,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
+          site_visible?: boolean
           slug?: string
           sort_order?: number | null
           updated_at?: string | null
@@ -731,6 +734,48 @@ export type Database = {
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kit_items: {
+        Row: {
+          created_at: string
+          kit_id: string
+          part_id: string
+          quantity: number
+          sort_order: number
+          unit: string
+        }
+        Insert: {
+          created_at?: string
+          kit_id: string
+          part_id: string
+          quantity: number
+          sort_order?: number
+          unit?: string
+        }
+        Update: {
+          created_at?: string
+          kit_id?: string
+          part_id?: string
+          quantity?: number
+          sort_order?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_items_kit_id_fkey"
+            columns: ["kit_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_items_part_id_fkey"
+            columns: ["part_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
         ]
@@ -2756,6 +2801,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      product_hidden: { Args: { p_product: string }; Returns: boolean }
       release_order_stock: {
         Args: {
           p_order: string

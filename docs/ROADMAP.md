@@ -85,6 +85,13 @@
 - **Cargos:** quem só tem permissões de uma área nem vê a chave (o painel já abre na área dele). **Multiloja:** o seletor
   de loja continua no topo, valendo para as três áreas.
 
+### B2. Kit montado com peças
+- **Parte 1 feita em 24/11/2026 ✅:** peças fora do site (0058), ficha da peça por tipo, Peças e materiais no menu Solar,
+  composição do kit com ficha calculada e recálculo quando a peça muda.
+- **Próximas partes:** 2) página do kit (o que vem no kit, garantias e documentos das peças); 3) calculadora "qual kit
+  serve para mim" com economia estimada, faixas de consumo, sol da cidade do cliente e tarifa; 4) perguntas por tipo
+  de kit. Tipos de peça: confirmar com a loja (bateria? off-grid?).
+
 ### Decisões de 23 e 24/11/2026 (registradas antes de construir)
 - **Homologação:** a Intell NÃO faz. Saiu o passo "Ligação na distribuidora" da home solar e o tipo "Homologação" das
   opções da agenda (os compromissos antigos desse tipo continuam aparecendo).

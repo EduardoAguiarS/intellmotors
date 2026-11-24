@@ -160,7 +160,7 @@ export function toCards(
 /** Categorias ativas; com `area`, só as daquela área do site (ROADMAP A2). */
 export const getCategories = cache(async (area?: SiteArea) => {
   const supabase = await createClient();
-  let q = supabase.from("categories").select("id, name, slug, icon, area").eq("active", true).order("sort_order").order("name");
+  let q = supabase.from("categories").select("id, name, slug, icon, area").eq("active", true).eq("site_visible", true).order("sort_order").order("name");
   if (area) q = q.eq("area", area);
   const { data } = await q;
   return data ?? [];

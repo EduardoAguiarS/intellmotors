@@ -354,6 +354,22 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: peças e composição do kit (B2, parte 1)
+
+- **Migration 0058:** categories.site_visible ("Aparece no site"); product_hidden() e as regras de leitura pública de
+  categorias, produtos, variações e fotos escondem o que é de categoria fora do site (a equipe continua vendo); tabela
+  kit_items (kit, peça, quantidade, unidade un/m/par/kit; não apaga peça usada em kit); categoria "Peças solares".
+- **Peças:** produtos de categoria fora do site. A ficha muda com o tipo (placa, inversor, estrutura, cabo, proteção,
+  outro), gravado em specs.tipo_peca (src/lib/kit.ts: PART_KINDS, PART_SPECS). Painel → Solar → Peças e materiais
+  (/admin/produtos?tipo=pecas); a lista vazia mostra o ícone e o texto de cada tipo de lista.
+- **Composição do kit** (tela do kit, src/components/admin/kit-composition.tsx e src/app/admin/produtos/kit-actions.ts):
+  adicionar, mudar quantidade/unidade e tirar peças. A ficha do kit (potencia_kwp, placas_qtd, placa_w, inversor,
+  area_m2) é calculada por computeKitSpecs e gravada no kit; salvar uma peça recalcula os kits que usam ela
+  (src/lib/kit-server.ts). A geração estimada continua digitada.
+- **Site:** getCategories ignora categorias fora do site também para a equipe logada.
+- **Testes:** tests/unit/kit.test.ts (5) e tests/db/pecas.test.ts (9). Teste no navegador: placa 620 W + inversor 3 kW,
+  kit 4 + 1 = 2,48 kWp, 4 placas de 620 W, cerca de 10,8 m²; placa a 600 W recalcula para 2,4 kWp; visitante não vê a peça.
+
 ### 24/11/2026: visual por área
 
 - **Cor de marca por área:** o layout da loja põe o marcador .theme-mobilidade quando a área é Mobilidade; o globals.css
