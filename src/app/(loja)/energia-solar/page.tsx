@@ -24,7 +24,6 @@ const PASSOS = [
   { n: "1", t: "Você envia a conta de luz", d: "Pelo site, em poucos minutos. Se não tiver a conta à mão, informe o valor médio." },
   { n: "2", t: "A gente monta o projeto", d: "Calculamos o sistema para o seu consumo e o seu telhado e mandamos o orçamento." },
   { n: "3", t: "Instalação pela nossa equipe", d: "Equipe da loja faz a instalação completa." },
-  { n: "4", t: "Ligação na distribuidora", d: "Cuidamos da documentação para o sistema ser ligado na rede e acompanhamos depois." },
 ];
 
 const VANTAGENS = [
@@ -142,7 +141,7 @@ export default async function EnergiaSolarHome() {
 
         <section id="como-funciona" className="scroll-mt-24 pt-16">
           <h2 className="font-display text-[clamp(26px,4vw,36px)] font-semibold">Como funciona</h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
             {PASSOS.map((p) => (
               <li key={p.n} className="rounded-[24px] bg-white p-6">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-[16px] font-bold text-brand-700">{p.n}</span>

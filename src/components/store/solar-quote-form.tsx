@@ -315,7 +315,7 @@ export function SolarQuoteForm({
 
       <button
         disabled={pending || preparing}
-        className="mt-6 w-full rounded-full bg-brand py-3.5 text-[16px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60"
+        className="mt-6 w-full rounded-full bg-brand py-3.5 text-[16px] font-semibold text-on-brand transition hover:brightness-110 disabled:opacity-60"
       >
         {pending ? "Enviando…" : "Pedir orçamento"}
       </button>

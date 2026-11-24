@@ -214,7 +214,7 @@ export function HomeStory({ story }: { story: StoryData }) {
 
   const external = story.ctaLink ? /^https?:\/\//.test(story.ctaLink) : false;
   const ctaCls = `pointer-events-auto flex w-full items-center justify-center gap-2 rounded-full py-3 text-[15px] font-semibold transition ${
-    nudge ? "bg-brand text-[#14161A] ring-4 ring-brand/40" : "bg-white text-[#14161A] hover:bg-brand"
+    nudge ? "bg-brand text-on-brand ring-4 ring-brand/40" : "bg-white text-[#14161A] hover:bg-brand hover:text-on-brand"
   }`;
   const ctaAnim = nudge ? { animation: "ctaShake .9s ease-in-out 2" } : undefined;
   const pill =

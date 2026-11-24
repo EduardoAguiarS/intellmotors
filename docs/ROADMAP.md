@@ -32,6 +32,10 @@
   ("Fale com a Intell Presidente Venceslau") com a **logo da Intell** (decidido em 22/11), sem parecer que a conversa é com ele.
 
 ### A2. Alternar entre Solar e Mobilidade ✅
+- **Feito em 24/11/2026 (visual por área):** cor de marca por área (Mobilidade azul, Solar laranja; texto sobre a marca e
+  ponta das barrinhas seguem a área); troca de área em tela cheia, sem texto: um sol geométrico (Solar) ou um raio de duas
+  peças (Mobilidade) se monta enquanto a página carrega e se desmonta quando ela fica pronta. Banner na largura toda foi
+  testado e descartado (voltou para a coluna central).
 - **Feito em 23/11/2026 (noite):** troca de área com camada de transição (ícone e nome da área até a página ficar pronta),
   homes pré-carregadas, dica "Novo: troque aqui…" (uma vez só) e chamadas cruzadas entre as áreas (fim das homes, rodapé,
   página do produto, pedido pago e orçamento enviado).
@@ -80,6 +84,25 @@
   equipe e cargos, configurações, notificações.
 - **Cargos:** quem só tem permissões de uma área nem vê a chave (o painel já abre na área dele). **Multiloja:** o seletor
   de loja continua no topo, valendo para as três áreas.
+
+### Decisões de 23 e 24/11/2026 (registradas antes de construir)
+- **Homologação:** a Intell NÃO faz. Saiu o passo "Ligação na distribuidora" da home solar e o tipo "Homologação" das
+  opções da agenda (os compromissos antigos desse tipo continuam aparecendo).
+- **Promessas da home solar para confirmar com a loja:** "Equipe da loja faz a instalação completa" (ou é terceirizada?),
+  "acompanhamento" e "suporte depois da instalação", "Loja física, equipe própria", "orçamento final combinado pelo
+  WhatsApp". Do site antigo: "reduza até 95%" e "orçamento gratuito". Só ficam no site se a loja confirmar.
+- **Página do kit (entra no B2):** kits por faixa de consumo ("Quanto você gasta de luz?" 200, 300, 500 kWh/mês…),
+  perguntas frequentes por tipo de kit (cadastradas no painel) e geração estimada na cidade do CLIENTE (pela localização
+  ou pelo CEP; sol da cidade por um serviço público de irradiação, como o NASA POWER, guardado por cidade), sempre como
+  estimativa. Em aberto: o que o Eduardo quis dizer sobre a calculadora e se o kit montado com peças continua no B2.
+- **Relatórios (entram no C):** item "Relatórios" em cada área do painel (Solar: funil de orçamentos, tempo até o primeiro
+  atendimento, resultado por vendedor e cidade, instalações; Mobilidade: vendas, receita, ticket médio, mais vendidos,
+  estoque parado, cupons, Pix × cartão) e "Relatório geral" em Geral (empresa toda, comparação entre lojas, equipe,
+  suporte). Seguem o seletor de loja e exportam para planilha. Permissões: "Relatórios" e, separada, "Ver custo e
+  margem". Para medir o faturamento da Solar, o pedido fechado precisa de um campo "valor fechado".
+- **Avaliações do Google:** pela API oficial (nota, total e até 5 avaliações por loja, atualizadas 1 vez por dia),
+  junto com o Google Cloud da loja (go-live).
+- **Ordem combinada:** visual por área → B2 (kit e página do kit) → C (custos e relatórios).
 
 ## B. Energia solar
 

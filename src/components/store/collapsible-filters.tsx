@@ -14,7 +14,7 @@ export function CollapsibleFilters({ active, children }: { active: number; child
       >
         <span>
           Filtros
-          {active > 0 && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] text-[#14161A]">{active}</span>}
+          {active > 0 && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] text-on-brand">{active}</span>}
         </span>
         <span className={`text-muted transition ${open ? "rotate-180" : ""}`} aria-hidden>⌄</span>
       </button>

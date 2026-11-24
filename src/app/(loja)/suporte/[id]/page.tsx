@@ -185,7 +185,7 @@ export default async function ChamadoClientePage({
               </span>
             }
             submitText="Enviar mensagem"
-            submitClass="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60"
+            submitClass="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-on-brand transition hover:brightness-110 disabled:opacity-60"
             inputClass="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
             footer={
               <a

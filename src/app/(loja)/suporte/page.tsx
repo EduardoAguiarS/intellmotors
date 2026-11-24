@@ -90,7 +90,7 @@ export default async function SuportePage({ searchParams }: { searchParams: Prom
                       <span className="block text-[14px]">
                         {ty?.icon} {ty?.label}
                         {t.customer_unread && (
-                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#14161A]">Nova resposta</span>
+                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">Nova resposta</span>
                         )}
                       </span>
                       <span className="block truncate text-xs text-muted">{t.description}</span>

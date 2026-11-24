@@ -70,7 +70,7 @@ export function Gallery({ images, name, video = null }: { images: GalleryImage[]
           <button
             type="button"
             onClick={() => setI(videoIndex)}
-            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#14161A]/85 px-3.5 py-2 text-[13px] font-semibold text-white backdrop-blur transition hover:bg-brand hover:text-[#14161A]"
+            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#14161A]/85 px-3.5 py-2 text-[13px] font-semibold text-white backdrop-blur transition hover:bg-brand hover:text-on-brand"
           >
             <PlayIcon className="text-[14px]" /> Ver vídeo
           </button>

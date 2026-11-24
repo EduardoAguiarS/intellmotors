@@ -76,7 +76,9 @@ export default async function HomeAdminPage({
       />
       <Flash ok={ok} erro={erro} />
 
-      {/* JANELA AO ABRIR O SITE */}
+      {/* JANELA AO ABRIR O SITE (só na home de mobilidade) */}
+      {area !== "solar" && (
+      <>
       <h2 id="janela" className="font-display mb-1 scroll-mt-6 text-lg font-semibold">Janela ao abrir o site</h2>
       <p className="mb-4 text-sm text-muted">
         Um story ou reels em tela cheia quando a pessoa abre a home. Aparece uma vez por visita: voltando para a home, não aparece de
@@ -118,6 +120,9 @@ export default async function HomeAdminPage({
           </fieldset>
         </form>
       </Card>
+
+      </>
+      )}
 
       {/* BANNERS */}
       <h2 className="font-display mb-1 text-lg font-semibold">Banners</h2>

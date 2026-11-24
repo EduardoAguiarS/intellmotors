@@ -354,6 +354,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: visual por área
+
+- **Cor de marca por área:** o layout da loja põe o marcador .theme-mobilidade quando a área é Mobilidade; o globals.css
+  troca --color-brand para azul (como o painel). --color-on-brand (texto sobre a marca: escuro na Solar, branco na
+  Mobilidade) e --color-brand-tip (ponta clara das barrinhas de especificação) também seguem a área.
+- **Troca de área em tela cheia** (src/components/store/area-switch.tsx): sol geométrico (12 raios + núcleo) ou raio de duas
+  peças com faíscas; as peças entram (pieceIn) enquanto a página carrega e saem (pieceOut) quando ela fica pronta.
+  Mínimo de 0,9 s montado. Desenhada direto no body (portal), acima de tudo. Com "menos movimento", só aparece e some.
+- **Homologação:** a Intell não faz. Home solar com 3 passos; a agenda não oferece mais o tipo "Homologação".
+- **Painel → Banners da home solar:** não mostra mais a "Janela ao abrir o site" (é só da home de mobilidade).
+
 ### 24/11/2026: painel separado por área (Solar, Mobilidade, Geral)
 
 - **Chave da área** no topo do menu do painel. A escolha fica guardada no aparelho (cookie painel_area) e acompanha a página

@@ -15,6 +15,8 @@
   --color-brand-700: #a24b04; /* links em texto: contraste AA sobre branco */
   --color-brand-50: #fff3e8;
   --color-brand-100: #ffe2c7;
+  --color-on-brand: #14161a;
+  --color-brand-tip: #ffb547; /* ponta clara das barrinhas de especificação */ /* texto sobre a cor da marca (no azul da Mobilidade vira branco) */
 
   --color-blue: #00a6f8; /* azul do "INTELL" na logo: ícones, detalhes, fundos claros */
   --color-blue-50: #e8f7fe;
@@ -275,4 +277,34 @@ body {
 @keyframes areaBar {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(200%); }
+}
+
+/*
+ * Cor de marca por área (visual por área, 24/11): na Mobilidade o site é azul; na Solar fica o laranja do sol.
+ * O layout da loja põe um marcador .theme-mobilidade; como no painel, a troca vale para tudo dentro do body.
+ */
+body:has(.theme-mobilidade) {
+  --color-brand: #0088c7;
+  --color-brand-600: #0072a8;
+  --color-brand-700: #0072a8;
+  --color-brand-50: #e8f7fe;
+  --color-brand-100: #c9ecfc;
+  --color-on-brand: #ffffff;
+  --color-brand-tip: #5cc4ff;
+}
+
+/* troca de área em tela cheia: as peças da figura (sol ou raio) montam e desmontam */
+@keyframes pieceIn {
+  from { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.3); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes pieceOut {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.3); opacity: 0; }
+}
+@keyframes bgIn {
+  from { opacity: 0; }
+}
+@keyframes bgOut {
+  to { opacity: 0; }
 }

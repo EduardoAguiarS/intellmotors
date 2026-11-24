@@ -156,7 +156,7 @@ export default async function LojaPage({ params }: P) {
         )}
       </section>
 
-      <section className="mt-12 overflow-hidden rounded-[28px] bg-brand p-8 text-[#14161A] sm:p-12">
+      <section className="mt-12 overflow-hidden rounded-[28px] bg-brand p-8 text-on-brand sm:p-12">
         <h2 className="font-display max-w-xl text-[clamp(28px,4vw,44px)] font-semibold leading-[1.02]">Teste antes de comprar.</h2>
         <p className="mt-3 max-w-md text-[16px] text-[#14161A]/75">
           Venha à loja de {store.city}, suba e dê uma volta. Agende o horário pelo WhatsApp, sem compromisso.

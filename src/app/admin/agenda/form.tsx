@@ -36,7 +36,7 @@ export function AppointmentForm({
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field label="Tipo" required>
           <select name="kind" defaultValue={defaults.kind ?? "instalacao"} className={inputCls}>
-            {(Object.keys(KINDS) as AppointmentKind[]).map((k) => (
+            {(Object.keys(KINDS) as AppointmentKind[]).filter((k) => k !== "homologacao" || defaults.kind === k).map((k) => (
               <option key={k} value={k}>{KINDS[k].icon} {KINDS[k].label}</option>
             ))}
           </select>

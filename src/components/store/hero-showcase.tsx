@@ -167,7 +167,7 @@ export function HeroShowcase({ items, owner }: { items: HeroItem[]; owner: { nam
                 </span>
               )}
               {it.brand ?? it.tab}
-              {it.off > 0 && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] font-semibold text-[#14161A]">−{it.off}%</span>}
+              {it.off > 0 && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] font-semibold text-on-brand">−{it.off}%</span>}
             </p>
             <h1 className="font-display mt-2 text-[clamp(34px,5vw,58px)] font-semibold leading-[1.02]">{it.name}</h1>
 
