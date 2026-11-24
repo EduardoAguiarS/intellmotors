@@ -354,6 +354,16 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: estoque da Solar separado da Mobilidade
+
+- Painel → Solar ganhou **Estoque de peças**: placas, inversores, cabos, estruturas e outros materiais (produtos de
+categorias fora do site). Entrada, ajuste, transferência e histórico funcionam como no estoque da Mobilidade.
+- Painel → Mobilidade → **Estoque** passa a mostrar só os produtos da loja (sem peças solares).
+- Kits solares não aparecem em nenhum dos dois: não têm estoque próprio, são montados com as peças.
+- A tela é a mesma (/admin/estoque) e segue a área escolhida no painel; um aviso de estoque que abre um item
+específico mostra o item em qualquer área. Arquivos: src/app/admin/estoque/page.tsx, src/app/admin/layout.tsx,
+src/lib/admin-area.ts.
+
 ### 24/11/2026: ajustes para a apresentação (sombra, garantia, linhas e endereço pelo CEP)
 
 - Sacola e checkout: a sombra do botão principal ("Continuar para entrega" e o de finalizar) era sempre laranja, mesmo

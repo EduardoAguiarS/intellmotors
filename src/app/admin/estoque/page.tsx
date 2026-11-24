@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
 import { fmtDayTime } from "@/lib/format";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { stockAdjust, stockEntry, stockTransfer } from "./actions";
@@ -25,7 +26,7 @@ type Variant = {
   reserved: number;
   min_stock: number | null;
   active: boolean | null;
-  product: { id: string; name: string; active: boolean | null } | null;
+  product: { id: string; name: string; active: boolean | null; category_id: string | null } | null;
 };
 
 type Movement = {
@@ -61,16 +62,19 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   const storeIds = storeFilterIds(scope);
   const showBreakdown = scope.multi && !store;
   const entryDefault = workingStore(scope);
+  const area = await getAdminAreaCookie(); // Solar = peças; Mobilidade = produtos da loja; Geral = tudo
+  const solar = area === "solar";
 
   let stockQuery = db.from("store_stock").select("variant_id, store_id, stock, reserved, min_stock");
   if (storeIds) stockQuery = stockQuery.in("store_id", storeIds);
   let alertsQuery = db.from("stock_alerts").select("variant_id").is("notified_at", null);
   if (storeIds) alertsQuery = alertsQuery.in("store_id", storeIds);
 
-  const [{ data: vData }, { data: sData }, { data: alerts }] = await Promise.all([
-    supabase.from("product_variants").select("id, name, sku, stock, reserved, min_stock, active, product:products(id, name, active)"),
+  const [{ data: vData }, { data: sData }, { data: alerts }, { data: cData }] = await Promise.all([
+    supabase.from("product_variants").select("id, name, sku, stock, reserved, min_stock, active, product:products(id, name, active, category_id)"),
     stockQuery,
     alertsQuery,
+    supabase.from("categories").select("id, area, site_visible"),
   ]);
   const waiting = new Map<string, number>();
   (alerts ?? []).forEach((a) => waiting.set(a.variant_id, (waiting.get(a.variant_id) ?? 0) + 1));
@@ -81,7 +85,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   const breakdown = new Map<string, StockRow[]>();
   for (const r of stockRows) breakdown.set(r.variant_id, [...(breakdown.get(r.variant_id) ?? []), r]);
 
-  const all = ((vData ?? []) as unknown as Variant[]).map((v) => {
+  const allVariants = ((vData ?? []) as unknown as Variant[]).map((v) => {
     if (!store) {
       // todas as lojas: total da rede = soma das lojas (o número da variação é o da loja que vende pelo site)
       const rows = breakdown.get(v.id) ?? [];
@@ -94,6 +98,18 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
     const r = ofStore.get(v.id);
     return { ...v, stock: r?.stock ?? 0, reserved: r?.reserved ?? 0, min_stock: r?.min_stock ?? v.min_stock };
   });
+
+  // painel por área: Solar = peças e materiais (categorias fora do site); Mobilidade = produtos da loja; Geral = tudo.
+  // Kits solares não têm estoque próprio (são montados com as peças): não entram em nenhuma das duas.
+  // Um item pedido pelo link (aviso de estoque, "Entrada", "Ajustar") sempre aparece, seja qual for a área.
+  const cats = new Map((cData ?? []).map((c) => [c.id, c]));
+  const catOf = (v: Variant) => cats.get(v.product?.category_id ?? "");
+  const isPeca = (v: Variant) => catOf(v)?.site_visible === false;
+  const isSolarKit = (v: Variant) => catOf(v)?.area === "solar" && catOf(v)?.site_visible !== false;
+  const requested = ajustar ?? transferir ?? variante;
+  const all = allVariants.filter(
+    (v) => v.id === requested || (solar ? isPeca(v) : area === "mobilidade" ? !isPeca(v) && !isSolarKit(v) : true)
+  );
 
   let variants = all.slice().sort((a, b) => label(a).localeCompare(label(b), "pt-BR"));
   const term = q.trim().toLowerCase();
@@ -126,6 +142,8 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
     .order("created_at", { ascending: false })
     .limit(30);
   if (selected) mq = mq.eq("variant_id", selected.id);
+  // movimentações só dos itens da área
+  else if (solar || area === "mobilidade") mq = mq.in("variant_id", all.length ? all.map((v) => v.id) : ["00000000-0000-0000-0000-000000000000"]);
   if (storeIds) mq = mq.in("store_id", storeIds);
   const [{ data: mData }, { data: staffNames }] = await Promise.all([mq, db.from("staff_users").select("user_id, display_name")]);
   const movements = (mData ?? []) as unknown as Movement[];
@@ -139,7 +157,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
-        title="Estoque"
+        title={solar ? "Estoque de peças" : "Estoque"}
         desc={
           scope.multi ? (
             <>
@@ -150,7 +168,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
             "O saldo só muda por movimentação: entrada, venda, reserva, devolução ou ajuste."
           )
         }
-        actions={canWrite && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
+        actions={canWrite && !solar && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
       />
       <Flash ok={ok} erro={erro} />
 
@@ -158,7 +176,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         <div className="space-y-5">
           <Card>
             <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
-              <input name="q" defaultValue={q} placeholder="Buscar produto ou SKU…" className={`${inputCls} sm:max-w-[260px]`} />
+              <input name="q" defaultValue={q} placeholder={solar ? "Buscar peça ou SKU…" : "Buscar produto ou SKU…"} className={`${inputCls} sm:max-w-[260px]`} />
               <select name="filtro" defaultValue={filtro} className={`${inputCls} min-w-0 flex-1 sm:w-auto sm:flex-none`}>
                 <option value="todos">Todos</option>
                 <option value="baixo">No mínimo ou abaixo ({counts.baixo})</option>
@@ -237,6 +255,11 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
+            {variants.length === 0 && (
+              <p className="p-6 text-sm text-muted">
+                {solar ? "Nenhuma peça por aqui. Cadastre em Solar → Peças e materiais e registre a entrada nesta tela." : "Nenhum item encontrado."}
+              </p>
+            )}
           </Card>
 
           <Card className="p-6">
@@ -298,7 +321,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                       </select>
                     </Field>
                   )}
-                  <Field label="Produto / variação" required>
+                  <Field label={solar ? "Peça" : "Produto / variação"} required>
                     <select name="variant_id" required defaultValue={variante ?? ""} className={inputCls}>
                       <option value="" disabled>Escolha…</option>
                       {all
@@ -419,6 +442,11 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                 <>
                   Você está vendo o <b>total da rede</b>. Para <b>ajustar por contagem</b>, escolha a loja no seletor: a contagem é
                   sempre de uma loja.
+                </>
+              ) : solar ? (
+                <>
+                  Aqui ficam as <b>peças e materiais</b> que montam os kits (placas, inversores, cabos, estruturas). Peça nova:
+                  cadastre em <b>Solar → Peças e materiais</b> e registre a entrada aqui.
                 </>
               ) : (
                 <>

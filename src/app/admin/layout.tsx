@@ -44,6 +44,7 @@ const nav: Item[] = [
   { href: "/admin/agenda", label: "Agenda", short: "Agenda", icon: "📅", module: "agenda", area: "solar" },
   { href: "/admin/produtos", label: "Kits", short: "Kits", icon: "🔆", module: "products", area: "solar" },
   { href: "/admin/produtos?tipo=pecas", label: "Peças e materiais", short: "Peças", icon: "🔩", module: "products", area: "solar" },
+  { href: "/admin/estoque", label: "Estoque de peças", short: "Estoque", icon: "📋", module: "inventory", area: "solar" },
   { href: "/admin/categorias", label: "Categorias de kits", short: "Categorias", icon: "🗂️", module: "products", area: "solar" },
   { href: "/admin/solar/perguntas", label: "Perguntas do formulário", short: "Perguntas", icon: "📝", module: "solar", area: "solar" },
   { href: "/admin/home", label: "Banners da home solar", short: "Banners", icon: "🖼️", module: "content", area: "solar" },
