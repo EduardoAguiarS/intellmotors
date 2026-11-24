@@ -8,6 +8,8 @@ import { Card } from "@/components/admin/ui";
 import { Donut, RevenueChart } from "@/components/admin/dashboard-charts";
 import { PushNudge } from "@/components/admin/push-settings";
 import { getStoreScope, stockForScope, storeFilterIds } from "@/lib/admin-store";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
+import { GeralHome, SolarHome } from "./area-homes";
 
 export const metadata = { title: "Painel" };
 
@@ -43,6 +45,10 @@ const monthKey = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: TZ }).sl
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
   const staff = await getStaff();
+  // painel por área (ROADMAP A4): Solar e Geral têm tela inicial própria; esta continua sendo a de Mobilidade
+  const area = (await getAdminAreaCookie()) ?? (staff && !can(staff, "orders", "read") ? (can(staff, "solar", "read") ? "solar" : "geral") : null);
+  if (staff && area === "solar") return <SolarHome staff={staff} />;
+  if (staff && area === "geral") return <GeralHome staff={staff} />;
   const { periodo = "30" } = await searchParams;
   const period = PERIODS.find((p) => p.id === periodo) ?? PERIODS[2];
   const now = new Date();

@@ -77,7 +77,7 @@ export default async function PerguntasSolarPage({ searchParams }: { searchParam
         actions={
           <>
             <Link href="/energia-solar/orcamento" target="_blank" className={btn("default", "sm")}>Ver formulário ↗</Link>
-            <Link href="/admin/solar" className={btn("ghost", "sm")}>← Pedidos</Link>
+            <Link href="/admin/solar" className={btn("ghost", "sm")}>← Orçamentos</Link>
           </>
         }
       />

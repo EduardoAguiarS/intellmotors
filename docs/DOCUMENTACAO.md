@@ -354,6 +354,19 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: painel separado por área (Solar, Mobilidade, Geral)
+
+- **Chave da área** no topo do menu do painel. A escolha fica guardada no aparelho (cookie painel_area) e acompanha a página
+  aberta. Ao trocar, a pessoa vai para a tela inicial da área. Arquivos: src/lib/admin-area.ts (áreas, telas de cada área,
+  barra do celular), src/lib/admin-area-server.ts (lê a área no servidor), src/components/admin/admin-area.tsx (chave e menu).
+- **Menu:** Painel e Notificações sempre; Solar = Orçamentos, Agenda, Kits, Categorias de kits, Perguntas do formulário,
+  Banners da home solar; Mobilidade = Pedidos, Liberação de vendas, Cupons, Produtos, Categorias, Estoque, Home e destaques;
+  Geral = Clientes, Suporte, Lojas, Áreas atendidas, Equipe e cargos, Configurações. Cada área só aparece se o cargo tiver
+  pelo menos uma tela dela; com uma área só, a chave não aparece.
+- **Telas comuns filtradas pela área:** Produtos/Kits e Categorias pela área da categoria; Banners pela área do banner (mais
+  os de "todas"). Subir e descer trocam só com o vizinho que aparece na mesma tela.
+- **Telas iniciais:** Solar e Geral em src/app/admin/area-homes.tsx; a de Mobilidade continua em src/app/admin/page.tsx.
+
 ### 23/11/2026: chamadas entre as áreas e troca de área mais clara
 
 - **Troca de área (chave ☀️ Energia solar | 🛵 Mobilidade):** ao tocar, aparece uma camada com o ícone e o nome da área até

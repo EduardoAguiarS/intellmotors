@@ -1,4 +1,5 @@
 "use server";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -84,10 +85,15 @@ export async function saveBanner(id: string | null, fd: FormData) {
 export async function moveBanner(id: string, dir: "up" | "down") {
   await guard();
   const supabase = await createClient();
-  const { data } = await supabase.from("banners").select("id, sort_order").order("sort_order");
+  const { data } = await supabase.from("banners").select("id, sort_order, area").order("sort_order");
   const list = data ?? [];
   const i = list.findIndex((b) => b.id === id);
-  const j = dir === "up" ? i - 1 : i + 1;
+  // painel por área (ROADMAP A4): troca com o vizinho que aparece na mesma tela (a área escolhida e os de "todas")
+  const area = await getAdminAreaCookie();
+  const shown = (a: string | null) => !area || area === "geral" || a === "todas" || a === area;
+  const step = dir === "up" ? -1 : 1;
+  let j = i + step;
+  while (j >= 0 && j < list.length && !shown(list[j].area)) j += step;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
   await Promise.all(list.map((b, k) => supabase.from("banners").update({ sort_order: (k + 1) * 10 }).eq("id", b.id)));

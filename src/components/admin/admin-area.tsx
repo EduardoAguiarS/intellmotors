@@ -47,7 +47,7 @@ export function AdminAreaProvider({
     if (valid(p)) {
       setArea(p);
       writeCookie(p);
-    }
+    } else writeCookie(area);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 

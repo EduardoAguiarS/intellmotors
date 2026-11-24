@@ -1,3 +1,4 @@
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -53,6 +54,11 @@ export default async function ProdutosPage({ searchParams }: Props) {
   const canWrite = can(staff, "products", "write");
   const { q = "", cat = "", status = "ativos", vitrine = "", ok, erro } = await searchParams;
   const supabase = await createClient();
+  // painel por área (ROADMAP A4): em Solar, só os kits (categorias solares); em Mobilidade, o resto
+  const area = await getAdminAreaCookie();
+  const inArea = (c: { area?: string | null }) => !area || area === "geral" || (area === "solar" ? c.area === "solar" : c.area !== "solar");
+  const { data: areaCats } = await supabase.from("categories").select("id, area");
+  const solarIds = (areaCats ?? []).filter((c) => c.area === "solar").map((c) => c.id);
 
   // destaques da home ficam em outra tabela: pega a lista antes para poder filtrar por ela
   const { data: featRows } = await supabase.from("featured_products").select("product_id");
@@ -79,10 +85,12 @@ export default async function ProdutosPage({ searchParams }: Props) {
     if (featIds.length) query = query.not("id", "in", `(${featIds.join(",")})`);
   }
 
+  if (area === "solar") query = query.in("category_id", solarIds.length ? solarIds : [NONE]);
+  if (area === "mobilidade" && solarIds.length) query = query.or("category_id.is.null,category_id.not.in.(" + solarIds.join(",") + ")");
   const scope = await getStoreScope(staff.user_id);
   const [{ data, error }, { data: categories }, owner, { count: binhoCount }, scoped] = await Promise.all([
     query,
-    supabase.from("categories").select("id, name").order("sort_order"),
+    supabase.from("categories").select("id, name, area").order("sort_order"),
     getOwner(),
     // quantos produtos ativos têm o selo (vitrine "O Binho recomenda" da home)
     supabase.from("products").select("*", { count: "exact", head: true }).eq("binho_pick", true).eq("active", true),
@@ -105,7 +113,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        title="Produtos"
+        title={area === "solar" ? "Kits" : "Produtos"}
         desc={
           <>
             Cadastre com foto, preço e estoque por variação.{" "}
@@ -136,7 +144,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
           <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="">Todas as categorias</option>
-            {categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {categories?.filter(inArea).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select name="status" defaultValue={status} className={`${inputCls} min-w-[120px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="ativos">Ativos</option>

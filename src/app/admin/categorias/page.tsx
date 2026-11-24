@@ -1,3 +1,4 @@
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -19,14 +20,17 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
     supabase.from("categories").select("id, name, slug, icon, description, sort_order, active, area").order("sort_order").order("name"),
     supabase.from("products").select("category_id, active"),
   ]);
-  const cats = (data ?? []) as Cat[];
+  // painel por área (ROADMAP A4): em Solar, as categorias de kits; em Mobilidade, as outras
+  const area = await getAdminAreaCookie();
+  const inArea = (c: { area?: string | null }) => !area || area === "geral" || (area === "solar" ? c.area === "solar" : c.area !== "solar");
+  const cats = ((data ?? []) as Cat[]).filter(inArea);
   const editing = cats.find((c) => c.id === editar) ?? null;
   const count = (id: string) => (prods ?? []).filter((p) => p.category_id === id);
 
   return (
     <>
       <PageHeader
-        title="Categorias"
+        title={area === "solar" ? "Categorias de kits" : "Categorias"}
         desc="Organizam o menu da loja, os filtros do catálogo e os cupons por categoria."
         actions={canWrite && <Link href="/admin/categorias#formulario" className={btn(editing ? "primary" : "default", "sm")}>+ Nova categoria</Link>}
       />
@@ -102,7 +106,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                     </Field>
                   </div>
                   <Field label="Área do site" hint="Em qual lado do site a categoria aparece. Kits solares: Energia solar.">
-                    <select name="area" defaultValue={editing?.area ?? "mobilidade"} className={inputCls}>
+                    <select name="area" defaultValue={editing?.area ?? (area === "solar" ? "solar" : "mobilidade")} className={inputCls}>
                       <option value="mobilidade">🛵 Mobilidade elétrica</option>
                       <option value="solar">☀️ Energia solar</option>
                     </select>
