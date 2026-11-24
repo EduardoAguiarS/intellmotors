@@ -29,10 +29,12 @@ export type Store = {
   longitude: number | null;
   /** WhatsApp da área de energia solar (0054); vazio = whatsapp */
   whatsapp_solar: string | null;
+  /** O que a loja atende (0061): ambos (padrão), só mobilidade ou só solar. A principal é sempre ambos. */
+  segment: "ambos" | "mobilidade" | "solar";
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar, segment";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 
@@ -70,4 +72,13 @@ export function formatCnpj(stored: string | null | undefined): string {
   const d = onlyDigits(stored);
   if (d.length !== 14) return stored ?? "";
   return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+}
+
+/**
+ * Lojas que atendem a área do site (0061): as de "ambos" e as da própria área. Se nenhuma atender (configuração
+ * incompleta), devolve todas: o site nunca fica sem loja. Arquivo puro (testado em tests/unit/lojas-area.test.ts).
+ */
+export function storesForArea<T extends { segment?: string | null }>(stores: T[], area: "solar" | "mobilidade"): T[] {
+  const fit = stores.filter((s) => !s.segment || s.segment === "ambos" || s.segment === area);
+  return fit.length ? fit : stores;
 }

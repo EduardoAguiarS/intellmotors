@@ -75,6 +75,8 @@ export default async function LojasPage({ searchParams }: Props) {
                         <Chip tone={s.active ? "ok" : "neutral"}>{s.active ? "Ativa" : "Inativa"}</Chip>
                         {s.active && <Chip tone={s.online ? "info" : "neutral"}>{s.online ? "No site" : "Fora do site"}</Chip>}
                         {s.pickup_enabled && <Chip tone="neutral">Retirada</Chip>}
+                        {s.segment === "solar" && <Chip tone="warn">☀️ Só solar</Chip>}
+                        {s.segment === "mobilidade" && <Chip tone="info">🛵 Só mobilidade</Chip>}
                       </div>
                     </td>
                     <td data-actions className="px-4 py-3 text-right">
@@ -159,6 +161,23 @@ export default async function LojasPage({ searchParams }: Props) {
 
                 <Section title="Funcionamento">
                   <div className="space-y-4">
+                    {editing?.is_default ? (
+                      <>
+                        <input type="hidden" name="segment" value="ambos" />
+                        <Hint>A loja principal atende <b>mobilidade e energia solar</b>.</Hint>
+                      </>
+                    ) : (
+                      <Field
+                        label="O que esta loja atende"
+                        hint="Só uma área: no site, a loja só aparece para quem procura essa área (ex.: cidade com loja só de energia solar)."
+                      >
+                        <select name="segment" defaultValue={editing?.segment ?? "ambos"} className={inputCls}>
+                          <option value="ambos">Mobilidade e energia solar</option>
+                          <option value="mobilidade">Só mobilidade elétrica</option>
+                          <option value="solar">Só energia solar</option>
+                        </select>
+                      </Field>
+                    )}
                     <Toggle
                       name="pickup_enabled"
                       defaultChecked={editing ? editing.pickup_enabled : true}

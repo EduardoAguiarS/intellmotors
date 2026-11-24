@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { MoneyInput } from "@/components/admin/money-input";
 import { AutoSubmitForm } from "@/components/store/auto-submit-form";
 import { BinhoFields } from "@/components/admin/binho-fields";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { ProductVideoInput } from "@/components/admin/product-video-input";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
 import { getStoreScope, stockForScope, type ScopedStock } from "@/lib/admin-store";
@@ -66,6 +67,9 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
   ]);
   if (!data) notFound();
   const product = data as unknown as Product;
+  // categorias da área do painel (a do produto sempre aparece, mesmo sendo de outra área)
+  const area = await getAdminAreaCookie();
+  const formCats = (categories ?? []).filter((c) => c.id === product.category_id || !area || area === "geral" || c.area === area);
   // kit solar (categoria solar que aparece no site): composição com as peças (categorias fora do site), ROADMAP B2
   const cat = (categories ?? []).find((c) => c.id === product.category_id);
   const isKit = cat?.area === "solar" && cat.site_visible !== false;
@@ -143,7 +147,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
         <Card className="p-6">
           <form action={updateProduct.bind(null, product.id)}>
             <fieldset disabled={!canWrite}>
-              <ProductInfoFields product={product} categories={categories ?? []} />
+              <ProductInfoFields product={product} categories={formCats} />
               <PaymentFields product={product} settings={settings} />
               <ShippingFields freeShipping={product.free_shipping} extraCents={product.shipping_extra_cents} />
               <BinhoFields pick={!!product.binho_pick} note={product.binho_note} />

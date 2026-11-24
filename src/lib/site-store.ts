@@ -11,11 +11,11 @@
  * Se o banco falhar, o site continua de pé com os dados de `STORE` (lib/store.ts): nunca quebra a loja.
  */
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { STORE } from "@/lib/store";
-import { STORE_COLUMNS, formatWhatsapp, storeAddress, type Store } from "@/lib/stores";
+import { STORE_COLUMNS, formatWhatsapp, storeAddress, storesForArea, type Store } from "@/lib/stores";
 
 export const SITE_STORE_COOKIE = "loja";
 
@@ -78,8 +78,22 @@ export const getOnlineStores = cache(async (): Promise<Store[]> => {
     const { data: principal } = await db().from("stores").select(STORE_COLUMNS).eq("is_default", true).maybeSingle();
     return principal ? [principal as Store] : [];
   }
-  return (data ?? []) as Store[];
+  // tipo de loja (0061): só as que atendem a área que a pessoa está vendo (as que atendem as duas sempre entram)
+  return storesForArea((data ?? []) as Store[], await currentSiteArea());
 });
+
+/**
+ * Área do site desta requisição: mesma regra de lib/site-area (repetida porque site-area importa este arquivo).
+ * Fora de uma requisição (sem headers), mobilidade.
+ */
+async function currentSiteArea(): Promise<"solar" | "mobilidade"> {
+  try {
+    if (((await headers()).get("x-pathname") ?? "").startsWith("/energia-solar")) return "solar";
+    return (await cookies()).get("area")?.value === "solar" ? "solar" : "mobilidade";
+  } catch {
+    return "mobilidade";
+  }
+}
 
 /** Uma loja pelo id (ativa ou não): pedido, chamado. Uma vez por requisição. */
 export const getStoreById = cache(async (id: string | null | undefined): Promise<Store | null> => {

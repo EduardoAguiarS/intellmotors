@@ -354,6 +354,16 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: tipo de loja e categorias por área no cadastro (migration 0061)
+
+- Painel → Lojas → **O que esta loja atende**: mobilidade e energia solar (padrão), só mobilidade ou só energia solar.
+Etiqueta "Só solar" / "Só mobilidade" na lista. A loja principal atende sempre as duas (regra no banco).
+- Site: a escolha de loja ("Sua loja") e a loja do site só consideram as lojas que atendem a área que a pessoa está vendo
+(lib/stores.ts storesForArea, usada em getOnlineStores). Loja escolhida que não atende a área: o site usa a principal.
+- Cadastro de produto: a lista de categorias segue a área do painel (Solar = categorias de energia solar, incluindo
+Peças solares; Mobilidade = de mobilidade; Geral = todas). O produto existente sempre mostra a categoria dele.
+- Testes: tests/db/tipo-de-loja.test.ts e tests/unit/lojas-area.test.ts.
+
 ### 24/11/2026: informar custo do estoque que já existe (migration 0060)
 
 - Estoque → **Informar custo** (botão no topo e link no quadro "Itens sem custo"): lista os itens da tela, primeiro os
