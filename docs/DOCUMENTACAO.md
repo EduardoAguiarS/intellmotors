@@ -354,6 +354,21 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: custo de compra, custo médio e margem (ROADMAP C1, migration 0059)
+
+- **Entrada de estoque** ganhou valor pago por unidade, frete (total) e impostos e outros (total), todos opcionais.
+O custo por unidade = (pago × quantidade + frete + impostos) ÷ quantidade.
+- **Custo médio ponderado por loja** (tabela store_stock_cost, mantida pelo gatilho inventory_cost): entrada com custo
+recalcula; entrada sem custo, ajuste para cima e devolução não mudam. Toda saída (venda, venda manual, ajuste para baixo,
+transferência) grava o custo médio do momento em inventory_movements.unit_cost_cents: é o custo da mercadoria vendida
+dos relatórios. Transferência leva o custo da origem para o destino. Estoque antigo sem custo assume o custo da primeira
+entrada com custo.
+- **Tela de Estoque** (Solar e Mobilidade): colunas Custo médio e Margem (vermelho abaixo de 10%, amarelo até 25%),
+quadros de valor do estoque pelo custo, lucro bruto possível e itens com saldo sem custo; histórico mostra o custo.
+- **Privacidade**: nova área de permissão **Custo e margem** (módulo costs) em Equipe → Cargos. Sem ela, a pessoa lança
+o custo na entrada mas não vê custos nem margens. store_stock_cost só é lida por quem tem essa área e só das lojas dela;
+visitante e cliente nunca leem (teste tests/db/custo.test.ts).
+
 ### 24/11/2026: estoque da Solar separado da Mobilidade
 
 - Painel → Solar ganhou **Estoque de peças**: placas, inversores, cabos, estruturas e outros materiais (produtos de
