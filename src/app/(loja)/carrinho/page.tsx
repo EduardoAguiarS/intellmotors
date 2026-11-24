@@ -152,7 +152,7 @@ export default async function CarrinhoPage() {
           ) : (
             <Link
               href="/checkout"
-              className="mt-5 flex w-full justify-center rounded-full bg-brand py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] hover:bg-brand-600"
+              className="mt-5 flex w-full justify-center rounded-full bg-brand py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--color-brand)_70%,transparent)] hover:bg-brand-600"
             >
               Continuar para entrega
             </Link>

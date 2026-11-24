@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { compressImage } from "@/lib/image-compress";
 import { maskPhone } from "@/lib/validators";
@@ -8,6 +8,7 @@ import { waLink } from "@/lib/store";
 import { askStore } from "@/lib/store-gate";
 import { SOLAR_CUSTOMER_TYPES, questionsFor, type SolarCustomerType, type SolarQuestion } from "@/lib/solar";
 import { createSolarQuote } from "@/app/(loja)/energia-solar/actions";
+import { lookupCepAction } from "@/app/(loja)/checkout/actions";
 import { useSiteContact } from "./site-contact";
 import { CrossAreaCard } from "./cross-area";
 
@@ -36,6 +37,37 @@ export function SolarQuoteForm({
   const [done, setDone] = useState<{ code: string; storeName: string; waText: string } | null>(null);
   const [pending, start] = useTransition();
   const shown = useMemo(() => questionsFor(questions, type), [questions, type]);
+
+  // endereço da instalação pelo CEP: rua, bairro, cidade e UF vêm do ViaCEP; a pessoa digita só o número.
+  // Se o CEP não for achado, os campos ficam em branco para preencher à mão.
+  const [cep, setCep] = useState(defaults.cep ? formatCep(defaults.cep) : "");
+  const [addr, setAddr] = useState({ street: "", district: "", city: defaults.city, state: defaults.state });
+  const [cepStatus, setCepStatus] = useState<"idle" | "loading" | "ok" | "notfound">("idle");
+  const lastCep = useRef("");
+  const numberRef = useRef<HTMLInputElement>(null);
+
+  async function fillFromCep(value: string, focusNumber = true) {
+    const f = formatCep(value);
+    setCep(f);
+    const d = f.replace(/\D/g, "");
+    lastCep.current = d;
+    if (d.length !== 8) return setCepStatus("idle");
+    setCepStatus("loading");
+    const info = await lookupCepAction(d).catch(() => null);
+    if (lastCep.current !== d) return; // a pessoa já digitou outro CEP
+    if (!info || !info.city) {
+      setAddr((a) => ({ ...a, street: "", district: "" }));
+      return setCepStatus("notfound");
+    }
+    setAddr({ street: info.street, district: info.district, city: info.city, state: info.state });
+    setCepStatus("ok");
+    if (focusNumber) numberRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (defaults.cep && defaults.cep.replace(/\D/g, "").length === 8) void fillFromCep(defaults.cep, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setOne = (id: string, v: string) => setAnswers((a) => ({ ...a, [id]: [v] }));
   const toggle = (id: string, v: string) =>
@@ -69,6 +101,13 @@ export function SolarQuoteForm({
     const fd = new FormData(e.currentTarget);
     fd.set("customer_type", type);
     fd.delete("bill_file");
+    // junta rua, número e bairro no campo de endereço que o servidor já guarda
+    const part = (k: string) => String(fd.get(k) ?? "").trim();
+    const address = [[part("addr_street"), part("addr_number")].filter(Boolean).join(", "), part("addr_district")]
+      .filter(Boolean)
+      .join(" - ");
+    ["addr_street", "addr_number", "addr_district"].forEach((k) => fd.delete(k));
+    fd.set("address", address.slice(0, 300));
     if (bill && !noBill) fd.set("bill", bill, bill.name);
     for (const [id, vs] of Object.entries(answers)) {
       fd.delete(`q_${id}`);
@@ -262,30 +301,72 @@ export function SolarQuoteForm({
             />
           </label>
           <label className="block">
-            <span className={lbl}>Cidade da instalação</span>
-            <input name="city" required maxLength={80} defaultValue={defaults.city} className={inputCls} />
+            <span className={lbl}>CEP da instalação <span className="font-normal text-muted">(opcional)</span></span>
+            <input
+              name="cep"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={cep}
+              onChange={(e) => void fillFromCep(e.target.value)}
+              placeholder="00000-000"
+              className={inputCls}
+            />
+            {cepStatus === "loading" && <span className="mt-1 block text-[12.5px] text-muted">Buscando o endereço…</span>}
+            {cepStatus === "notfound" && (
+              <span className="mt-1 block text-[12.5px] text-muted">Não encontramos esse CEP. Preencha o endereço abaixo.</span>
+            )}
           </label>
-          <div className="grid grid-cols-[90px_1fr] gap-3">
+          <div className="grid grid-cols-[1fr_90px] gap-3">
             <label className="block">
-              <span className={lbl}>UF</span>
-              <input name="state" maxLength={2} defaultValue={defaults.state} placeholder="SP" className={`${inputCls} uppercase`} />
+              <span className={lbl}>Cidade da instalação</span>
+              <input
+                name="city"
+                required
+                maxLength={80}
+                value={addr.city}
+                onChange={(e) => setAddr((a) => ({ ...a, city: e.target.value }))}
+                className={inputCls}
+              />
             </label>
             <label className="block">
-              <span className={lbl}>CEP <span className="font-normal text-muted">(opcional)</span></span>
+              <span className={lbl}>UF</span>
               <input
-                name="cep"
-                inputMode="numeric"
-                defaultValue={defaults.cep ? formatCep(defaults.cep) : ""}
-                onChange={(e) => (e.target.value = formatCep(e.target.value))}
-                placeholder="00000-000"
-                className={inputCls}
+                name="state"
+                maxLength={2}
+                value={addr.state}
+                onChange={(e) => setAddr((a) => ({ ...a, state: e.target.value.toUpperCase() }))}
+                placeholder="SP"
+                className={`${inputCls} uppercase`}
               />
             </label>
           </div>
         </div>
+        <div className="grid gap-x-4 sm:grid-cols-[1fr_140px]">
+          <label className="block">
+            <span className={lbl}>Rua <span className="font-normal text-muted">(opcional)</span></span>
+            <input
+              name="addr_street"
+              maxLength={200}
+              value={addr.street}
+              onChange={(e) => setAddr((a) => ({ ...a, street: e.target.value }))}
+              placeholder="Rua, avenida ou estrada"
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={lbl}>Número</span>
+            <input ref={numberRef} name="addr_number" maxLength={20} placeholder="Ex.: 120 ou s/n" className={inputCls} />
+          </label>
+        </div>
         <label className="block">
-          <span className={lbl}>Endereço da instalação <span className="font-normal text-muted">(opcional)</span></span>
-          <input name="address" maxLength={300} placeholder="Rua, número, bairro ou sítio/fazenda" className={inputCls} />
+          <span className={lbl}>Bairro, sítio ou fazenda <span className="font-normal text-muted">(opcional)</span></span>
+          <input
+            name="addr_district"
+            maxLength={120}
+            value={addr.district}
+            onChange={(e) => setAddr((a) => ({ ...a, district: e.target.value }))}
+            className={inputCls}
+          />
         </label>
         <label className="block">
           <span className={lbl}>E-mail <span className="font-normal text-muted">(opcional)</span></span>

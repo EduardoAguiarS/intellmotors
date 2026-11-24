@@ -354,6 +354,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: ajustes para a apresentação (sombra, garantia, linhas e endereço pelo CEP)
+
+- Sacola e checkout: a sombra do botão principal ("Continuar para entrega" e o de finalizar) era sempre laranja, mesmo
+na Mobilidade (botão azul). Agora segue a cor da área. Arquivos: src/app/(loja)/carrinho/page.tsx,
+src/components/store/checkout-form.tsx.
+- Página do produto: garantia cadastrada só com o número ("12") aparece como "12 meses"; sem garantia, a frase fica só
+"Assistência técnica própria". Na página do kit (que não tem frete nem CEP) sobravam duas linhas seguidas sem nada no meio:
+saiu uma. Arquivo: src/app/(loja)/produto/[slug]/page.tsx.
+- Orçamento solar: o cliente digita o CEP e o site preenche rua, bairro, cidade e UF (ViaCEP); falta só o número. Se o CEP
+não for encontrado, os campos ficam em branco para preencher à mão. O endereço continua salvo num campo só
+("Rua, número - bairro"). Arquivo: src/components/store/solar-quote-form.tsx.
+
 ### 24/11/2026: peças e composição do kit (B2, parte 1)
 
 - **Migration 0058:** categories.site_visible ("Aparece no site"); product_hidden() e as regras de leitura pública de

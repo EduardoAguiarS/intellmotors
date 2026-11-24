@@ -401,7 +401,7 @@ export function CheckoutForm({
           type="button"
           onClick={finish}
           disabled={!canPay || placing || quoting || !quote || stockError}
-          className="mt-5 w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(247,147,30,.7)] transition hover:bg-brand-600 disabled:opacity-50"
+          className="mt-5 w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--color-brand)_70%,transparent)] transition hover:bg-brand-600 disabled:opacity-50"
         >
           {placing ? "Criando pedido…" : payment === "seller_direct" ? "Reservar pedido" : "Finalizar compra"}
         </button>
