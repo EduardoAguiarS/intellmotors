@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { createProduct } from "../actions";
 import { BinhoFields } from "@/components/admin/binho-fields";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
 
 export const metadata = { title: "Novo produto" };
 
@@ -18,6 +19,9 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
     supabase.from("categories").select("id, name, area, site_visible").eq("active", true).order("sort_order"),
     getSettings(),
   ]);
+  // categorias da área do painel: Solar = energia solar (kits e peças); Mobilidade = mobilidade; Geral = todas
+  const area = await getAdminAreaCookie();
+  const formCats = (categories ?? []).filter((c) => !area || area === "geral" || c.area === area);
 
   return (
     <>
@@ -30,7 +34,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
 
       <form action={createProduct} className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <Card className="p-6">
-          <ProductInfoFields categories={categories ?? []} />
+          <ProductInfoFields categories={formCats} />
           <PaymentFields settings={settings} />
           <ShippingFields />
           <BinhoFields />

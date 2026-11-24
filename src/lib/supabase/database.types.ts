@@ -2373,6 +2373,7 @@ export type Database = {
           phone: string | null
           photo_path: string | null
           pickup_enabled: boolean
+          segment: string
           slug: string
           sort_order: number
           state: string
@@ -2406,6 +2407,7 @@ export type Database = {
           phone?: string | null
           photo_path?: string | null
           pickup_enabled?: boolean
+          segment?: string
           slug: string
           sort_order?: number
           state: string
@@ -2439,6 +2441,7 @@ export type Database = {
           phone?: string | null
           photo_path?: string | null
           pickup_enabled?: boolean
+          segment?: string
           slug?: string
           sort_order?: number
           state?: string

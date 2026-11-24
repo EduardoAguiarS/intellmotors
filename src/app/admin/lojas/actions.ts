@@ -31,6 +31,9 @@ export async function saveStore(id: string | null, fd: FormData) {
   const active = fd.get("active") === "on";
   // "Vende pelo site" (0042): só faz sentido com a loja ativa
   const online = active && fd.get("online") === "on";
+  // tipo de loja (0061): ambos, só mobilidade ou só solar
+  const segRaw = text(fd, "segment");
+  const segment = segRaw === "mobilidade" || segRaw === "solar" ? segRaw : "ambos";
 
   if (!name) fail("Informe o nome da loja.", id);
   if (!city) fail("Informe a cidade.", id);
@@ -48,10 +51,11 @@ export async function saveStore(id: string | null, fd: FormData) {
   const supabase = await createClient();
 
   // a loja principal não pode ser desativada nem sair do site (é ela que recebe tudo o que não indica loja)
-  if (id && (!active || !online)) {
+  if (id && (!active || !online || segment !== "ambos")) {
     const { data: cur } = await supabase.from("stores").select("is_default").eq("id", id).maybeSingle();
     if (cur?.is_default && !active) fail("A loja principal não pode ser desativada.", id);
     if (cur?.is_default && !online) fail("A loja principal vende sempre pelo site.", id);
+    if (cur?.is_default && segment !== "ambos") fail("A loja principal atende sempre mobilidade e energia solar.", id);
   }
 
   const values = {
@@ -71,6 +75,7 @@ export async function saveStore(id: string | null, fd: FormData) {
     pickup_enabled: fd.get("pickup_enabled") === "on",
     active,
     online,
+    segment,
     latitude: location ? location.lat : null,
     longitude: location ? location.lng : null,
   };
