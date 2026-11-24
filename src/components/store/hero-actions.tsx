@@ -93,7 +93,7 @@ export function HeroActions({ item, owner }: { item: Item; owner: Owner }) {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
           href={item.ctaHref ?? `/produto/${item.slug}`}
-          className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]"
+          className="rounded-full bg-brand px-6 py-3 text-[15px] font-semibold text-on-brand transition hover:brightness-110"
         >
           {item.ctaLabel ?? "Comprar"}
         </Link>
@@ -189,7 +189,7 @@ function SpecSheet({ item, ask, ownerName, onClose }: { item: Item; ask: string;
         {item.summary && <p className="mt-4 line-clamp-4 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{item.summary}</p>}
 
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
-          <Link href={item.ctaHref ?? `/produto/${item.slug}`} className="rounded-full bg-brand py-3.5 text-center text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]">
+          <Link href={item.ctaHref ?? `/produto/${item.slug}`} className="rounded-full bg-brand py-3.5 text-center text-[15px] font-semibold text-on-brand transition hover:brightness-110">
             {item.ctaLabel ?? "Comprar"}
           </Link>
           <a
@@ -236,7 +236,7 @@ function VideoPlayer({ item, src, onClose }: { item: Item; src: string; onClose:
         </button>
         <Link
           href={item.ctaHref ?? `/produto/${item.slug}`}
-          className="absolute inset-x-4 bottom-16 rounded-full bg-brand py-3 text-center text-[15px] font-semibold text-[#14161A] shadow-lg transition hover:bg-[#FFB547]"
+          className="absolute inset-x-4 bottom-16 rounded-full bg-brand py-3 text-center text-[15px] font-semibold text-on-brand shadow-lg transition hover:brightness-110"
         >
           {item.ctaLabel ?? "Comprar"} · {item.priceText}
         </Link>

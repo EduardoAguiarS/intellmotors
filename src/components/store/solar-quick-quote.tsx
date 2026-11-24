@@ -48,7 +48,7 @@ export function SolarQuickQuote() {
             className="w-full rounded-xl bg-transparent px-2 py-3 text-[15px] outline-none"
           />
         </label>
-        <button className="rounded-full bg-brand px-7 py-3 text-[16px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]">Continuar</button>
+        <button className="rounded-full bg-brand px-7 py-3 text-[16px] font-semibold text-on-brand transition hover:brightness-110">Continuar</button>
       </div>
       <p className="mt-3 text-[12.5px] text-muted">Na próxima tela você envia a foto da conta (opcional) e os seus dados.</p>
     </form>

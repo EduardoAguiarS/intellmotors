@@ -24,7 +24,7 @@ export function SolarKitCta({
       </p>
       <Link
         href={`/energia-solar/orcamento?kit=${encodeURIComponent(slug)}`}
-        className="mt-5 block rounded-full bg-brand py-3.5 text-center text-[16px] font-semibold text-[#14161A] transition hover:bg-[#FFB547]"
+        className="mt-5 block rounded-full bg-brand py-3.5 text-center text-[16px] font-semibold text-on-brand transition hover:brightness-110"
       >
         Pedir orçamento deste kit
       </Link>

@@ -40,7 +40,7 @@ export function BannerStrip({ banners }: { banners: BannerData[] }) {
 function Slide({ b, many, eager }: { b: BannerData; many: boolean; eager: boolean }) {
   const hasText = !!(b.title || b.subtitle);
   const more = (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13.5px] font-semibold text-[#1D1D1F] transition group-hover:bg-brand">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13.5px] font-semibold text-[#1D1D1F] transition group-hover:bg-brand group-hover:text-on-brand">
       Ver mais <ArrowIcon />
     </span>
   );

@@ -24,7 +24,7 @@ export function SpecMeter({ m, size = "md", tone = "light" }: { m: Meter; size?:
           <span
             key={i}
             className={`${size === "sm" ? "h-[5px]" : "h-[7px]"} flex-1 rounded-[2px] ${
-              i < filled ? (i === filled - 1 ? "bg-[#FFB547]" : "bg-brand") : dark ? "bg-white/[.09]" : "bg-[#E4E6EA]"
+              i < filled ? (i === filled - 1 ? "bg-brand-tip" : "bg-brand") : dark ? "bg-white/[.09]" : "bg-[#E4E6EA]"
             }`}
           />
         ))}

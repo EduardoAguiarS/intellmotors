@@ -254,7 +254,7 @@ export function SupportForm({
       <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
         <button
           disabled={pending || !!uploading}
-          className="w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-[#14161A] transition hover:bg-[#FFB547] disabled:opacity-60 sm:w-auto sm:px-10"
+          className="w-full rounded-full bg-brand py-3.5 text-[15px] font-semibold text-on-brand transition hover:brightness-110 disabled:opacity-60 sm:w-auto sm:px-10"
         >
           {pending ? "Enviando…" : "Abrir chamado"}
         </button>

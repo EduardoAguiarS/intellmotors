@@ -191,7 +191,7 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
             <button
               type="button"
               onClick={() => void copy()}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold text-white transition ${copied === "link" ? "bg-green" : "bg-ink hover:bg-brand hover:text-[#14161A]"}`}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold text-white transition ${copied === "link" ? "bg-green" : "bg-ink hover:bg-brand hover:text-on-brand"}`}
             >
               {copied === "link" ? "Copiado ✓" : "Copiar"}
             </button>

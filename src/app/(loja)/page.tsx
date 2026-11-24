@@ -220,7 +220,7 @@ export default async function Home() {
         )}
 
         {/* TEST DRIVE: o laranja como fundo, só aqui */}
-        <section className="mt-12 grid items-center gap-8 overflow-hidden rounded-[28px] bg-brand p-8 text-[#14161A] sm:p-12 md:grid-cols-[1fr_auto]">
+        <section className="mt-12 grid items-center gap-8 overflow-hidden rounded-[28px] bg-brand p-8 text-on-brand sm:p-12 md:grid-cols-[1fr_auto]">
           <div>
             <h2 className="font-display max-w-xl text-[clamp(30px,4.4vw,50px)] font-semibold leading-[1.02]">Teste antes de comprar.</h2>
             <p className="mt-3 max-w-md text-[17px] text-[#14161A]/75">

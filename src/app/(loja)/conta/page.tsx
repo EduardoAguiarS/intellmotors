@@ -78,7 +78,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
             <Link href="/suporte" className="flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-line-2">
               <span>🛠️ Suporte e garantia</span>
               {!!openTickets && (
-                <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#14161A]" title="Chamados em andamento">
+                <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand" title="Chamados em andamento">
                   {openTickets}
                 </span>
               )}
