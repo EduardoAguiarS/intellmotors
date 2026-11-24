@@ -681,6 +681,7 @@ export type Database = {
           reason: Database["public"]["Enums"]["movement_reason"]
           store_id: string
           transfer_id: string | null
+          unit_cost_cents: number | null
           variant_id: string
         }
         Insert: {
@@ -693,6 +694,7 @@ export type Database = {
           reason: Database["public"]["Enums"]["movement_reason"]
           store_id?: string
           transfer_id?: string | null
+          unit_cost_cents?: number | null
           variant_id: string
         }
         Update: {
@@ -705,6 +707,7 @@ export type Database = {
           reason?: Database["public"]["Enums"]["movement_reason"]
           store_id?: string
           transfer_id?: string | null
+          unit_cost_cents?: number | null
           variant_id?: string
         }
         Relationships: [
@@ -2296,6 +2299,49 @@ export type Database = {
           },
           {
             foreignKeyName: "store_stock_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_stock_cost: {
+        Row: {
+          avg_cost_cents: number
+          store_id: string
+          updated_at: string
+          variant_id: string
+        }
+        Insert: {
+          avg_cost_cents: number
+          store_id: string
+          updated_at?: string
+          variant_id: string
+        }
+        Update: {
+          avg_cost_cents?: number
+          store_id?: string
+          updated_at?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_stock_cost_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_stock_cost_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_availability"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "store_stock_cost_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"

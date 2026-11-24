@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
+import { brl, parseBRL } from "@/lib/format";
 
 const PATH = "/admin/estoque";
 
@@ -42,6 +43,16 @@ export async function stockEntry(fd: FormData) {
   if (!variantId) back("erro", "Escolha o produto / variação.");
   if (!Number.isInteger(qty) || qty < 1 || qty > 10000) back("erro", "Quantidade: número inteiro a partir de 1.", variantId);
 
+  // custo da entrada (opcional): valor pago por unidade + frete e impostos divididos pela quantidade (0059)
+  const unitPrice = parseBRL(fd.get("unit_price"));
+  const freight = parseBRL(fd.get("freight"));
+  const taxes = parseBRL(fd.get("taxes"));
+  if ([unitPrice, freight, taxes].some((n) => Number.isNaN(n) || (n ?? 0) < 0))
+    back("erro", "Valores de custo: use números como 1.234,56.", variantId);
+  if (unitPrice == null && (freight != null || taxes != null))
+    back("erro", "Informe o valor pago por unidade para lançar frete e impostos.", variantId);
+  const unitCost = unitPrice == null ? null : Math.round((unitPrice * qty + (freight ?? 0) + (taxes ?? 0)) / qty);
+
   const ref = text(fd, "reference");
   const obs = text(fd, "note");
   const db = createServiceClient();
@@ -51,12 +62,13 @@ export async function stockEntry(fd: FormData) {
     quantity: qty,
     reason: "entry",
     actor: staff.user_id,
+    unit_cost_cents: unitCost,
     note: [ref, obs].filter(Boolean).join(" · ") || null,
   });
   if (error) back("erro", `Erro ao registrar: ${error.message}`, variantId);
 
   refresh();
-  back("ok", `Entrada de ${qty} un. registrada em ${storeName}.`, variantId);
+  back("ok", `Entrada de ${qty} un. registrada em ${storeName}${unitCost != null ? ` · custo ${brl(unitCost)}/un.` : ""}.`, variantId);
 }
 
 /** Ajuste por contagem NA LOJA: informa quanto tem de verdade; o sistema lança a diferença. */

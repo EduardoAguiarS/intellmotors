@@ -10,6 +10,7 @@ export const MODULES: { id: string; label: string; hint: string }[] = [
   { id: "customers", label: "Clientes", hint: "Lista de clientes, contatos e exportação." },
   { id: "products", label: "Produtos e categorias", hint: "Cadastro, preços, fotos e vídeos." },
   { id: "inventory", label: "Estoque", hint: "Entradas, ajustes e histórico." },
+  { id: "costs", label: "Custo e margem", hint: "Ver custo de compra, custo médio, margem e valor do estoque. Quem só tem Estoque lança o custo na entrada, mas não vê." },
   { id: "content", label: "Home e destaques", hint: "Banners, destaques e janela de abertura." },
   { id: "areas", label: "Áreas atendidas", hint: "CEPs e taxas de entrega." },
   { id: "support", label: "Suporte", hint: "Chamados de manutenção, garantia e dúvidas." },

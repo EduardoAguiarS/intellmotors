@@ -2,7 +2,7 @@ import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
-import { fmtDayTime } from "@/lib/format";
+import { brl, fmtDayTime } from "@/lib/format";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
@@ -26,6 +26,8 @@ type Variant = {
   reserved: number;
   min_stock: number | null;
   active: boolean | null;
+  price_cents: number;
+  promo_price_cents: number | null;
   product: { id: string; name: string; active: boolean | null; category_id: string | null } | null;
 };
 
@@ -33,6 +35,7 @@ type Movement = {
   id: number;
   quantity: number;
   reason: string;
+  unit_cost_cents: number | null;
   note: string | null;
   actor: string | null;
   created_at: string;
@@ -53,6 +56,7 @@ type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; tr
 export default async function EstoquePage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requirePermission("inventory", "read");
   const canWrite = can(staff, "inventory", "write");
+  const canCost = can(staff, "costs", "read"); // custo e margem: só quem tem a área "Custo e margem" (0059)
   const { q = "", filtro = "todos", variante, ajustar, transferir, ok, erro } = await searchParams;
   const supabase = await createClient();
   const db = createServiceClient();
@@ -69,12 +73,17 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   if (storeIds) stockQuery = stockQuery.in("store_id", storeIds);
   let alertsQuery = db.from("stock_alerts").select("variant_id").is("notified_at", null);
   if (storeIds) alertsQuery = alertsQuery.in("store_id", storeIds);
+  let costQuery = db.from("store_stock_cost").select("variant_id, store_id, avg_cost_cents");
+  if (storeIds) costQuery = costQuery.in("store_id", storeIds);
+  type CostRow = { variant_id: string; store_id: string; avg_cost_cents: number };
+  const costPromise: PromiseLike<CostRow[]> = canCost ? costQuery.then((r) => r.data ?? []) : Promise.resolve([]);
 
-  const [{ data: vData }, { data: sData }, { data: alerts }, { data: cData }] = await Promise.all([
-    supabase.from("product_variants").select("id, name, sku, stock, reserved, min_stock, active, product:products(id, name, active, category_id)"),
+  const [{ data: vData }, { data: sData }, { data: alerts }, { data: cData }, costRows] = await Promise.all([
+    supabase.from("product_variants").select("id, name, sku, stock, reserved, min_stock, active, price_cents, promo_price_cents, product:products(id, name, active, category_id)"),
     stockQuery,
     alertsQuery,
     supabase.from("categories").select("id, area, site_visible"),
+    costPromise,
   ]);
   const waiting = new Map<string, number>();
   (alerts ?? []).forEach((a) => waiting.set(a.variant_id, (waiting.get(a.variant_id) ?? 0) + 1));
@@ -84,6 +93,27 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   const ofStore = new Map(stockRows.filter((r) => store && r.store_id === store.id).map((r) => [r.variant_id, r]));
   const breakdown = new Map<string, StockRow[]>();
   for (const r of stockRows) breakdown.set(r.variant_id, [...(breakdown.get(r.variant_id) ?? []), r]);
+
+  // custo médio do item: na loja escolhida, o da loja; em "Todas as lojas", a média das lojas pesada pelo saldo
+  const costOf = new Map<string, number>();
+  const costByVariant = new Map<string, CostRow[]>();
+  for (const c of costRows) costByVariant.set(c.variant_id, [...(costByVariant.get(c.variant_id) ?? []), c]);
+  for (const [vid, rows] of costByVariant) {
+    if (store) {
+      const r = rows.find((x) => x.store_id === store.id);
+      if (r) costOf.set(vid, r.avg_cost_cents);
+      continue;
+    }
+    const stockAt = (sid: string) => breakdown.get(vid)?.find((x) => x.store_id === sid)?.stock ?? 0;
+    const qty = rows.reduce((n, r) => n + stockAt(r.store_id), 0);
+    costOf.set(vid, qty > 0 ? Math.round(rows.reduce((n, r) => n + stockAt(r.store_id) * r.avg_cost_cents, 0) / qty) : rows[0].avg_cost_cents);
+  }
+  const priceOf = (v: Variant) => v.promo_price_cents ?? v.price_cents;
+  const marginOf = (v: Variant) => {
+    const c = costOf.get(v.id);
+    const p = priceOf(v);
+    return c == null || !p ? null : (p - c) / p;
+  };
 
   const allVariants = ((vData ?? []) as unknown as Variant[]).map((v) => {
     if (!store) {
@@ -138,7 +168,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
 
   let mq = db
     .from("inventory_movements")
-    .select("id, quantity, reason, note, actor, created_at, order:orders(id, number), store:stores(name), variant:product_variants(name, product:products(name))")
+    .select("id, quantity, reason, note, unit_cost_cents, actor, created_at, order:orders(id, number), store:stores(name), variant:product_variants(name, product:products(name))")
     .order("created_at", { ascending: false })
     .limit(30);
   if (selected) mq = mq.eq("variant_id", selected.id);
@@ -153,6 +183,15 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
     baixo: all.filter((v) => avail(v) > 0 && avail(v) <= (v.min_stock ?? 0)).length,
     esgotado: all.filter((v) => avail(v) <= 0).length,
   };
+
+  // números de gestão (só com custo): valor do estoque pelo custo, lucro bruto se vender tudo pelo preço atual,
+  // e quantos itens têm saldo mas ainda não têm custo (entraram antes do custo existir)
+  const stockValue = all.reduce((n, v) => n + Math.max(v.stock, 0) * (costOf.get(v.id) ?? 0), 0);
+  const grossProfit = all.reduce((n, v) => {
+    const c = costOf.get(v.id);
+    return c == null || !priceOf(v) ? n : n + Math.max(v.stock, 0) * (priceOf(v) - c);
+  }, 0);
+  const noCost = all.filter((v) => v.stock > 0 && !costOf.has(v.id)).length;
 
   return (
     <>
@@ -171,6 +210,26 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         actions={canWrite && !solar && <Link href="/admin/pedidos/novo" className={btn("default", "sm")}>+ Venda manual</Link>}
       />
       <Flash ok={ok} erro={erro} />
+
+      {canCost && (
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          <Card className="p-4">
+            <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Valor do estoque (custo)</span>
+            <b className="mt-1 block text-xl">{brl(stockValue)}</b>
+            <span className="block text-xs text-muted">{store ? store.name : "Todas as lojas"}</span>
+          </Card>
+          <Card className="p-4">
+            <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Lucro bruto possível</span>
+            <b className={`mt-1 block text-xl ${grossProfit < 0 ? "text-red" : ""}`}>{brl(grossProfit)}</b>
+            <span className="block text-xs text-muted">Vendendo o saldo pelo preço atual</span>
+          </Card>
+          <Card className="p-4">
+            <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Itens sem custo</span>
+            <b className={`mt-1 block text-xl ${noCost > 0 ? "text-amber" : ""}`}>{noCost}</b>
+            <span className="block text-xs text-muted">{noCost > 0 ? "Com saldo e sem custo: informe na próxima entrada" : "Tudo com custo"}</span>
+          </Card>
+        </div>
+      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <div className="space-y-5">
@@ -193,6 +252,8 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                     <th className="px-4 py-3 text-right font-semibold">Reservado</th>
                     <th className="px-4 py-3 font-semibold">Disponível</th>
                     <th className="px-4 py-3 text-right font-semibold">Mín.</th>
+                    {canCost && <th className="px-4 py-3 text-right font-semibold">Custo médio</th>}
+                    {canCost && <th className="px-4 py-3 text-right font-semibold">Margem</th>}
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
@@ -233,6 +294,21 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                           {w > 0 && <span className="ml-1.5 text-xs font-semibold text-red">🔔 {w} no avise-me</span>}
                         </td>
                         <td data-label="Mínimo" className="px-4 py-3 text-right text-muted">{v.min_stock ?? "—"}</td>
+                        {canCost && (
+                          <td data-label="Custo médio" className="px-4 py-3 text-right">
+                            {costOf.has(v.id) ? brl(costOf.get(v.id) ?? 0) : <span className="text-muted">—</span>}
+                          </td>
+                        )}
+                        {canCost && (
+                          <td data-label="Margem" className="px-4 py-3 text-right" title={priceOf(v) ? `Venda ${brl(priceOf(v))}` : "Sem preço de venda"}>
+                            {(() => {
+                              const m = marginOf(v);
+                              if (m == null) return <span className="text-muted">—</span>;
+                              const tone = m < 0.1 ? "text-red" : m < 0.25 ? "text-amber" : "text-green";
+                              return <span className={`font-semibold ${tone}`}>{Math.round(m * 100)}%</span>;
+                            })()}
+                          </td>
+                        )}
                         <td data-actions className="px-4 py-3 text-right">
                           {canWrite && (
                             <div className="flex justify-end gap-1.5">
@@ -286,6 +362,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                                 <> · <Link href={`/admin/pedidos/${m.order.id}`} className="font-semibold text-brand-700">#{m.order.number}</Link></>
                               )}
                               {m.actor && nameOf.has(m.actor) && <> · por {nameOf.get(m.actor)}</>}
+                              {canCost && m.unit_cost_cents != null && m.quantity !== 0 && <> · custo {brl(m.unit_cost_cents)}/un.</>}
                             </span>
                           </td>
                           <td data-label="Tipo" className="py-2 pr-3"><Chip tone={ml.tone}>{ml.label}</Chip></td>
@@ -340,6 +417,21 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                       <input name="reference" placeholder="NF 4412" className={inputCls} />
                     </Field>
                   </div>
+                  <div className="grid gap-x-3 sm:grid-cols-3">
+                    <Field label="Valor pago / un.">
+                      <input name="unit_price" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                    </Field>
+                    <Field label="Frete (total)">
+                      <input name="freight" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                    </Field>
+                    <Field label="Impostos e outros">
+                      <input name="taxes" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                    </Field>
+                  </div>
+                  <Hint>
+                    Com o valor pago, o sistema calcula o custo por unidade (frete e impostos divididos pela quantidade) e atualiza
+                    o custo médio da loja. Em branco: a entrada vale só para o saldo.
+                  </Hint>
                   <Field label="Observação">
                     <input name="note" placeholder="Ex.: 1 avariado no lote" className={inputCls} />
                   </Field>
