@@ -115,6 +115,13 @@ export default async function ProdutosPage({ searchParams }: Props) {
       : p
   );
   const filtering = !!(q || cat || vitrine || status !== "ativos");
+  // lista vazia conforme o que se está vendo: Produtos (mobilidade), Kits ou Peças e materiais (ROADMAP B2)
+  const noun =
+    area === "solar" && tipo === "pecas"
+      ? { icon: "🔩", none: "Nenhuma peça cadastrada ainda.", filtered: "Nenhuma peça com esses filtros.", first: "Cadastrar a primeira peça" }
+      : area === "solar"
+        ? { icon: "☀️", none: "Nenhum kit cadastrado ainda.", filtered: "Nenhum kit com esses filtros.", first: "Cadastrar o primeiro kit" }
+        : { icon: "🛴", none: "Nenhum produto cadastrado ainda.", filtered: "Nenhum produto com esses filtros.", first: "Cadastrar o primeiro produto" };
 
   return (
     <>
@@ -169,10 +176,15 @@ export default async function ProdutosPage({ searchParams }: Props) {
 
         {products.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <div className="text-4xl">🛴</div>
-            <p className="mt-3 font-semibold">{filtering ? "Nenhum produto com esses filtros." : "Nenhum produto cadastrado ainda."}</p>
+            <div className="text-4xl">{noun.icon}</div>
+            <p className="mt-3 font-semibold">{filtering ? noun.filtered : noun.none}</p>
+            {!filtering && tipo === "pecas" && (
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+                Placas, inversores, cabos e estruturas que montam os kits. Ficam fora do site: cadastre na categoria Peças solares.
+              </p>
+            )}
             {!filtering && canWrite && (
-              <Link href="/admin/produtos/novo" className={`${btn("primary")} mt-4`}>Cadastrar o primeiro produto</Link>
+              <Link href="/admin/produtos/novo" className={`${btn("primary")} mt-4`}>{noun.first}</Link>
             )}
           </div>
         ) : (
