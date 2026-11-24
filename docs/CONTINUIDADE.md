@@ -65,8 +65,9 @@ conectado. Sem ele, o Claude não enxerga a pasta: aí cole os arquivos que ele 
     desenvolvimento; 88 testes de banco verdes; 92 testes de funções verdes.
   - telas aplicadas: Solar → Peças e materiais, ficha da peça por tipo, composição do kit com ficha calculada,
     "Aparece no site" nas categorias.
-  - FALTA: testar no navegador (cadastrar placa 620 W e inversor 3 kW de teste, montar kit 4 + 1, conferir 2,48 kWp,
-    4 placas, 620 W, cerca de 10,8 m²; peças fora do site), documentação (DOCUMENTACAO e ROADMAP) e PR.
+  - Testado no navegador em 24/11 (placa 620 W e inversor 3 kW de teste, cód. 1013 e 1014, e o "Kit teste B2 2,48 kWp
+    (teste)", inativo): ficha 2,48 kWp, 4 placas de 620 W, cerca de 10,8 m²; peças fora do site. Documentação feita;
+    falta só mesclar o PR da branch pecas-kit.
 - Próximos (ordem combinada): B2 parte 2 (página do kit: o que vem no kit, garantias, documentos), parte 3 (calculadora
   "qual kit serve" + economia, faixas de consumo, sol da cidade do cliente por serviço público guardado por cidade,
   tarifa da conta do cliente ou da loja), parte 4 (perguntas por tipo de kit); depois C (custos e relatórios por área e

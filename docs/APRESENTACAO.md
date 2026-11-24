@@ -10,13 +10,13 @@ O site publicado (intellmotors.vercel.app) usa o banco de DESENVOLVIMENTO: o que
 - [ ] Conferir que a última PR mesclada está no ar em intellmotors.vercel.app (rodapé, cores por área, painel por área).
 
 ### Dados de teste visíveis no site (banco de desenvolvimento)
-- [ ] Kits com "(teste)" no nome aparecem na home solar (o destaque hoje é o "Kit Solar 4,4 kWp com microinversor (teste)").
+- [x] (feito em 24/11: viraram kits de exemplo, sem "(teste)"; preços são de exemplo) Kits com "(teste)" no nome aparecem na home solar (o destaque hoje é o "Kit Solar 4,4 kWp com microinversor (teste)").
       Opção A: renomear e completar como kits de exemplo (nome, fotos, ficha). Opção B: desativar e mostrar a área solar
       só com o formulário de orçamento.
-- [ ] Categoria "Kits solares (teste)": renomear para "Kits solares" (ou desativar).
+- [x] (feito em 24/11) Categoria "Kits solares (teste)": renomear para "Kits solares" (ou desativar).
 - [ ] Pedidos "Teste Claude", compromisso de teste da agenda (SOL-ZXX5JE, 27/11 às 09:00) e pergunta "Teste Claude" do
       formulário solar: cancelar, apagar ou deixar claro que é teste.
-- [ ] Peças de teste do B2 (se tiver criado alguma com "(teste)" no nome).
+- [ ] Peças de teste do B2: placa 620 W e inversor 3 kW (cód. 1013 e 1014) e o "Kit teste B2 2,48 kWp (teste)", inativo. Só aparecem no painel; servem para mostrar a composição do kit.
 - [ ] Lojas: Venceslau (principal), Epitácio (sem "Vende pelo site"), Bataguassu (WhatsApp parece faltar o 9; horário em branco).
 
 ### Contas e aparelhos
