@@ -354,6 +354,12 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: valor pago no estoque inicial do cadastro
+
+- Cadastro de produto e "+ Nova variação": campo **Valor pago / un.** ao lado do estoque inicial (opcional, com
+máscara de dinheiro). A entrada "Estoque inicial no cadastro" grava o custo e o produto já nasce com custo médio
+(0059), sem cair em "Itens sem custo". Sem valor: como antes (informe depois em Estoque → Informar custo).
+
 ### 25/11/2026: relatórios (geral, mobilidade e energia solar)
 
 - Painel → **📈 Relatórios** (/admin/relatorios) nas três áreas; a tela segue a área: Solar, Mobilidade ou as duas
