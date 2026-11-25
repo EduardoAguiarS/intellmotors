@@ -354,6 +354,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: painel de gestão com metas do mês (migration 0065)
+
+- Geral → **🎯 Metas do mês** (/admin/metas): meta mensal de cada loja para Mobilidade (vendas pagas) e Energia
+solar (valor fechado). Tabela store_goals (só a equipe lê; escrita pelo servidor, quem tem Lojas → editar).
+- Cartão de meta (components/admin/goal-card.tsx, lib/goals.ts): vendido / meta, %, barra, quanto falta por dia
+(contando hoje) e **previsão de fechamento pelo ritmo do mês**; sem meta, só a previsão.
+- Painel Mobilidade: cartão da meta do mês. Painel Solar: meta, **funil** (recebidos → em análise → enviados →
+fechados, conversão, em negociação, kWp no mês) e aviso de **peças faltando para kits vendidos**. Painel Geral:
+**faturamento do mês** (Mobilidade + Solar) contra a meta somada, cartão por área e tabela **por loja**.
+- Testes: tests/unit/metas.test.ts e tests/db/metas.test.ts.
+
 ### 25/11/2026: peças do kit reservadas no fechamento e baixadas na instalação (migration 0064)
 
 - Pedido solar com kit que vira **Fechado**: reserva as peças do kit na loja do pedido (só o que houver; o que falta
