@@ -354,6 +354,20 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: peças do kit reservadas no fechamento e baixadas na instalação (migration 0064)
+
+- Pedido solar com kit que vira **Fechado**: reserva as peças do kit na loja do pedido (só o que houver; o que falta
+fica anotado). **Instalação concluída** na Agenda (compromisso de instalação ligado ao pedido): as peças saem do
+estoque com o custo médio do momento (inventory_movements.solar_quote_id). Falta peça na prateleira: a conclusão é
+recusada com o nome da peça. Pedido que sai de Fechado: a reserva volta. Tabela solar_quote_parts; funções
+solar_quote_reserve_parts / release / consume; gatilhos em solar_quotes e appointments.
+- Pedido solar: campo **Kit vendido** em Valores da venda (trocar o kit de um pedido fechado exige voltar o status) e
+quadro **Peças do kit** (precisa, reservado, faltam, saiu na instalação; custo das peças e lucro bruto com Custo e
+margem).
+- Cadastro do kit: quadro **Estoque e custo do kit** (quantos kits dá para montar na loja do seletor, custo das peças,
+margem sobre o preço, tabela por peça).
+- Testes: tests/db/kit-reserva.test.ts (3).
+
 ### 25/11/2026: produção do kit combinada por loja (migration 0063)
 
 - Produção estimada na página do kit, pela melhor fonte: (1) **geração medida** da loja (kWh por kWp por mês, campo em

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, requirePermission } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { centsToInput } from "@/lib/format";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { brl, centsToInput } from "@/lib/format";
 import {
   MAX_IMAGES, isFeatured, publicImageUrl, sortImages, type ImageRow, type VariantRow,
 } from "@/lib/products";
@@ -18,7 +18,7 @@ import { BinhoFields } from "@/components/admin/binho-fields";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { ProductVideoInput } from "@/components/admin/product-video-input";
 import { addVariant, deleteImage, makeCover, setImageVariant, updateProduct, updateVariant } from "../actions";
-import { getStoreScope, stockForScope, type ScopedStock } from "@/lib/admin-store";
+import { getStoreScope, stockForScope, storeFilterIds, type ScopedStock } from "@/lib/admin-store";
 import { Authorship, ChangeHistory } from "@/components/admin/authorship";
 import { KitComposition, type KitItemRow, type PartOption } from "@/components/admin/kit-composition";
 
@@ -96,6 +96,42 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const variantName = new Map(variants.map((v) => [v.id, v.name]));
+
+  // estoque e custo do kit (0064): quantos kits dá para montar na loja do seletor, custo das peças e margem
+  const canCost = can(staff, "costs", "read");
+  let kitStock: { rows: { name: string; need: number; avail: number; cost: number | null }[]; possible: number; cost: number | null } | null = null;
+  if (isKit && kitItems.length) {
+    const sbs = createServiceClient();
+    const partIds = kitItems.map((k) => k.part_id);
+    const { data: pv } = await sbs.from("product_variants").select("id, product_id, active, stock, reserved").in("product_id", partIds).order("id");
+    const firstVar = new Map<string, { id: string; stock: number; reserved: number }>();
+    for (const v of [...(pv ?? [])].sort((a, b) => Number(b.active ?? false) - Number(a.active ?? false)))
+      if (!firstVar.has(v.product_id)) firstVar.set(v.product_id, { id: v.id, stock: v.stock, reserved: v.reserved });
+    const vids = [...firstVar.values()].map((v) => v.id);
+    const st = await stockForScope(scope, vids);
+    const costOf = new Map<string, number[]>();
+    if (canCost && vids.length) {
+      const ids = storeFilterIds(scope);
+      let cq = sbs.from("store_stock_cost").select("variant_id, avg_cost_cents").in("variant_id", vids);
+      if (ids) cq = cq.in("store_id", ids);
+      const { data: costs } = await cq;
+      for (const c of costs ?? []) costOf.set(c.variant_id, [...(costOf.get(c.variant_id) ?? []), c.avg_cost_cents]);
+    }
+    const rows = kitItems.map((k) => {
+      const v = firstVar.get(k.part_id);
+      const s = v ? st?.get(v.id) : undefined;
+      const cs = v ? costOf.get(v.id) : undefined;
+      const avail = v ? (st ? (s?.stock ?? 0) - (s?.reserved ?? 0) : v.stock - v.reserved) : 0;
+      return { name: k.part?.name ?? "Peça", need: Math.ceil(Number(k.quantity)), avail, cost: cs?.length ? Math.round(cs.reduce((a, b) => a + b, 0) / cs.length) : null };
+    });
+    const possible = Math.min(...rows.map((r) => (r.need > 0 ? Math.floor(Math.max(r.avail, 0) / r.need) : Infinity)));
+    kitStock = {
+      rows,
+      possible: Number.isFinite(possible) ? possible : 0,
+      cost: rows.every((r) => r.cost != null) ? rows.reduce((n, r) => n + (r.cost ?? 0) * r.need, 0) : null,
+    };
+  }
+  const kitPrice = variants.length ? Math.min(...variants.map((v) => v.promo_price_cents ?? v.price_cents)) : 0;
   // capa do produto = 1ª foto geral; capa de cada variação = 1ª foto dela (a ordem já vem de sort_order)
   const productCoverId = (images.find((im) => !im.variant_id) ?? images[0])?.id;
   const variantCoverIds = new Set(
@@ -260,6 +296,58 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
       </div>
 
       {isKit && <KitComposition kitId={product.id} items={kitItems} parts={parts} canWrite={canWrite} />}
+      {kitStock && (
+        <Card className="mt-5 p-6">
+          <Section first title="Estoque e custo do kit" desc={`Peças disponíveis em ${stockLabel ?? "estoque"} (sem o que já está reservado para outros pedidos).`}>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-bg p-4">
+                <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Dá para montar</span>
+                <b className={`mt-1 block text-xl ${kitStock.possible === 0 ? "text-red" : ""}`}>{kitStock.possible} kit(s)</b>
+              </div>
+              {canCost && (
+                <>
+                  <div className="rounded-xl bg-bg p-4">
+                    <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Custo das peças</span>
+                    <b className="mt-1 block text-xl">{kitStock.cost != null ? brl(kitStock.cost) : "—"}</b>
+                    {kitStock.cost == null && <span className="block text-xs text-muted">Alguma peça sem custo no Estoque</span>}
+                  </div>
+                  <div className="rounded-xl bg-bg p-4">
+                    <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Margem do kit</span>
+                    {kitStock.cost != null && kitPrice > 0 ? (
+                      <b className={`mt-1 block text-xl ${(kitPrice - kitStock.cost) / kitPrice < 0.1 ? "text-red" : (kitPrice - kitStock.cost) / kitPrice < 0.25 ? "text-amber" : "text-green"}`}>
+                        {Math.round(((kitPrice - kitStock.cost) / kitPrice) * 100)}%
+                      </b>
+                    ) : (
+                      <b className="mt-1 block text-xl">—</b>
+                    )}
+                    {kitPrice > 0 && <span className="block text-xs text-muted">sobre {brl(kitPrice)}</span>}
+                  </div>
+                </>
+              )}
+            </div>
+            <table className="rtable mt-4 w-full text-sm">
+              <thead>
+                <tr className="text-left text-[12px] uppercase tracking-wide text-muted">
+                  <th className="py-2 pr-3">Peça</th>
+                  <th className="py-2 pr-3 text-right">Precisa</th>
+                  <th className="py-2 pr-3 text-right">Disponível</th>
+                  {canCost && <th className="py-2 pr-3 text-right">Custo médio</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {kitStock.rows.map((r) => (
+                  <tr key={r.name} className="border-t border-line-2">
+                    <td data-main="" className="py-2 pr-3 font-medium">{r.name}</td>
+                    <td data-label="Precisa" className="py-2 pr-3 text-right">{r.need}</td>
+                    <td data-label="Disponível" className={`py-2 pr-3 text-right font-semibold ${r.avail < r.need ? "text-red" : "text-green"}`}>{r.avail}</td>
+                    {canCost && <td data-label="Custo médio" className="py-2 pr-3 text-right">{r.cost != null ? brl(r.cost) : "—"}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        </Card>
+      )}
 
       {/* Variações */}
       <Card className="mt-5 p-6">

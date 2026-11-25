@@ -679,6 +679,7 @@ export type Database = {
           order_id: string | null
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
+          solar_quote_id: string | null
           store_id: string
           transfer_id: string | null
           unit_cost_cents: number | null
@@ -692,6 +693,7 @@ export type Database = {
           order_id?: string | null
           quantity: number
           reason: Database["public"]["Enums"]["movement_reason"]
+          solar_quote_id?: string | null
           store_id?: string
           transfer_id?: string | null
           unit_cost_cents?: number | null
@@ -705,6 +707,7 @@ export type Database = {
           order_id?: string | null
           quantity?: number
           reason?: Database["public"]["Enums"]["movement_reason"]
+          solar_quote_id?: string | null
           store_id?: string
           transfer_id?: string | null
           unit_cost_cents?: number | null
@@ -716,6 +719,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_solar_quote_id_fkey"
+            columns: ["solar_quote_id"]
+            isOneToOne: false
+            referencedRelation: "solar_quotes"
             referencedColumns: ["id"]
           },
           {
@@ -1785,6 +1795,68 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      solar_quote_parts: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          needed: number
+          quote_id: string
+          reserved: number
+          status: string
+          store_id: string
+          variant_id: string
+        }
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          needed: number
+          quote_id: string
+          reserved?: number
+          status?: string
+          store_id: string
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          needed?: number
+          quote_id?: string
+          reserved?: number
+          status?: string
+          store_id?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solar_quote_parts_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "solar_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solar_quote_parts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solar_quote_parts_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_availability"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "solar_quote_parts_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       solar_quotes: {
         Row: {
@@ -2899,6 +2971,18 @@ export type Database = {
         Returns: undefined
       }
       solar_new_code: { Args: never; Returns: string }
+      solar_quote_consume_parts: {
+        Args: { p_actor: string; p_quote: string }
+        Returns: undefined
+      }
+      solar_quote_release_parts: {
+        Args: { p_quote: string }
+        Returns: undefined
+      }
+      solar_quote_reserve_parts: {
+        Args: { p_quote: string }
+        Returns: undefined
+      }
       transfer_stock: {
         Args: {
           p_actor: string

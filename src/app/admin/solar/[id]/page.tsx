@@ -37,6 +37,21 @@ export default async function SolarDetailPage({
 
   const writable = can(me, "solar", "write");
   const sb = createServiceClient();
+  // peças do kit (0064): o que o pedido precisa, o que foi reservado e se já saiu na instalação
+  const canCost = can(me, "costs", "read");
+  const [{ data: partRows }, { data: kitList }] = await Promise.all([
+    sb.from("solar_quote_parts").select("variant_id, needed, reserved, status, variant:product_variants(product:products(name))").eq("quote_id", q.id),
+    sb.from("products").select("id, name, active, category:categories(area, site_visible)").order("name"),
+  ]);
+  const kitParts = (partRows ?? []) as unknown as { variant_id: string; needed: number; reserved: number; status: string; variant: { product: { name: string } | null } | null }[];
+  const kits = ((kitList ?? []) as unknown as { id: string; name: string; active: boolean | null; category: { area: string | null; site_visible: boolean | null } | null }[])
+    .filter((k) => k.category?.area === "solar" && k.category.site_visible !== false && (k.active !== false || k.id === q.product_id));
+  const kitName = kits.find((k) => k.id === q.product_id)?.name ?? null;
+  let partsCost: number | null = null;
+  if (canCost && kitParts.some((p) => p.status === "baixado")) {
+    const { data: movs } = await sb.from("inventory_movements").select("quantity, unit_cost_cents").eq("solar_quote_id", q.id).lt("quantity", 0);
+    partsCost = (movs ?? []).reduce((n, m) => n + -m.quantity * (m.unit_cost_cents ?? 0), 0);
+  }
   // conta de luz: link temporário (10 min), só depois de conferir permissão e loja
   const bill = q.bill_path ? (await sb.storage.from("solar-bills").createSignedUrl(q.bill_path, 600)).data?.signedUrl ?? null : null;
   const isPdf = !!q.bill_path?.endsWith(".pdf");
@@ -168,6 +183,55 @@ export default async function SolarDetailPage({
             )}
           </Card>
 
+          {(kitParts.length > 0 || kitName) && (
+            <Card className="p-5">
+              <h2 className="text-[15px] font-semibold">Peças do kit</h2>
+              <p className="mt-1 text-[12.5px] text-muted">
+                {kitName && <>Kit: <b className="text-ink">{kitName}</b>. </>}
+                Reservadas ao fechar a venda; saem do estoque quando a instalação é concluída na Agenda.
+              </p>
+              {kitParts.length === 0 ? (
+                <p className="mt-3 text-[13px] text-muted">Nada reservado ainda: as peças são reservadas quando o pedido vira Fechado.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-[13.5px]">
+                  {kitParts.map((p) => {
+                    const falta = p.status === "reservado" ? p.needed - p.reserved : 0;
+                    return (
+                      <li key={p.variant_id} className="rounded-xl bg-bg px-3 py-2">
+                        <b className="block">{p.variant?.product?.name ?? "Peça"}</b>
+                        <span className="text-muted">
+                          precisa {p.needed}
+                          {p.status === "reservado" ? ` · reservado ${p.reserved}` : ""}
+                        </span>{" "}
+                        {p.status === "baixado" ? (
+                          <Chip tone="ok">Saiu na instalação</Chip>
+                        ) : p.status === "liberado" ? (
+                          <Chip tone="neutral">Reserva devolvida</Chip>
+                        ) : falta > 0 ? (
+                          <Chip tone="bad">Faltam {falta}</Chip>
+                        ) : (
+                          <Chip tone="info">Reservado</Chip>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {partsCost != null && (
+                <p className="mt-3 rounded-xl bg-green/10 px-3.5 py-2.5 text-[13.5px]">
+                  Custo das peças: <b>{brl(partsCost)}</b>
+                  {q.closed_cents != null && q.closed_cents > 0 && (
+                    <>
+                      {" "}· Lucro bruto:{" "}
+                      <b className={q.closed_cents - partsCost < 0 ? "text-red" : "text-green"}>{brl(q.closed_cents - partsCost)}</b>{" "}
+                      ({Math.round(((q.closed_cents - partsCost) / q.closed_cents) * 100)}%)
+                    </>
+                  )}
+                </p>
+              )}
+            </Card>
+          )}
+
           <Card className="p-5">
             <h2 className="text-[15px] font-semibold">Valores da venda</h2>
             <p className="mt-1 text-[12.5px] text-muted">Alimentam o relatório de energia solar. Informar o valor fechado marca o pedido como Fechado.</p>
@@ -177,6 +241,15 @@ export default async function SolarDetailPage({
               </p>
             )}
             <form action={saveSolarDeal.bind(null, q.id)} className="mt-3 space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Kit vendido</span>
+                <select name="product_id" defaultValue={q.product_id ?? ""} disabled={!writable} className={inputCls}>
+                  <option value="">Sem kit (projeto sob medida)</option>
+                  {kits.map((k) => (
+                    <option key={k.id} value={k.id}>{k.name}</option>
+                  ))}
+                </select>
+              </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
                   <span className="mb-1 block text-[13px] font-semibold text-ink-2">Proposta (R$)</span>

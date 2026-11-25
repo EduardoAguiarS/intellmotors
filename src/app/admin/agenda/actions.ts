@@ -92,6 +92,9 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
   if (!(status in STATUS)) go(back, "erro", "Status inválido.");
   const supabase = await createClient();
   const { data, error } = await supabase.from("appointments").update({ status }).eq("id", id).select("id");
+  // peças do kit (0064): concluir a instalação dá baixa; se faltar peça na prateleira, o banco recusa
+  const falta = error?.message?.match(/kit_part_missing:(.+)/)?.[1];
+  if (falta) go(back, "erro", `Falta peça no estoque para concluir a instalação: ${falta.trim()}. Registre a entrada em Solar → Estoque de peças.`);
   if (error || !data?.length) go(back, "erro", error?.message ?? "Você não pode alterar este compromisso.");
   refresh(id);
   go(back, "ok", `Status: ${STATUS[status].label}.`);
