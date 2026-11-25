@@ -2263,6 +2263,38 @@ export type Database = {
           },
         ]
       }
+      store_goals: {
+        Row: {
+          mobilidade_cents: number | null
+          solar_cents: number | null
+          store_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          mobilidade_cents?: number | null
+          solar_cents?: number | null
+          store_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          mobilidade_cents?: number | null
+          solar_cents?: number | null
+          store_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_goals_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_settings: {
         Row: {
           created_at: string | null

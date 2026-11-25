@@ -10,6 +10,8 @@ import { PushNudge } from "@/components/admin/push-settings";
 import { getStoreScope, stockForScope, storeFilterIds } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { GeralHome, SolarHome } from "./area-homes";
+import { GoalCard } from "@/components/admin/goal-card";
+import { monthInfo } from "@/lib/goals";
 
 export const metadata = { title: "Painel" };
 
@@ -223,6 +225,24 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     </>
   );
 
+  // metas do mês (0065): vendido no mês (pedidos pagos, horário de Brasília) contra a meta das lojas do seletor
+  const month = monthInfo(now);
+  let qMonth = supabase
+    .from("orders")
+    .select("total_cents, status, paid_at, created_at")
+    .gte("created_at", new Date(month.start.getTime() - 15 * 86400000).toISOString())
+    .limit(5000);
+  let qGoals = supabase.from("store_goals").select("mobilidade_cents");
+  if (ids) {
+    qMonth = qMonth.in("store_id", ids);
+    qGoals = qGoals.in("store_id", ids);
+  }
+  const [{ data: monthRows }, { data: goalRows }] = await Promise.all([qMonth, qGoals]);
+  const monthSold = (monthRows ?? [])
+    .filter((o) => PAID.includes(o.status) && new Date(o.paid_at ?? o.created_at ?? 0) >= month.start)
+    .reduce((n, o) => n + o.total_cents, 0);
+  const goalMob = (goalRows ?? []).reduce((n, g) => n + (g.mobilidade_cents ?? 0), 0) || null;
+
   const delta = pct(revenue, prevRevenue);
   const greeting = (() => {
     const h = hourKey(now);
@@ -283,6 +303,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <div className="font-display mt-1.5 text-[24px] font-extrabold tracking-tight sm:text-[28px]">{lost}</div>
           <div className="text-[12.5px] text-muted">expirados ou cancelados de {created.length} criados</div>
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <GoalCard title={`Meta de ${month.label} · Mobilidade`} sold={monthSold} goal={goalMob} canEdit={!!staff && can(staff, "stores", "write")} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[2fr_1fr]">
