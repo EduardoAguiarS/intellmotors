@@ -3,6 +3,7 @@ import { can, requirePermission } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ADJUST_REASONS, MOVEMENT_LABEL } from "@/lib/inventory";
 import { brl, centsToInput, fmtDayTime } from "@/lib/format";
+import { MoneyInput } from "@/components/admin/money-input";
 import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
@@ -285,13 +286,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                               </span>
                             </td>
                             <td data-label="Custo / un." className="w-40 py-2">
-                              <input
-                                name={`cost_${v.id}`}
-                                inputMode="decimal"
-                                placeholder={costOf.has(v.id) ? centsToInput(costOf.get(v.id)) : "0,00"}
-                                aria-label={`Custo por unidade de ${label(v)}`}
-                                className={inputCls}
-                              />
+                              <MoneyInput name={`cost_${v.id}`} placeholder={costOf.has(v.id) ? centsToInput(costOf.get(v.id)) : "0,00"} aria-label={`Custo por unidade de ${label(v)}`} />
                             </td>
                           </tr>
                         ))}
@@ -493,13 +488,13 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                   </div>
                   <div className="grid gap-x-3 sm:grid-cols-3">
                     <Field label="Valor pago / un.">
-                      <input name="unit_price" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                      <MoneyInput name="unit_price" placeholder="0,00" />
                     </Field>
                     <Field label="Frete (total)">
-                      <input name="freight" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                      <MoneyInput name="freight" placeholder="0,00" />
                     </Field>
                     <Field label="Impostos e outros">
-                      <input name="taxes" inputMode="decimal" placeholder="0,00" className={inputCls} />
+                      <MoneyInput name="taxes" placeholder="0,00" />
                     </Field>
                   </div>
                   <Hint>

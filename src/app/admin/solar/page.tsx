@@ -34,8 +34,14 @@ type Row = {
   bill_kwh: number | null;
   bill_path: string | null;
   handled_by: string | null;
+  proposal_cents: number | null;
+  closed_cents: number | null;
+  closed_at: string | null;
   store: { name: string } | null;
 };
+
+/** "2026-11" no horário de Brasília */
+const monthOf = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(d);
 
 /** "há 3 h", "há 2 dias" */
 function ago(iso: string) {
@@ -55,7 +61,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   let query = supabase
     .from("solar_quotes")
-    .select("id, number, code, created_at, status, name, whatsapp, city, state, customer_type, bill_value_cents, bill_kwh, bill_path, handled_by, store:stores(name)")
+    .select("id, number, code, created_at, status, name, whatsapp, city, state, customer_type, bill_value_cents, bill_kwh, bill_path, handled_by, proposal_cents, closed_cents, closed_at, store:stores(name)")
     .order("created_at", { ascending: false })
     .limit(500);
   if (storeIds) query = query.in("store_id", storeIds);
@@ -78,6 +84,13 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
   }
   const typeLabel = (id: string) => SOLAR_CUSTOMER_TYPES.find((t) => t.id === id);
 
+  // números de gestão (0062): fechado no mês (horário de Brasília) e propostas enviadas ainda em aberto
+  const thisMonth = monthOf(new Date());
+  const wonMonth = all.filter((x) => x.status === "won" && x.closed_at && monthOf(new Date(x.closed_at)) === thisMonth);
+  const wonMonthTotal = wonMonth.reduce((n, x) => n + (x.closed_cents ?? 0), 0);
+  const pipeline = all.filter((x) => x.status === "sent" && x.proposal_cents);
+  const pipelineTotal = pipeline.reduce((n, x) => n + (x.proposal_cents ?? 0), 0);
+
   return (
     <>
       <PageHeader
@@ -92,6 +105,19 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
         }
       />
       <Flash ok={ok} erro={erro} />
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <Card className="p-4">
+          <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Fechado neste mês</span>
+          <b className="mt-1 block text-xl">{brl(wonMonthTotal)}</b>
+          <span className="block text-xs text-muted">{wonMonth.length} venda(s)</span>
+        </Card>
+        <Card className="p-4">
+          <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">Em negociação</span>
+          <b className="mt-1 block text-xl">{brl(pipelineTotal)}</b>
+          <span className="block text-xs text-muted">{pipeline.length} proposta(s) enviada(s)</span>
+        </Card>
+      </div>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {TABS.map((t) => (
@@ -121,6 +147,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
                 <th className="px-4 py-3">Cliente</th>
                 <th className="px-4 py-3">Imóvel</th>
                 <th className="px-4 py-3">Conta de luz</th>
+                <th className="px-4 py-3">Valor</th>
                 {scope.multi && <th className="px-4 py-3">Loja</th>}
                 <th className="px-4 py-3">Status</th>
               </tr>
@@ -151,6 +178,15 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
                       {t ? `${t.icon} ${t.label}` : x.customer_type}
                     </td>
                     <td className="px-4 py-3" data-label="Conta de luz">{conta || "—"}</td>
+                    <td className="px-4 py-3" data-label="Valor">
+                      {x.closed_cents != null ? (
+                        <b className="text-green">{brl(x.closed_cents)}</b>
+                      ) : x.proposal_cents != null ? (
+                        <span>Proposta {brl(x.proposal_cents)}</span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
                     {scope.multi && (
                       <td className="px-4 py-3" data-label="Loja">
                         {x.store ? shortStoreName(x.store.name) : "—"}
