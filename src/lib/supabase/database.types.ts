@@ -1797,6 +1797,8 @@ export type Database = {
           bill_value_cents: number | null
           cep: string | null
           city: string
+          closed_at: string | null
+          closed_cents: number | null
           code: string
           created_at: string
           created_by: string | null
@@ -1805,14 +1807,17 @@ export type Database = {
           handled_by: string | null
           id: string
           legal_version: string | null
+          lost_reason: string | null
           message: string | null
           name: string
           number: number
           product_id: string | null
+          proposal_cents: number | null
           source: string
           state: string | null
           status: Database["public"]["Enums"]["solar_quote_status"]
           store_id: string
+          system_kwp: number | null
           updated_at: string
           user_id: string | null
           whatsapp: string | null
@@ -1827,6 +1832,8 @@ export type Database = {
           bill_value_cents?: number | null
           cep?: string | null
           city: string
+          closed_at?: string | null
+          closed_cents?: number | null
           code?: string
           created_at?: string
           created_by?: string | null
@@ -1835,14 +1842,17 @@ export type Database = {
           handled_by?: string | null
           id?: string
           legal_version?: string | null
+          lost_reason?: string | null
           message?: string | null
           name: string
           number?: never
           product_id?: string | null
+          proposal_cents?: number | null
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
           store_id: string
+          system_kwp?: number | null
           updated_at?: string
           user_id?: string | null
           whatsapp?: string | null
@@ -1857,6 +1867,8 @@ export type Database = {
           bill_value_cents?: number | null
           cep?: string | null
           city?: string
+          closed_at?: string | null
+          closed_cents?: number | null
           code?: string
           created_at?: string
           created_by?: string | null
@@ -1865,14 +1877,17 @@ export type Database = {
           handled_by?: string | null
           id?: string
           legal_version?: string | null
+          lost_reason?: string | null
           message?: string | null
           name?: string
           number?: never
           product_id?: string | null
+          proposal_cents?: number | null
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
           store_id?: string
+          system_kwp?: number | null
           updated_at?: string
           user_id?: string | null
           whatsapp?: string | null
