@@ -6,6 +6,7 @@ import { can, getStaff } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { canSeeStore, getStoreScope, staffCanStore } from "@/lib/admin-store";
 import { normalizeWhatsapp } from "@/lib/stores";
+import { parseBRL } from "@/lib/format";
 import {
   BILL_TYPES, QUESTION_KINDS, SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, readKwh, readMoneyCents,
   type SolarCustomerType, type SolarQuestionKind, type SolarQuoteStatus,
@@ -35,8 +36,11 @@ export async function setSolarStatus(id: string, status: SolarQuoteStatus) {
   const staff = await guard(id);
   if (!(status in SOLAR_STATUS)) back(id, "erro", "Status inválido.");
   const supabase = await createClient();
-  const { data: q } = await supabase.from("solar_quotes").select("handled_by").eq("id", id).maybeSingle();
+  const { data: q } = await supabase.from("solar_quotes").select("handled_by, closed_cents").eq("id", id).maybeSingle();
   if (!q) back(id, "erro", "Pedido não encontrado.");
+  // Fechado precisa do valor da venda (base do relatório de energia solar, 0062)
+  if (status === "won" && q.closed_cents == null)
+    back(id, "erro", "Para marcar como Fechado, informe o valor fechado em Valores da venda.");
   const { error } = await supabase
     .from("solar_quotes")
     .update({ status, ...(status !== "new" && !q.handled_by ? { handled_by: staff.user_id } : {}) })
@@ -44,6 +48,43 @@ export async function setSolarStatus(id: string, status: SolarQuoteStatus) {
   if (error) back(id, "erro", error.message);
   refresh(id);
   back(id, "ok", `Status: ${SOLAR_STATUS[status].label}.`);
+}
+
+/**
+ * Valores da venda (0062): proposta, potência (kWp), valor fechado e motivo de não fechar.
+ * Informar o valor fechado marca o pedido como Fechado (a data do fechamento é gravada pelo banco).
+ */
+export async function saveSolarDeal(id: string, fd: FormData) {
+  const staff = await guard(id);
+  const money = (k: string) => {
+    const v = parseBRL(fd.get(k));
+    if (v != null && (Number.isNaN(v) || v < 0)) back(id, "erro", "Valores: use números como 25.000,00.");
+    return v;
+  };
+  const proposal = money("proposal_value");
+  const closed = money("closed_value");
+  const kwpRaw = String(fd.get("system_kwp") ?? "").trim().replace(",", ".");
+  const kwp = kwpRaw ? Number(kwpRaw) : null;
+  if (kwp != null && !(kwp > 0 && kwp < 1000000)) back(id, "erro", "Potência: número em kWp, ex.: 5,4.");
+  const lostReason = String(fd.get("lost_reason") ?? "").trim().slice(0, 300);
+
+  const supabase = await createClient();
+  const { data: q } = await supabase.from("solar_quotes").select("status, handled_by").eq("id", id).maybeSingle();
+  if (!q) back(id, "erro", "Pedido não encontrado.");
+  const fechar = closed != null && q.status !== "won";
+  const { error } = await supabase
+    .from("solar_quotes")
+    .update({
+      proposal_cents: proposal,
+      closed_cents: closed,
+      system_kwp: kwp,
+      ...(fd.has("lost_reason") ? { lost_reason: lostReason || null } : {}),
+      ...(fechar ? { status: "won" as const, ...(q.handled_by ? {} : { handled_by: staff.user_id }) } : {}),
+    })
+    .eq("id", id);
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  back(id, "ok", fechar ? "Valores salvos. Pedido marcado como Fechado." : "Valores salvos.");
 }
 
 /** Assume o pedido (o nome aparece na lista). */

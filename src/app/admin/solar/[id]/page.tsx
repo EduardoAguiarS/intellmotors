@@ -8,7 +8,8 @@ import { formatWhatsapp } from "@/lib/stores";
 import { waLink } from "@/lib/store";
 import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type SolarQuoteStatus } from "@/lib/solar";
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
-import { assignSolar, saveSolarNote, setSolarStatus } from "../actions";
+import { MoneyInput } from "@/components/admin/money-input";
+import { assignSolar, saveSolarDeal, saveSolarNote, setSolarStatus } from "../actions";
 
 export const metadata = { title: "Pedido de energia solar" };
 
@@ -165,6 +166,39 @@ export default async function SolarDetailPage({
             ) : (
               <p className="mt-3 text-[13px] text-muted">Seu cargo só pode ver os pedidos.</p>
             )}
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Valores da venda</h2>
+            <p className="mt-1 text-[12.5px] text-muted">Alimentam o relatório de energia solar. Informar o valor fechado marca o pedido como Fechado.</p>
+            {status === "won" && q.closed_cents != null && (
+              <p className="mt-3 rounded-xl bg-green/10 px-3.5 py-2.5 text-[13.5px] font-semibold text-green">
+                ✅ Fechado por {brl(q.closed_cents)}{q.closed_at ? ` em ${fmtDate(q.closed_at, "")}` : ""}
+              </p>
+            )}
+            <form action={saveSolarDeal.bind(null, q.id)} className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Proposta (R$)</span>
+                  <MoneyInput name="proposal_value" placeholder="0,00" defaultCents={q.proposal_cents} disabled={!writable} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Potência (kWp)</span>
+                  <input name="system_kwp" inputMode="decimal" pattern="[0-9]{1,5}([,.][0-9]{1,2})?" title="Número em kWp, ex.: 5,4" placeholder="5,4" defaultValue={q.system_kwp != null ? String(q.system_kwp).replace(".", ",") : ""} disabled={!writable} className={inputCls} />
+                </label>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Valor fechado (R$)</span>
+                <MoneyInput name="closed_value" placeholder="Só quando fechar" defaultCents={q.closed_cents} disabled={!writable} />
+              </label>
+              {status === "lost" && (
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Motivo de não fechar</span>
+                  <input name="lost_reason" maxLength={300} placeholder="Ex.: achou caro, fechou com outra empresa" defaultValue={q.lost_reason ?? ""} disabled={!writable} className={inputCls} />
+                </label>
+              )}
+              {writable && <button className={btn("dark", "sm")}>Salvar valores</button>}
+            </form>
           </Card>
 
           <Card className="p-5">

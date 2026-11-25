@@ -354,6 +354,16 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 24/11/2026: valores da venda solar (migration 0062)
+
+- Pedido de energia solar → quadro **Valores da venda**: proposta (R$), potência (kWp), valor fechado (R$) e, quando
+"Não fechou", o motivo. Informar o valor fechado marca o pedido como Fechado; o botão "Fechado" sozinho pede o valor.
+- O banco grava **closed_at** ao ir para Fechado e apaga se sair (gatilho solar_quotes_closed_at). Pedidos fechados
+antes da 0062 receberam closed_at = última atualização; o valor pode ser completado no pedido.
+- Lista de pedidos: coluna **Valor** (fechado em verde ou proposta) e quadros **Fechado neste mês** (horário de
+Brasília) e **Em negociação** (soma das propostas enviadas). Base do relatório de energia solar.
+- Testes: tests/db/solar-valor.test.ts.
+
 ### 24/11/2026: tipo de loja e categorias por área no cadastro (migration 0061)
 
 - Painel → Lojas → **O que esta loja atende**: mobilidade e energia solar (padrão), só mobilidade ou só energia solar.
