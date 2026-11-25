@@ -124,16 +124,19 @@ function readVariant(fd: FormData, path: string) {
   };
 }
 
+/** Estoque inicial e, opcional, o valor pago por unidade (vira o custo médio da loja, 0059). */
 function readInitialStock(fd: FormData, path: string) {
-  const n = parseIntField(fd.get("initial_stock"), 0);
-  if (Number.isNaN(n)) fail(path, "Estoque inicial precisa ser um número inteiro.");
-  return n;
+  const qty = parseIntField(fd.get("initial_stock"), 0);
+  if (Number.isNaN(qty)) fail(path, "Estoque inicial precisa ser um número inteiro.");
+  const cost = parseBRL(fd.get("initial_cost"));
+  if (cost != null && (Number.isNaN(cost) || cost < 0)) fail(path, "Valor pago: use números como 1.234,56.");
+  return { qty, cost };
 }
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
 /** Estoque só muda por movimentação: o trigger do banco aplica no saldo. */
-async function addInitialStock(supabase: Supa, variantId: string, qty: number, actor: string) {
+async function addInitialStock(supabase: Supa, variantId: string, qty: number, actor: string, cost: number | null = null) {
   if (qty <= 0) return null;
   const { error } = await supabase.from("inventory_movements").insert({
     variant_id: variantId,
@@ -141,6 +144,7 @@ async function addInitialStock(supabase: Supa, variantId: string, qty: number, a
     reason: "entry",
     note: "Estoque inicial no cadastro",
     actor,
+    unit_cost_cents: cost, // com valor pago, o produto já nasce com custo médio
   });
   return error;
 }
@@ -196,7 +200,7 @@ export async function createProduct(fd: FormData) {
     fail(path, skuOrMsg(vErr?.code, vErr?.message));
   }
 
-  const stockErr = await addInitialStock(supabase, v.id, stock, staff.user_id);
+  const stockErr = await addInitialStock(supabase, v.id, stock.qty, staff.user_id, stock.cost);
   await setFeatured(supabase, productId, fd.get("featured") === "on");
 
   const editPath = `/admin/produtos/${productId}`;
@@ -235,7 +239,7 @@ export async function addVariant(productId: string, fd: FormData) {
     .single();
   if (error || !v) fail(path, skuOrMsg(error?.code, error?.message));
 
-  const stockErr = await addInitialStock(supabase, v.id, stock, staff.user_id);
+  const stockErr = await addInitialStock(supabase, v.id, stock.qty, staff.user_id, stock.cost);
   if (stockErr) fail(path, `Variação criada, mas o estoque inicial não foi lançado: ${stockErr.message}`);
   done(path, `Variação "${variant.name}" adicionada.`);
 }

@@ -171,6 +171,9 @@ export function VariantFields({
       <Field label="Estoque inicial" hint="Quantas unidades você tem agora.">
         <input name="initial_stock" inputMode="numeric" defaultValue="0" className={inputCls} />
       </Field>
+      <Field label="Valor pago / un." hint="Custo de compra com frete e impostos. Opcional: vira o custo médio do estoque.">
+        <MoneyInput name="initial_cost" placeholder="0,00" />
+      </Field>
       <Field label="Estoque mínimo" hint="Abaixo disso o painel avisa para repor.">
         <input name="min_stock" inputMode="numeric" defaultValue={base?.minStock ?? 1} className={inputCls} />
       </Field>
