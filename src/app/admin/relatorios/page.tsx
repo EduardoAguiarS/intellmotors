@@ -175,16 +175,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   }
 
   const revenue = sum(orders, (o) => o.total_cents);
-  const netProducts = sum(orders, (o) => o.subtotal_cents - o.discount_cents - o.pix_discount_cents);
   const freight = sum(orders, (o) => o.delivery_fee_cents);
   const discounts = sum(orders, (o) => o.discount_cents + o.pix_discount_cents);
   const ticket = orders.length ? Math.round(revenue / orders.length) : 0;
   const cmv = [...costByItem.values()].reduce((n, v) => n + v, 0);
-  const grossProfit = netProducts - cmv;
-  const margin = netProducts ? grossProfit / netProducts : 0;
 
   let unitsSold = 0;
   let unitsNoCost = 0;
+  let costedRevenue = 0; // receita só das unidades que têm custo (base do lucro e da margem)
   const seen = new Set<string>();
   const byProduct = new Map<string, { units: number; revenue: number; cost: number; costed: number }>();
   const byCat = new Map<string, { n: number; v: number }>();
@@ -201,6 +199,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       const cu = first ? Math.min(unitsWithCost.get(k) ?? 0, it.quantity) : 0;
       unitsSold += it.quantity;
       if (canCost) unitsNoCost += it.quantity - cu;
+      costedRevenue += it.unit_price_cents * cu;
       const p = byProduct.get(it.product_name) ?? { units: 0, revenue: 0, cost: 0, costed: 0 };
       byProduct.set(it.product_name, {
         units: p.units + it.quantity,
@@ -214,6 +213,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     }
   }
   const topProducts = [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 10);
+  // lucro e margem só sobre o que tem custo: sem custo, o lucro pareceria a venda inteira (margem de 100%)
+  const grossProfit = costedRevenue - cmv;
+  const margin = costedRevenue ? grossProfit / costedRevenue : 0;
 
   // ---------------- Energia solar ----------------
   let received: Quote[] = [];
@@ -307,8 +309,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {canCost && (
               <>
                 <Kpi label="Custo das mercadorias" value={brl(cmv)} />
-                <Kpi label="Lucro bruto" value={brl(grossProfit)} tone={grossProfit < 0 ? "text-red" : "text-green"} sub="Produtos (sem frete) − custo" />
-                <Kpi label="Margem bruta" value={pct(margin)} tone={margin < 0.1 ? "text-red" : margin < 0.25 ? "text-amber" : "text-green"} />
+                <Kpi label="Lucro bruto" value={costedRevenue ? brl(grossProfit) : "—"} tone={!costedRevenue ? "" : grossProfit < 0 ? "text-red" : "text-green"} sub={costedRevenue ? "Vendas com custo: preço − custo (sem frete)" : "Informe o custo no Estoque"} />
+                <Kpi label="Margem bruta" value={costedRevenue ? pct(margin) : "—"} tone={!costedRevenue ? "" : margin < 0.1 ? "text-red" : margin < 0.25 ? "text-amber" : "text-green"} />
                 <Kpi
                   label="Vendidas sem custo"
                   value={unitsNoCost}
