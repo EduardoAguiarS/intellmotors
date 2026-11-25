@@ -69,20 +69,33 @@ export async function saveSolarDeal(id: string, fd: FormData) {
   const lostReason = String(fd.get("lost_reason") ?? "").trim().slice(0, 300);
 
   const supabase = await createClient();
-  const { data: q } = await supabase.from("solar_quotes").select("status, handled_by").eq("id", id).maybeSingle();
+  const { data: q } = await supabase.from("solar_quotes").select("status, handled_by, product_id").eq("id", id).maybeSingle();
   if (!q) back(id, "erro", "Pedido não encontrado.");
   const fechar = closed != null && q.status !== "won";
+  // kit vendido (0064): trocar o kit de um pedido fechado com peças reservadas deixaria a reserva errada
+  const kitChange = fd.has("product_id") ? String(fd.get("product_id") ?? "").trim() || null : undefined;
+  if (kitChange !== undefined && kitChange !== q.product_id && q.status === "won") {
+    const { count } = await createServiceClient()
+      .from("solar_quote_parts")
+      .select("quote_id", { count: "exact", head: true })
+      .eq("quote_id", id)
+      .in("status", ["reservado", "baixado"]);
+    if (count) back(id, "erro", "Para trocar o kit de um pedido fechado, volte para Orçamento enviado (a reserva é devolvida), troque o kit e feche de novo.");
+  }
   const { error } = await supabase
     .from("solar_quotes")
     .update({
       proposal_cents: proposal,
       closed_cents: closed,
       system_kwp: kwp,
+      ...(kitChange !== undefined ? { product_id: kitChange } : {}),
       ...(fd.has("lost_reason") ? { lost_reason: lostReason || null } : {}),
       ...(fechar ? { status: "won" as const, ...(q.handled_by ? {} : { handled_by: staff.user_id }) } : {}),
     })
     .eq("id", id);
   if (error) back(id, "erro", error.message);
+  // pedido já fechado que ganhou o kit agora: reserva as peças (fechar pelo status já reserva sozinho)
+  if (kitChange && q.status === "won") await createServiceClient().rpc("solar_quote_reserve_parts", { p_quote: id });
   refresh(id);
   back(id, "ok", fechar ? "Valores salvos. Pedido marcado como Fechado." : "Valores salvos.");
 }
