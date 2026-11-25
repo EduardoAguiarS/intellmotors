@@ -354,6 +354,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: relatórios (geral, mobilidade e energia solar)
+
+- Painel → **📈 Relatórios** (/admin/relatorios) nas três áreas; a tela segue a área: Solar, Mobilidade ou as duas
+(Geral, com faturamento total). Período: este mês (padrão), mês anterior, 30/90 dias, este ano ou datas escolhidas
+(horário de Brasília, lib/report-period.ts). Segue a loja do seletor. Botão Imprimir / PDF.
+- Mobilidade: faturamento, pedidos, ticket, frete, descontos; com a área Custo e margem: custo das mercadorias (custo
+médio gravado em cada saída de venda, 0059), lucro bruto, margem e unidades vendidas sem custo. Tabelas: produtos mais
+vendidos (com lucro), por categoria, por loja e por forma de pagamento.
+- Energia solar (0062): vendido no período (closed_at), kWp, R$ por kWp, ticket, conversão dos pedidos recebidos,
+em negociação, não fecharam; tabelas por vendedor, loja, tipo de imóvel e motivos de não fechar.
+- Sem migration. Teste: tests/unit/report-period.test.ts.
+
 ### 24/11/2026: tipo de loja e categorias por área no cadastro (migration 0061)
 
 - Painel → Lojas → **O que esta loja atende**: mobilidade e energia solar (padrão), só mobilidade ou só energia solar.

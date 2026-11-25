@@ -47,6 +47,7 @@ const nav: Item[] = [
   { href: "/admin/estoque", label: "Estoque de peças", short: "Estoque", icon: "📋", module: "inventory", area: "solar" },
   { href: "/admin/categorias", label: "Categorias de kits", short: "Categorias", icon: "🗂️", module: "products", area: "solar" },
   { href: "/admin/solar/perguntas", label: "Perguntas do formulário", short: "Perguntas", icon: "📝", module: "solar", area: "solar" },
+  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "solar", area: "solar" },
   { href: "/admin/home", label: "Banners da home solar", short: "Banners", icon: "🖼️", module: "content", area: "solar" },
   // 🛵 Mobilidade
   { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders", area: "mobilidade" },
@@ -55,8 +56,10 @@ const nav: Item[] = [
   { href: "/admin/produtos", label: "Produtos", short: "Produtos", icon: "🛴", module: "products", area: "mobilidade" },
   { href: "/admin/categorias", label: "Categorias", short: "Categorias", icon: "🗂️", module: "products", area: "mobilidade" },
   { href: "/admin/estoque", label: "Estoque", short: "Estoque", icon: "📋", module: "inventory", area: "mobilidade" },
+  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "mobilidade" },
   { href: "/admin/home", label: "Home e destaques", short: "Home", icon: "🖼️", module: "content", area: "mobilidade" },
   // ⚙️ Geral
+  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "geral" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
   { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support", area: "geral" },
   { href: "/admin/lojas", label: "Lojas", short: "Lojas", icon: "🏬", module: "stores", area: "geral" },

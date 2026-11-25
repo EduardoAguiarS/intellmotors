@@ -1,0 +1,370 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { can, getStaff } from "@/lib/auth";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { brl } from "@/lib/format";
+import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
+import { SOLAR_CUSTOMER_TYPES } from "@/lib/solar";
+import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
+import { getAdminAreaCookie } from "@/lib/admin-area-server";
+import { REPORT_PRESETS, reportRange } from "@/lib/report-period";
+import { Card, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { PrintButton } from "@/components/admin/print-button";
+
+/*
+ * Relatórios (pedido de 24/11/2026): geral, mobilidade e energia solar, por período e loja.
+ * Mobilidade: pedidos pagos (paid_at, ou created_at se faltar). Custo das mercadorias = custo médio gravado em cada
+ * saída de venda (inventory_movements.unit_cost_cents, 0059), só para quem tem a área "Custo e margem".
+ * Solar: valores da venda (0062): fechado no período pelo closed_at; recebidos pelo created_at.
+ */
+
+export const metadata = { title: "Relatórios" };
+
+const PAID = ["paid", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
+
+type Order = {
+  id: string;
+  store_id: string;
+  status: string;
+  subtotal_cents: number;
+  discount_cents: number;
+  pix_discount_cents: number;
+  delivery_fee_cents: number;
+  total_cents: number;
+  payment_method: PaymentMethod | null;
+  channel: string;
+  paid_at: string | null;
+  created_at: string | null;
+  items: {
+    variant_id: string;
+    quantity: number;
+    unit_price_cents: number;
+    product_name: string;
+    variant: { product: { category: { name: string } | null } | null } | null;
+  }[];
+};
+
+type Quote = {
+  id: string;
+  created_at: string;
+  status: string;
+  customer_type: string;
+  store_id: string;
+  handled_by: string | null;
+  source: string;
+  proposal_cents: number | null;
+  closed_cents: number | null;
+  closed_at: string | null;
+  system_kwp: number | null;
+  lost_reason: string | null;
+};
+
+const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const fmtDay = (s: string) => s.split("-").reverse().join("/");
+const kwpTxt = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kWp`;
+const add = <K,>(m: Map<K, { n: number; v: number }>, k: K, v: number) => {
+  const c = m.get(k) ?? { n: 0, v: 0 };
+  m.set(k, { n: c.n + 1, v: c.v + v });
+};
+
+function Kpi({ label, value, sub, tone = "" }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
+  return (
+    <Card className="p-4">
+      <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">{label}</span>
+      <b className={`mt-1 block text-xl ${tone}`}>{value}</b>
+      {sub && <span className="block text-xs text-muted">{sub}</span>}
+    </Card>
+  );
+}
+
+function Table({ title, heads, rows, empty = "Sem dados no período." }: { title: string; heads: string[]; rows: ReactNode[][]; empty?: string }) {
+  return (
+    <Card className="p-4 sm:p-5">
+      <h3 className="font-display text-base font-bold">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">{empty}</p>
+      ) : (
+        <table className="rtable mt-3 w-full text-sm">
+          <thead>
+            <tr className="text-left text-[12px] uppercase tracking-wide text-muted">
+              {heads.map((h, i) => (
+                <th key={h} className={`py-2 pr-3 ${i ? "text-right" : ""}`}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, k) => (
+              <tr key={k} className="border-t border-line-2">
+                {r.map((c, i) => (
+                  <td key={i} data-label={heads[i]} {...(i === 0 ? { "data-main": "" } : {})} className={`py-2 pr-3 ${i ? "text-right" : "font-medium"}`}>
+                    {c}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ periodo?: string; de?: string; ate?: string }> }) {
+  const staff = await getStaff();
+  if (!staff) redirect("/admin/entrar");
+  const canOrders = can(staff, "orders", "read");
+  const canSolar = can(staff, "solar", "read");
+  const canCost = can(staff, "costs", "read");
+  if (!canOrders && !canSolar) redirect("/admin");
+
+  // a tela segue a área do painel: Solar, Mobilidade ou as duas (Geral)
+  const area = (await getAdminAreaCookie()) ?? "geral";
+  const showMob = canOrders && area !== "solar";
+  const showSolar = canSolar && area !== "mobilidade";
+
+  const r = reportRange(await searchParams);
+  const scope = await getStoreScope(staff.user_id);
+  const ids = storeFilterIds(scope);
+  const storeName = new Map(scope.stores.map((s) => [s.id, shortStoreName(s.name)]));
+  const storeLabel = scope.multi ? scope.current?.name ?? "Todas as lojas" : scope.current?.name ?? "";
+  const supabase = await createClient();
+  const db = createServiceClient();
+  const fromIso = r.from.toISOString();
+  const toIso = r.to.toISOString();
+
+  // ---------------- Mobilidade ----------------
+  let orders: Order[] = [];
+  if (showMob) {
+    // um pedido é pago até poucos dias depois de criado: busca pelos criados desde 90 dias antes e filtra pela data do pagamento
+    let q = supabase
+      .from("orders")
+      .select(
+        "id, store_id, status, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, payment_method, channel, paid_at, created_at, items:order_items(variant_id, quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
+      )
+      .gte("created_at", new Date(r.from.getTime() - 90 * 86400000).toISOString())
+      .lte("created_at", toIso)
+      .limit(5000);
+    if (ids) q = q.in("store_id", ids);
+    const { data } = await q;
+    orders = ((data ?? []) as unknown as Order[]).filter((o) => {
+      const w = new Date(o.paid_at ?? o.created_at ?? 0);
+      return PAID.includes(o.status) && w >= r.from && w <= r.to;
+    });
+  }
+
+  // custo das mercadorias vendidas: saídas de venda de cada pedido com o custo médio do momento
+  const costByItem = new Map<string, number>();
+  const unitsWithCost = new Map<string, number>();
+  if (showMob && canCost && orders.length) {
+    const oids = orders.map((o) => o.id);
+    for (let i = 0; i < oids.length; i += 150) {
+      const { data } = await db
+        .from("inventory_movements")
+        .select("order_id, variant_id, quantity, unit_cost_cents")
+        .in("order_id", oids.slice(i, i + 150))
+        .lt("quantity", 0);
+      for (const m of data ?? []) {
+        if (m.unit_cost_cents == null || !m.order_id) continue;
+        const k = `${m.order_id}|${m.variant_id}`;
+        costByItem.set(k, (costByItem.get(k) ?? 0) - m.quantity * m.unit_cost_cents);
+        unitsWithCost.set(k, (unitsWithCost.get(k) ?? 0) - m.quantity);
+      }
+    }
+  }
+
+  const revenue = sum(orders, (o) => o.total_cents);
+  const netProducts = sum(orders, (o) => o.subtotal_cents - o.discount_cents - o.pix_discount_cents);
+  const freight = sum(orders, (o) => o.delivery_fee_cents);
+  const discounts = sum(orders, (o) => o.discount_cents + o.pix_discount_cents);
+  const ticket = orders.length ? Math.round(revenue / orders.length) : 0;
+  const cmv = [...costByItem.values()].reduce((n, v) => n + v, 0);
+  const grossProfit = netProducts - cmv;
+  const margin = netProducts ? grossProfit / netProducts : 0;
+
+  let unitsSold = 0;
+  let unitsNoCost = 0;
+  const seen = new Set<string>();
+  const byProduct = new Map<string, { units: number; revenue: number; cost: number; costed: number }>();
+  const byCat = new Map<string, { n: number; v: number }>();
+  const byStore = new Map<string, { n: number; v: number }>();
+  const byPay = new Map<string, { n: number; v: number }>();
+  for (const o of orders) {
+    add(byStore, o.store_id, o.total_cents);
+    add(byPay, o.channel === "manual" ? "Venda manual" : o.payment_method ? PAYMENT_LABEL[o.payment_method] : "Outro", o.total_cents);
+    for (const it of o.items) {
+      const v = it.unit_price_cents * it.quantity;
+      const k = `${o.id}|${it.variant_id}`;
+      const first = !seen.has(k);
+      seen.add(k);
+      const cu = first ? Math.min(unitsWithCost.get(k) ?? 0, it.quantity) : 0;
+      unitsSold += it.quantity;
+      if (canCost) unitsNoCost += it.quantity - cu;
+      const p = byProduct.get(it.product_name) ?? { units: 0, revenue: 0, cost: 0, costed: 0 };
+      byProduct.set(it.product_name, {
+        units: p.units + it.quantity,
+        revenue: p.revenue + v,
+        cost: p.cost + (first ? costByItem.get(k) ?? 0 : 0),
+        costed: p.costed + cu,
+      });
+      const cat = it.variant?.product?.category?.name ?? "Sem categoria";
+      const c = byCat.get(cat) ?? { n: 0, v: 0 };
+      byCat.set(cat, { n: c.n + it.quantity, v: c.v + v });
+    }
+  }
+  const topProducts = [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 10);
+
+  // ---------------- Energia solar ----------------
+  let received: Quote[] = [];
+  let closed: Quote[] = [];
+  let pipeline: Quote[] = [];
+  const names = new Map<string, string>();
+  if (showSolar) {
+    const cols = "id, created_at, status, customer_type, store_id, handled_by, source, proposal_cents, closed_cents, closed_at, system_kwp, lost_reason";
+    let a = supabase.from("solar_quotes").select(cols).gte("created_at", fromIso).lte("created_at", toIso).limit(5000);
+    let b = supabase.from("solar_quotes").select(cols).eq("status", "won").gte("closed_at", fromIso).lte("closed_at", toIso).limit(5000);
+    let c = supabase.from("solar_quotes").select(cols).eq("status", "sent").limit(5000);
+    if (ids) {
+      a = a.in("store_id", ids);
+      b = b.in("store_id", ids);
+      c = c.in("store_id", ids);
+    }
+    const [ra, rb, rc, rs] = await Promise.all([a, b, c, db.from("staff_users").select("user_id, display_name")]);
+    received = (ra.data ?? []) as unknown as Quote[];
+    closed = (rb.data ?? []) as unknown as Quote[];
+    pipeline = (rc.data ?? []) as unknown as Quote[];
+    for (const s of rs.data ?? []) names.set(s.user_id, s.display_name ?? "Equipe");
+  }
+  const sold = sum(closed, (q) => q.closed_cents ?? 0);
+  const kwp = sum(closed, (q) => Number(q.system_kwp ?? 0));
+  const noValue = closed.filter((q) => q.closed_cents == null).length;
+  const solarTicket = closed.length - noValue > 0 ? Math.round(sold / (closed.length - noValue)) : 0;
+  const perKwp = kwp > 0 ? Math.round(sum(closed.filter((q) => q.system_kwp && q.closed_cents != null), (q) => q.closed_cents ?? 0) / sum(closed.filter((q) => q.system_kwp && q.closed_cents != null), (q) => Number(q.system_kwp))) : 0;
+  const wonOfReceived = received.filter((q) => q.status === "won").length;
+  const conversion = received.length ? wonOfReceived / received.length : 0;
+  const pipelineTotal = sum(pipeline, (q) => q.proposal_cents ?? 0);
+
+  const solarByStore = new Map<string, { n: number; v: number }>();
+  const bySeller = new Map<string, { n: number; v: number }>();
+  for (const q of closed) {
+    add(solarByStore, q.store_id, q.closed_cents ?? 0);
+    add(bySeller, q.handled_by ?? "", q.closed_cents ?? 0);
+  }
+  const byType = new Map<string, { rec: number; won: number }>();
+  for (const q of received) {
+    const t = byType.get(q.customer_type) ?? { rec: 0, won: 0 };
+    byType.set(q.customer_type, { rec: t.rec + 1, won: t.won + (q.status === "won" ? 1 : 0) });
+  }
+  const reasons = new Map<string, number>();
+  for (const q of received.filter((x) => x.status === "lost")) {
+    const k = q.lost_reason?.trim() || "Sem motivo informado";
+    reasons.set(k, (reasons.get(k) ?? 0) + 1);
+  }
+  const typeLabel = (id: string) => {
+    const t = SOLAR_CUSTOMER_TYPES.find((x) => x.id === id);
+    return t ? `${t.icon} ${t.label}` : id;
+  };
+  const sortV = <K,>(m: Map<K, { n: number; v: number }>) => [...m.entries()].sort((a, b) => b[1].v - a[1].v);
+
+  return (
+    <>
+      <PageHeader
+        title="Relatórios"
+        desc={`${fmtDay(r.de)} a ${fmtDay(r.ate)}${storeLabel ? ` · 🏬 ${storeLabel}` : ""}${area === "geral" ? " · Geral" : area === "solar" ? " · Energia solar" : " · Mobilidade"}`}
+        actions={<PrintButton className={`${btn("default", "sm")} print:hidden`} />}
+      />
+
+      <div className="mb-6 flex flex-wrap items-end gap-2 print:hidden">
+        {REPORT_PRESETS.map((p) => (
+          <Link key={p.id} href={`/admin/relatorios?periodo=${p.id}`} className={btn(r.preset === p.id ? "dark" : "ghost", "sm")}>
+            {p.label}
+          </Link>
+        ))}
+        <form className="flex flex-wrap items-end gap-2">
+          <input type="date" name="de" defaultValue={r.de} aria-label="De" className={`${inputCls} w-auto`} />
+          <input type="date" name="ate" defaultValue={r.ate} aria-label="Até" className={`${inputCls} w-auto`} />
+          <button className={btn(r.preset === "custom" ? "dark" : "default", "sm")}>Aplicar</button>
+        </form>
+      </div>
+
+      {showMob && showSolar && (
+        <div className="mb-2 grid gap-3 sm:grid-cols-3">
+          <Kpi label="Faturamento total" value={brl(revenue + sold)} sub="Mobilidade pago + Solar fechado" />
+          <Kpi label="Mobilidade" value={brl(revenue)} sub={`${orders.length} pedido(s)`} />
+          <Kpi label="Energia solar" value={brl(sold)} sub={`${closed.length} venda(s)`} />
+        </div>
+      )}
+
+      {showMob && (
+        <>
+          <h2 className="mb-3 mt-6 font-display text-lg font-bold">🛵 Mobilidade elétrica</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Kpi label="Faturamento" value={brl(revenue)} sub={`${orders.length} pedido(s) pago(s)`} />
+            <Kpi label="Ticket médio" value={brl(ticket)} sub={`${unitsSold} unidade(s) vendida(s)`} />
+            <Kpi label="Frete cobrado" value={brl(freight)} />
+            <Kpi label="Descontos" value={brl(discounts)} sub="Cupons e Pix" />
+            {canCost && (
+              <>
+                <Kpi label="Custo das mercadorias" value={brl(cmv)} />
+                <Kpi label="Lucro bruto" value={brl(grossProfit)} tone={grossProfit < 0 ? "text-red" : "text-green"} sub="Produtos (sem frete) − custo" />
+                <Kpi label="Margem bruta" value={pct(margin)} tone={margin < 0.1 ? "text-red" : margin < 0.25 ? "text-amber" : "text-green"} />
+                <Kpi
+                  label="Vendidas sem custo"
+                  value={unitsNoCost}
+                  tone={unitsNoCost ? "text-amber" : ""}
+                  sub={unitsNoCost ? "Lucro acima do real: informe o custo no Estoque" : "Todas com custo"}
+                />
+              </>
+            )}
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <Table
+              title="Produtos mais vendidos"
+              heads={canCost ? ["Produto", "Unid.", "Receita", "Lucro"] : ["Produto", "Unid.", "Receita"]}
+              rows={topProducts.map(([name, p]) => [
+                name,
+                p.units,
+                brl(p.revenue),
+                ...(canCost ? [p.costed === p.units ? brl(p.revenue - p.cost) : <span key="x" className="text-muted">sem custo</span>] : []),
+              ])}
+            />
+            <Table title="Por categoria" heads={["Categoria", "Unid.", "Receita"]} rows={[...byCat.entries()].sort((a, b) => b[1].v - a[1].v).map(([k, c]) => [k, c.n, brl(c.v)])} />
+            {scope.stores.length > 1 && (
+              <Table title="Por loja" heads={["Loja", "Pedidos", "Faturamento"]} rows={sortV(byStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
+            )}
+            <Table title="Por forma de pagamento" heads={["Forma", "Pedidos", "Valor"]} rows={sortV(byPay).map(([k, c]) => [k, c.n, brl(c.v)])} />
+          </div>
+        </>
+      )}
+
+      {showSolar && (
+        <>
+          <h2 className="mb-3 mt-8 font-display text-lg font-bold">☀️ Energia solar</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Kpi label="Vendido no período" value={brl(sold)} sub={`${closed.length} venda(s) fechada(s)`} />
+            <Kpi label="Potência vendida" value={kwpTxt(kwp)} sub={perKwp ? `${brl(perKwp)} por kWp` : "Informe o kWp nos pedidos"} />
+            <Kpi label="Ticket médio" value={brl(solarTicket)} />
+            <Kpi label="Conversão" value={pct(conversion)} sub={`${wonOfReceived} de ${received.length} pedido(s) recebido(s)`} />
+            <Kpi label="Pedidos recebidos" value={received.length} sub={`${received.filter((q) => q.source === "site").length} pelo site · ${received.filter((q) => q.source === "painel").length} pela equipe`} />
+            <Kpi label="Em negociação" value={brl(pipelineTotal)} sub={`${pipeline.length} proposta(s) enviada(s)`} />
+            <Kpi label="Não fecharam" value={received.filter((q) => q.status === "lost").length} sub="Dos recebidos no período" />
+            {noValue > 0 && <Kpi label="Fechados sem valor" value={noValue} tone="text-amber" sub="Preencha em Valores da venda" />}
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <Table title="Vendas por vendedor" heads={["Vendedor", "Vendas", "Valor"]} rows={sortV(bySeller).map(([k, c]) => [k ? names.get(k) ?? "Equipe" : "Sem responsável", c.n, brl(c.v)])} />
+            {scope.stores.length > 1 && (
+              <Table title="Vendas por loja" heads={["Loja", "Vendas", "Valor"]} rows={sortV(solarByStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
+            )}
+            <Table
+              title="Por tipo de imóvel"
+              heads={["Imóvel", "Recebidos", "Fecharam", "Conversão"]}
+              rows={[...byType.entries()].sort((a, b) => b[1].rec - a[1].rec).map(([k, t]) => [typeLabel(k), t.rec, t.won, pct(t.rec ? t.won / t.rec : 0)])}
+            />
+            <Table title="Motivos de não fechar" heads={["Motivo", "Pedidos"]} rows={[...reasons.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n])} empty="Nenhum pedido perdido no período." />
+          </div>
+        </>
+      )}
+    </>
+  );
+}
