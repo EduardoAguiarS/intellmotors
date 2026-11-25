@@ -354,6 +354,16 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: página do kit solar no site (ROADMAP B2, parte 2)
+
+- A página de um kit (produto da área Solar com composição) ganhou, abaixo da compra: **O que vem no kit** (tabela
+peça, resumo técnico e quantidade), aviso de **estrutura de fixação não inclusa** quando o kit não tem estrutura,
+**Produção estimada por região** (kWp × irradiação média × 30 × 80%; valores em lib/kit.ts SOLAR_REGIONS), nota de
+material elétrico complementar, **um bloco por peça** (foto, descrição, especificações e selo de garantia) e **Por que
+comprar com a gente**. Referência: prints do cliente e meugerador.com.br.
+- Tudo vem da composição (kit_items) e da ficha das peças. As peças continuam fora do site; a página lê só os campos
+que mostra (lib/kit-public.ts, chave de serviço). Teste: tests/unit/kit-pagina.test.ts.
+
 ### 25/11/2026: relatórios (geral, mobilidade e energia solar)
 
 - Painel → **📈 Relatórios** (/admin/relatorios) nas três áreas; a tela segue a área: Solar, Mobilidade ou as duas

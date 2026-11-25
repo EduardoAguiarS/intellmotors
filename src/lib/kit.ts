@@ -91,3 +91,67 @@ export function computeKitSpecs(lines: KitLine[]): Partial<Record<(typeof COMPUT
   if (inverters.length) out.inversor = inverters.map((l) => (l.quantity > 1 ? l.quantity + "× " : "") + l.name).join(" + ");
   return out;
 }
+
+/* ---------- página do kit no site (25/11/2026) ---------- */
+
+/** Resumo de uma peça para a tabela "O que vem no kit" (ex.: "Bifacial N-Type | 620 W"). */
+export function partSummary(kind: PartKind | null, specs: Record<string, unknown> | null): string {
+  const s = specs ?? {};
+  const v = (k: string) => String(s[k] ?? "").trim();
+  const parts: string[] =
+    kind === "placa" ? [v("tecnologia"), v("potencia_w") && `${v("potencia_w")} W`]
+    : kind === "inversor" ? [v("tipo_inversor"), v("rede"), v("mppt") && `${v("mppt")} MPPT`]
+    : kind === "estrutura" ? [v("telhado")]
+    : kind === "cabo" ? [v("bitola_mm2") && `${v("bitola_mm2")} mm²`, v("cor")]
+    : [v("descricao")];
+  return parts.filter(Boolean).join(" | ");
+}
+
+/** Garantia da peça em texto (placa: defeito + eficiência; inversor e estrutura: anos). */
+export function partWarranty(kind: PartKind | null, specs: Record<string, unknown> | null): string | null {
+  const s = specs ?? {};
+  if (kind === "placa") {
+    const d = specNumber(s.garantia_defeito_anos);
+    const e = specNumber(s.garantia_eficiencia_anos);
+    const t = [d ? `${d} anos contra defeito` : "", e ? `${e} anos de eficiência` : ""].filter(Boolean).join(" | ");
+    return t || null;
+  }
+  const g = specNumber(s.garantia_anos);
+  return g ? `Garantia de ${g} anos` : null;
+}
+
+/** Linhas de especificação da peça (sem as garantias, que viram selo). */
+export function partSpecRows(kind: PartKind | null, specs: Record<string, unknown> | null): { label: string; value: string }[] {
+  if (!kind) return [];
+  const s = specs ?? {};
+  return PART_SPECS[kind]
+    .filter((f) => !f.key.startsWith("garantia") && String(s[f.key] ?? "").trim() !== "")
+    .map((f) => ({ label: f.label.replace(/ \(.*\)$/, ""), value: `${String(s[f.key]).trim()}${f.unit && f.type === "number" ? ` ${f.unit}` : ""}` }));
+}
+
+/** Quantidade como aparece na tabela: 3 · 25m · 2 pares · 1 kit */
+export function kitQty(quantity: number, unit: string): string {
+  const n = Number.isInteger(quantity) ? String(quantity) : quantity.toLocaleString("pt-BR");
+  if (unit === "m") return `${n}m`;
+  if (unit === "par") return `${n} ${quantity === 1 ? "par" : "pares"}`;
+  if (unit === "kit") return `${n} kit`;
+  return n;
+}
+
+/**
+ * Produção estimada por região (kWh/mês) = kWp × irradiação média (kWh/m² por dia) × 30 dias × rendimento do sistema.
+ * Valores de referência, ajuste aqui se a empresa tiver uma tabela própria.
+ */
+export const SOLAR_REGIONS = [
+  { id: "sul", name: "Sul", hsp: 4.6 },
+  { id: "sudeste", name: "Sudeste", hsp: 5.0 },
+  { id: "centro-oeste", name: "Centro-Oeste", hsp: 5.3 },
+  { id: "norte", name: "Norte", hsp: 5.0 },
+  { id: "nordeste", name: "Nordeste", hsp: 5.5 },
+] as const;
+export const SYSTEM_EFFICIENCY = 0.8;
+
+export function regionalProduction(kwp: number): { id: string; name: string; kwh: number }[] {
+  if (!(kwp > 0)) return [];
+  return SOLAR_REGIONS.map((r) => ({ id: r.id, name: r.name, kwh: Math.round(kwp * r.hsp * 30 * SYSTEM_EFFICIENCY) }));
+}
