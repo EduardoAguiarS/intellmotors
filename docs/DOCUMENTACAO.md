@@ -354,6 +354,24 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 25/11/2026: produção do kit combinada por loja (migration 0063)
+
+- Produção estimada na página do kit, pela melhor fonte: (1) **geração medida** da loja (kWh por kWp por mês, campo em
+Lojas), (2) **irradiação da cidade** da loja (CRESESB SunData, × 30 × 80%), (3) só os cartões regionais. A loja é a que
+o site mostra; o cartão da região dela fica destacado (UF → região, lib/kit.ts regionOfUF).
+- Médias regionais trocadas pelos valores do Atlas Brasileiro de Energia Solar (INPE, 2017): Sul 4,44 · Sudeste 4,95 ·
+Centro-Oeste 5,08 · Norte 4,82 · Nordeste 5,48 kWh/m² por dia; a fonte aparece na página.
+- Testes em tests/unit/kit-pagina.test.ts.
+
+### 25/11/2026: página do kit solar no site (ROADMAP B2, parte 2)
+
+- A página de um kit (produto da área Solar com composição) ganhou, abaixo da compra: **O que vem no kit** (tabela
+peça, resumo técnico e quantidade), aviso de **estrutura de fixação não inclusa** quando o kit não tem estrutura,
+**Produção estimada por região** (kWp × irradiação média × 30 × 80%; valores em lib/kit.ts SOLAR_REGIONS), nota de
+material elétrico complementar, **um bloco por peça** (foto, descrição, especificações e selo de garantia) e **Por que
+comprar com a gente**. Referência: prints do cliente e meugerador.com.br.
+- Tudo vem da composição (kit_items) e da ficha das peças. As peças continuam fora do site; a página lê só os campos
+que mostra (lib/kit-public.ts, chave de serviço). Teste: tests/unit/kit-pagina.test.ts.
 ### 25/11/2026: valor pago no estoque inicial do cadastro
 
 - Cadastro de produto e "+ Nova variação": campo **Valor pago / un.** ao lado do estoque inicial (opcional, com

@@ -31,10 +31,13 @@ export type Store = {
   whatsapp_solar: string | null;
   /** O que a loja atende (0061): ambos (padrão), só mobilidade ou só solar. A principal é sempre ambos. */
   segment: "ambos" | "mobilidade" | "solar";
+  /** produção solar da loja (0063): irradiação da cidade (kWh/m² por dia) e geração medida (kWh por kWp por mês) */
+  solar_irradiance: number | null;
+  solar_yield_kwh_kwp: number | null;
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar, segment";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar, segment, solar_irradiance, solar_yield_kwh_kwp";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 
