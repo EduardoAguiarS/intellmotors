@@ -1,5 +1,59 @@
 # Roadmap — o que falta para uma loja profissional
 
+## Situação em 25/11/2026 e como seguir
+
+### Entregue em 24 e 25/11/2026 (PRs #17 a #27, detalhes no Histórico da DOCUMENTACAO)
+
+| Item | PR | Migration |
+|---|---|---|
+| Sombra do botão, garantia "12 meses", linhas duplicadas no kit, endereço da instalação pelo CEP | #17 | — |
+| Estoque da Solar separado da Mobilidade | #18 | — |
+| **C1** custo de compra, custo médio por loja, margem e valor do estoque | #19 | 0059 |
+| Informar custo do estoque existente | #20 | 0060 |
+| Tipo de loja (só solar / só mobilidade) e categorias por área no cadastro | #21 | 0061 |
+| Valores da venda solar (proposta, kWp, valor fechado, motivo) e máscara de dinheiro | #22 | 0062 |
+| Relatórios: geral, mobilidade e energia solar (período, loja, imprimir/PDF) | #23 | — |
+| Valor pago no estoque inicial do cadastro | #24 | — |
+| **B2 parte 2** página do kit e produção combinada por loja (Atlas INPE 2017) | #25 | 0063 |
+| Kit ligado ao estoque: reserva no Fechado, baixa na instalação, estoque e custo do kit | #26 | 0064 |
+| Painel de gestão: metas do mês, previsão, funil solar, visão por loja | #27 | 0065 |
+
+### Pendências imediatas (antes de usar de verdade)
+
+- **Banco de produção:** as migrations 0059 a 0065 estão no desenvolvimento e no de testes. Se o site no ar usa outro
+  projeto do Supabase, rodar `npx supabase db push` nele ANTES de publicar o código.
+- **Cadastros:** metas do mês (Geral → Metas), custo dos produtos (Estoque → Informar custo), valor fechado dos pedidos
+  solares já fechados, foto e descrição das peças, geração medida de cada loja (Lojas).
+- **Dados de teste:** apagar ou desativar "dgsdgsrgsrgsr fd", "Teste Claude 3/4", o pedido SOL-ZXX5JE e a instalação de
+  27/11 ligada a ele; renomear o kit de teste (hoje 5,58 kWp).
+- **Sobras conhecidas:** Banners da home solar ainda mostram destaques da Mobilidade (A4); reserva de peças não se completa
+  sozinha quando chega estoque; reabrir uma instalação concluída não devolve as peças (fazer por ajuste).
+
+### Nova ordem de construção (25/11/2026)
+
+1. **Para entrar no ar:** S1–S4 (segurança) → GO-LIVE.md (contas e chaves de produção) → e-mails transacionais e alerta de
+   erros (F) → sitemap, robots, prévia, ícone e analytics com o aceite de cookies (F) → **J nota fiscal**, se o site vender
+   desde o primeiro dia → avaliações do Google por loja.
+2. **Gestão:** **C2** exportar relatórios (Excel/CSV + permissão "Exportar relatórios") e os números que faltam nos
+   relatórios (tempo até o primeiro atendimento, estoque parado, cupons, instalações, suporte, equipe).
+3. **Energia solar:** **B3** materiais de instalação e PDF do orçamento → **B2 partes 3 e 4** (calculadora por faixa de
+   consumo com sol da cidade do cliente; perguntas por tipo de kit).
+4. **Qualidade:** testes de tela com Playwright (G), K (qualidade no PR), M2 (Next.js 16).
+5. **Crescimento:** E onboarding → W WhatsApp automático → D cursos → L métricas → I documentação por parte.
+
+### Como seguir (passo a passo de cada mudança)
+
+1. `git checkout main && git pull && git checkout -b nome-da-mudanca`
+2. Mudança no banco: nova migration numerada (a próxima é **0066**), com comentário no topo explicando a regra; RLS
+   ligada; permissões explícitas; teste em tests/db.
+3. Aplicar nos dois bancos: `npx supabase db push` (desenvolvimento) → `npm run db:types` →
+   `npx supabase link --project-ref pmtonejcxeikinsfplbe` → `npx supabase db push` (testes) →
+   `npx supabase link --project-ref bhmorbmeiedtaltiabyy` (volta). Erro 502: esperar 1 minuto e repetir.
+4. `npx tsc --noEmit` e os testes do que mudou; testar no `npm run dev` (computador e celular 390 px).
+5. Anotar no Histórico da DOCUMENTACAO; commit; push; PR; esperar "All checks have passed"; merge.
+6. **Um PR de cada vez:** todos escrevem no Histórico; fazer o merge de um antes de começar o próximo evita conflito.
+
+
 > Lista viva de tudo que ainda vai ser construído, desenhado ou decidido. Criada em 21/11/2026 juntando as anotações
 > do Eduardo, o "O que ainda falta" da `DOCUMENTACAO.md` e o que apareceu no código. Decisões tomadas por enquete em 21/11.
 > Configuração de contas e chaves para produção fica no [`GO-LIVE.md`](GO-LIVE.md).
@@ -7,7 +61,7 @@
 > **Situação:** 💭 a desenhar · 📐 desenhado (decidido, pronto para detalhar e construir) · 🚧 em construção · ✅ pronto
 
 ## Ordem de construção (proposta de 21/11)
-- **Ordem (23/11, revisada):** B1 ✅ → loja solar ✅ → B4 agenda ✅ → C custos e relatórios → B2/B3 (kits ligados às peças, materiais, PDF, baixa na conclusão da instalação). S1 já; S2–S4 antes do go-live.
+- **Ordem atual:** ver "Situação em 25/11/2026 e como seguir" no topo. Ordem antiga (23/11): B1 ✅ → loja solar ✅ → B4 agenda ✅ → C custos e relatórios → B2/B3 (kits ligados às peças, materiais, PDF, baixa na conclusão da instalação). S1 já; S2–S4 antes do go-live.
 
 1. **Base:** ensaio do banco do zero → testes automáticos (G) → LGPD, trocas e garantia (F).
 2. **Loja e atendimento (A):** entrada Solar × Mobilidade, loja sugerida e confirmada, WhatsApp com o nome da loja.
@@ -88,7 +142,10 @@
 ### B2. Kit montado com peças
 - **Parte 1 feita em 24/11/2026 ✅:** peças fora do site (0058), ficha da peça por tipo, Peças e materiais no menu Solar,
   composição do kit com ficha calculada e recálculo quando a peça muda.
-- **Próximas partes:** 2) página do kit (o que vem no kit, garantias e documentos das peças); 3) calculadora "qual kit
+- **Parte 2 feita em 25/11/2026 ✅:** página do kit (o que vem no kit, produção por região e por loja, ficha e garantia das
+  peças; 0063) e kit ligado ao estoque (dá para montar, custo e margem, reserva e baixa; 0064). Documentos (PDF) das peças
+  ficam para depois.
+- **Próximas partes:** 3) calculadora "qual kit
   serve para mim" com economia estimada, faixas de consumo, sol da cidade do cliente e tarifa; 4) perguntas por tipo
   de kit. Tipos de peça: confirmar com a loja (bateria? off-grid?).
 
@@ -128,7 +185,7 @@
 - **Perguntas configuráveis pelo painel, por tipo de cliente:** para todos, só rural, só comércio, só residência…
 - A detalhar: tipos de resposta (escolha, texto, número, sim/não), loja que recebe (a selecionada, A3).
 
-### B2. Kits de energia solar 📐
+### B2. Kits de energia solar 🚧 (partes 1 e 2 ✅ em 24 e 25/11; partes 3 e 4 a fazer)
 - **Feito em 23/11/2026 (vitrine):** kit = produto de categoria Energia solar, sempre "só orçamento" (sem sacola, nunca
   esgotado), ficha própria (kWp, kWh/mês, placas, potência da placa, inversor, m²), "a partir de R$", botão "Pedir orçamento
   deste kit" (formulário com o kit escolhido). Um produto por tamanho de kit.
@@ -151,7 +208,7 @@
   concluído / cancelado (o instalador escalado também muda, mas não a data); remarcar conta quantas vezes; avisos no celular
   para quem é escalado, remarcado e cancelado; lembrete da véspera às 18h (pg_cron); "Avisar o cliente no WhatsApp" com
   a mensagem pronta. Área "Agenda" nos cargos. Migration 0057.
-- **Falta (com B2/B3):** baixa das peças do kit e dos materiais ao concluir a instalação.
+- **Feito em 25/11/2026:** baixa das peças do kit ao concluir a instalação (0064), com reserva no Fechado. **Falta (com B3):** baixa dos materiais.
 - **Registrado em 23/11/2026:** quando o lead vira "Fechado", aparece "Agendar instalação". Calendário no painel (semana e mês),
   por loja e equipe: data, horário, endereço, responsáveis, status (agendada → em andamento → concluída / remarcada), aviso
   no celular e lembrete no dia anterior. Visita técnica antes do orçamento também pode entrar.
@@ -161,7 +218,7 @@
 
 ## C. Gestão e números
 
-### C1. Custo de compra, valor do estoque e lucro 📐
+### C1. Custo de compra, valor do estoque e lucro ✅ (25/11/2026: 0059, 0060 e relatórios; falta a data da compra opcional e confirmar o regime com o contador)
 - **Padrão de mercado: custo médio ponderado, por loja** (aceito pelo fisco; UEPS é proibido no Brasil; PEPS fica de fora
   por ser mais trabalhoso).
 - **Custo da unidade** = preço pago − descontos + frete + seguro + impostos **não recuperáveis** + outras despesas de

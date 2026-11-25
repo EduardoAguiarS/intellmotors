@@ -6,7 +6,7 @@
 > **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
 > e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
 
-Última atualização: **28/10/2026**
+Última atualização: **25/11/2026**
 
 ---
 
