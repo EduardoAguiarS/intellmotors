@@ -16,7 +16,8 @@ import { ProductBuy, type BuyVariant } from "@/components/store/product-buy";
 import { SolarKitCta } from "@/components/store/solar-kit-cta";
 import { KitDetails } from "@/components/store/kit-details";
 import { getKitParts } from "@/lib/kit-public";
-import { specNumber } from "@/lib/kit";
+import { localProduction, regionOfUF, specNumber } from "@/lib/kit";
+import { getSiteStore } from "@/lib/site-store";
 import { CrossAreaCard } from "@/components/store/cross-area";
 import { ALL_SPECS } from "@/lib/products";
 import { CepCheck } from "@/components/store/cep-check";
@@ -119,6 +120,9 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
   const quote = isSolar || !!(p as { quote_only?: boolean | null }).quote_only;
   // kit solar: peças da composição (o que vem no kit, produção por região, ficha de cada peça)
   const kitParts = isSolar ? await getKitParts(p.id) : [];
+  // produção: a loja que o site mostra define o destaque (geração medida > irradiação da cidade > região) (0063)
+  const kitKwp = specNumber((p.specs as Record<string, unknown> | null)?.potencia_kwp);
+  const kitStore = kitParts.length ? await getSiteStore() : null;
   const specs = (p.specs ?? {}) as Specs;
   const specRows = ALL_SPECS.filter((s) => specs[s.key] !== undefined && specs[s.key] !== "").map((s) => ({
     key: s.key,
@@ -267,7 +271,14 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
           )}
       </div>
       </VariantProvider>
-      {kitParts.length > 0 && <KitDetails parts={kitParts} kwp={specNumber((p.specs as Record<string, unknown> | null)?.potencia_kwp)} />}
+      {kitParts.length > 0 && (
+        <KitDetails
+          parts={kitParts}
+          kwp={kitKwp}
+          local={kitStore ? localProduction(kitKwp, kitStore) : null}
+          highlightRegion={kitStore ? regionOfUF(kitStore.state) : null}
+        />
+      )}
       {/* conheça também (abaixo de tudo, longe do botão de comprar) */}
       <CrossAreaCard to={isSolar ? "mobilidade" : "solar"} lead="Conheça também" className="mt-5" />
     </div>

@@ -161,6 +161,20 @@ export default async function LojasPage({ searchParams }: Props) {
 
                 <Section title="Funcionamento">
                   <div className="space-y-4">
+                    <div className="grid gap-x-4 sm:grid-cols-2">
+                      <Field
+                        label="Irradiação da cidade (kWh/m² por dia)"
+                        hint="Opcional. Consulte o município no CRESESB SunData (cresesb.cepel.br). Usada na produção estimada dos kits."
+                      >
+                        <input name="solar_irradiance" inputMode="decimal" placeholder="5,30" defaultValue={editing?.solar_irradiance != null ? String(editing.solar_irradiance).replace(".", ",") : ""} className={inputCls} />
+                      </Field>
+                      <Field
+                        label="Geração medida (kWh por kWp por mês)"
+                        hint="Opcional e mais precisa: média dos sistemas que a loja instalou (app dos inversores). Tem prioridade."
+                      >
+                        <input name="solar_yield" inputMode="decimal" placeholder="125" defaultValue={editing?.solar_yield_kwh_kwp != null ? String(editing.solar_yield_kwh_kwp).replace(".", ",") : ""} className={inputCls} />
+                      </Field>
+                    </div>
                     {editing?.is_default ? (
                       <>
                         <input type="hidden" name="segment" value="ambos" />

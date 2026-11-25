@@ -140,15 +140,42 @@ export function kitQty(quantity: number, unit: string): string {
 
 /**
  * Produção estimada por região (kWh/mês) = kWp × irradiação média (kWh/m² por dia) × 30 dias × rendimento do sistema.
- * Valores de referência, ajuste aqui se a empresa tiver uma tabela própria.
+ * Irradiação global horizontal média diária por região: Atlas Brasileiro de Energia Solar, 2ª ed. (INPE, 2017).
  */
 export const SOLAR_REGIONS = [
-  { id: "sul", name: "Sul", hsp: 4.6 },
-  { id: "sudeste", name: "Sudeste", hsp: 5.0 },
-  { id: "centro-oeste", name: "Centro-Oeste", hsp: 5.3 },
-  { id: "norte", name: "Norte", hsp: 5.0 },
-  { id: "nordeste", name: "Nordeste", hsp: 5.5 },
+  { id: "sul", name: "Sul", hsp: 4.44 },
+  { id: "sudeste", name: "Sudeste", hsp: 4.95 },
+  { id: "centro-oeste", name: "Centro-Oeste", hsp: 5.08 },
+  { id: "norte", name: "Norte", hsp: 4.82 },
+  { id: "nordeste", name: "Nordeste", hsp: 5.48 },
 ] as const;
+export const SOLAR_SOURCE = "Atlas Brasileiro de Energia Solar, 2ª ed. (INPE, 2017)";
+
+const UF_REGION: Record<string, string> = {
+  PR: "sul", SC: "sul", RS: "sul",
+  SP: "sudeste", RJ: "sudeste", MG: "sudeste", ES: "sudeste",
+  MT: "centro-oeste", MS: "centro-oeste", GO: "centro-oeste", DF: "centro-oeste",
+  AC: "norte", AM: "norte", AP: "norte", PA: "norte", RO: "norte", RR: "norte", TO: "norte",
+};
+/** região da UF (nordeste para as demais); null sem UF */
+export const regionOfUF = (uf: string | null | undefined): string | null => (uf ? UF_REGION[uf.toUpperCase()] ?? "nordeste" : null);
+
+/**
+ * Produção na cidade da loja, pela melhor fonte que a loja informou (0063):
+ * geração medida (kWh por kWp por mês) > irradiação da cidade (CRESESB) × 30 × 80%. Sem nenhuma, null.
+ */
+export function localProduction(
+  kwp: number,
+  store: { city: string; state: string | null; solar_irradiance?: number | null; solar_yield_kwh_kwp?: number | null }
+): { place: string; kwh: number; source: string } | null {
+  if (!(kwp > 0)) return null;
+  const place = store.state ? `${store.city}/${store.state}` : store.city;
+  const y = Number(store.solar_yield_kwh_kwp ?? 0);
+  if (y > 0) return { place, kwh: Math.round(kwp * y), source: "Média medida em sistemas instalados pela loja na região" };
+  const irr = Number(store.solar_irradiance ?? 0);
+  if (irr > 0) return { place, kwh: Math.round(kwp * irr * 30 * SYSTEM_EFFICIENCY), source: `Irradiação média de ${store.city} (CRESESB) com 80% de rendimento` };
+  return null;
+}
 export const SYSTEM_EFFICIENCY = 0.8;
 
 export function regionalProduction(kwp: number): { id: string; name: string; kwh: number }[] {

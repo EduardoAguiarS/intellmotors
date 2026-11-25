@@ -1,11 +1,18 @@
-import { PART_KINDS, kitQty, partSpecRows, partSummary, partWarranty, regionalProduction } from "@/lib/kit";
+import { PART_KINDS, SOLAR_SOURCE, kitQty, partSpecRows, partSummary, partWarranty, regionalProduction } from "@/lib/kit";
 import type { KitPart } from "@/lib/kit-public";
 
 /*
  * Página do kit solar (25/11/2026, referência: prints e meugerador.com.br): o que vem no kit, produção estimada
  * por região, ficha de cada peça e por que comprar. Tudo vem da composição do kit (kit_items) e da ficha das peças.
  */
-export function KitDetails({ parts, kwp }: { parts: KitPart[]; kwp: number }) {
+export function KitDetails({
+  parts, kwp, local = null, highlightRegion = null,
+}: {
+  parts: KitPart[];
+  kwp: number;
+  local?: { place: string; kwh: number; source: string } | null;
+  highlightRegion?: string | null;
+}) {
   if (!parts.length) return null;
   const regions = regionalProduction(kwp);
   const hasStructure = parts.some((p) => p.kind === "estrutura");
@@ -67,9 +74,17 @@ export function KitDetails({ parts, kwp }: { parts: KitPart[]; kwp: number }) {
           <div className="rounded-[28px] bg-white p-6 sm:p-9">
             <h2 className="font-display text-[24px] font-semibold">Produção estimada por região</h2>
             <p className="mt-1 text-[14px] text-muted">Geração média mensal deste kit ({kwp.toLocaleString("pt-BR")} kWp)</p>
+            {local && (
+              <div className="mt-4 rounded-2xl bg-amber px-5 py-4 text-[#14161A]">
+                <span className="block text-[12px] font-bold uppercase tracking-wider">Em {local.place}</span>
+                <b className="font-display text-[32px] leading-none">{local.kwh.toLocaleString("pt-BR")}</b>
+                <span className="ml-1 text-[13px] font-semibold">kWh/mês</span>
+                <span className="mt-1 block text-[12px] opacity-80">{local.source}</span>
+              </div>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-3">
               {regions.map((r) => (
-                <div key={r.id} className="rounded-2xl bg-[#14161A] px-4 py-5 text-center text-white">
+                <div key={r.id} className={`rounded-2xl bg-[#14161A] px-4 py-5 text-center text-white ${r.id === highlightRegion ? "ring-4 ring-amber" : ""}`}>
                   <span className="block text-[12px] font-semibold uppercase tracking-wider text-white/70">{r.name}</span>
                   <b className="mt-1 block font-display text-[28px] leading-none">{r.kwh.toLocaleString("pt-BR")}</b>
                   <span className="text-[11.5px] text-white/50">kWh/mês</span>
@@ -77,8 +92,8 @@ export function KitDetails({ parts, kwp }: { parts: KitPart[]; kwp: number }) {
               ))}
             </div>
             <p className="mt-4 rounded-2xl bg-amber/15 p-4 text-[13px] text-ink">
-              Estimativa pela irradiação solar média de cada região. A produção real varia com a cidade, a inclinação, a
-              orientação do telhado e o sombreamento.
+              Estimativa: potência × irradiação média × 30 dias × 80% de rendimento. Irradiação por região: {SOLAR_SOURCE}.
+              A produção real varia com a cidade, a inclinação, a orientação do telhado e o sombreamento.
             </p>
           </div>
         )}

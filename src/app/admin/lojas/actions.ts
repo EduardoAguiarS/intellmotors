@@ -34,6 +34,13 @@ export async function saveStore(id: string | null, fd: FormData) {
   // tipo de loja (0061): ambos, só mobilidade ou só solar
   const segRaw = text(fd, "segment");
   const segment = segRaw === "mobilidade" || segRaw === "solar" ? segRaw : "ambos";
+  // produção solar da loja (0063): fora da faixa aceita fica em branco
+  const dec = (k: string, min: number, max: number) => {
+    const n = Number(text(fd, k).replace(",", "."));
+    return text(fd, k) && Number.isFinite(n) && n >= min && n <= max ? n : null;
+  };
+  const solarIrradiance = dec("solar_irradiance", 2, 8);
+  const solarYield = dec("solar_yield", 30, 300);
 
   if (!name) fail("Informe o nome da loja.", id);
   if (!city) fail("Informe a cidade.", id);
@@ -76,6 +83,8 @@ export async function saveStore(id: string | null, fd: FormData) {
     active,
     online,
     segment,
+    solar_irradiance: solarIrradiance,
+    solar_yield_kwh_kwp: solarYield,
     latitude: location ? location.lat : null,
     longitude: location ? location.lng : null,
   };

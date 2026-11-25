@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitQty, partSpecRows, partSummary, partWarranty, regionalProduction } from "@/lib/kit";
+import { SOLAR_REGIONS, kitQty, localProduction, partSpecRows, partSummary, partWarranty, regionOfUF, regionalProduction } from "@/lib/kit";
 
 describe("página do kit", () => {
   it("resumo da peça por tipo", () => {
@@ -27,7 +27,28 @@ describe("página do kit", () => {
   it("produção por região: kWp × irradiação × 30 × 80%", () => {
     const r = regionalProduction(1.86);
     expect(r.map((x) => x.name)).toEqual(["Sul", "Sudeste", "Centro-Oeste", "Norte", "Nordeste"]);
-    expect(r[0].kwh).toBe(Math.round(1.86 * 4.6 * 30 * 0.8));
+    expect(r[0].kwh).toBe(Math.round(1.86 * SOLAR_REGIONS[0].hsp * 30 * 0.8));
     expect(regionalProduction(0)).toEqual([]);
+  });
+});
+
+describe("produção combinada (0063)", () => {
+  const loja = { city: "Presidente Venceslau", state: "SP" };
+  it("geração medida tem prioridade", () => {
+    expect(localProduction(5, { ...loja, solar_yield_kwh_kwp: 120, solar_irradiance: 5.3 })?.kwh).toBe(600);
+  });
+  it("sem medida, usa a irradiação da cidade × 30 × 80%", () => {
+    const r = localProduction(5, { ...loja, solar_irradiance: 5.3 });
+    expect(r?.kwh).toBe(Math.round(5 * 5.3 * 30 * 0.8));
+    expect(r?.place).toBe("Presidente Venceslau/SP");
+  });
+  it("sem nenhuma, não há destaque local", () => {
+    expect(localProduction(5, loja)).toBeNull();
+  });
+  it("região pela UF", () => {
+    expect(regionOfUF("SP")).toBe("sudeste");
+    expect(regionOfUF("ms")).toBe("centro-oeste");
+    expect(regionOfUF("BA")).toBe("nordeste");
+    expect(regionOfUF(null)).toBeNull();
   });
 });

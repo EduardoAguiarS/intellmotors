@@ -2390,6 +2390,8 @@ export type Database = {
           pickup_enabled: boolean
           segment: string
           slug: string
+          solar_irradiance: number | null
+          solar_yield_kwh_kwp: number | null
           sort_order: number
           state: string
           street: string | null
@@ -2424,6 +2426,8 @@ export type Database = {
           pickup_enabled?: boolean
           segment?: string
           slug: string
+          solar_irradiance?: number | null
+          solar_yield_kwh_kwp?: number | null
           sort_order?: number
           state: string
           street?: string | null
@@ -2458,6 +2462,8 @@ export type Database = {
           pickup_enabled?: boolean
           segment?: string
           slug?: string
+          solar_irradiance?: number | null
+          solar_yield_kwh_kwp?: number | null
           sort_order?: number
           state?: string
           street?: string | null
