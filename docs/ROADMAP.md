@@ -1,5 +1,97 @@
 # Roadmap — o que falta para uma loja profissional
 
+## Decisões de 05/12/2026 e plano até o go-live (10/12)
+
+> Projeto apresentado e vendido à Intell. Decisões tomadas por enquete em 05/12, a partir das anotações do Eduardo e do
+> pedido do cliente. **Até o go-live, esta seção vale no lugar da "Nova ordem de construção (25/11/2026)".**
+
+### O que mudou no entendimento do negócio
+
+- **Toda venda fecha no WhatsApp**, nas duas áreas. A Mobilidade começa **sem gateway**: o sistema passa a ser o registro
+  da venda (quem vendeu, como foi pago, comprovantes e recibo).
+- **Energia solar não tem estoque:** fecha o pedido → compra o material → entrada pela nota (um lote com placas, inversores
+  e outras peças) → reserva para o pedido → baixa na instalação. O "faltam peças" vira a **lista de compra do pedido**.
+- **A pessoa é o centro, não a loja:** meta, comissão e relatório por funcionário. O vendedor só vê os números dele; o
+  gestor vê tudo.
+- Na venda há, em geral, **recibo ou contrato**; nota fiscal de saída só em financiamento. **Nota fiscal (J) fica para
+  depois:** o escritório da loja já emite. Na entrada de estoque, só a foto ou o arquivo da nota de compra.
+
+### Decisões (enquete de 05/12)
+
+| Tema | Decisão |
+|---|---|
+| Entrega | **Go-live completo em 10/12**, feito no fim do desenvolvimento |
+| Mínimo para ter comissão | Escolhido **por pessoa**: número de vendas OU valor vendido no mês |
+| Cálculo da comissão | **% por área** (Mobilidade e Solar), por pessoa, com a caixa **"mesmo % nas duas áreas"**; sobre venda paga ou orçamento solar fechado |
+| O que o vendedor vê | As vendas e orçamentos **dele** + os **novos sem dono** (para assumir); nunca os números dos colegas |
+| Atribuir e trocar vendedor | Venda manual: já vem quem está logado, quem lança pode trocar. Venda não finalizada: cargo com **"Trocar vendedor"**. Venda finalizada e compra do site (nasce sem vendedor): só cargo com **"Atribuir e trocar vendedor de qualquer venda"** (gestor). Toda troca vai para o histórico; comissão e meta acompanham |
+| Lead solar | O vendedor **assume** (como hoje); depois de **Fechado**, só o gestor troca o responsável |
+| Troca com comissão já paga | **Avisa e pede confirmação**; a diferença entra como ajuste no mês seguinte |
+| Checkout da Mobilidade | **"Finalizar pelo WhatsApp"**: pedido "combinar com o vendedor" com reserva de 24 h; Mercado Pago desligado, pronto para ligar |
+| Regra de desenho (sistema todo) | Simplificar com atalhos: "mesmo valor para as duas áreas", campos já preenchidos com o padrão, "aplicar a todos" |
+
+### Permissões finas (base do sigilo)
+
+- Continua: cada área do cargo com **não vê / só vê / vê e edita**.
+- Novo: **permissões especiais** (caixinhas) dentro da área e **alcance** (só os meus / a loja / todas as lojas da pessoa).
+  Regras no banco (RLS), com teste de permissão.
+- Caixinhas iniciais: trocar vendedor; atribuir e trocar vendedor de qualquer venda; ver a equipe toda; ver custo e
+  margem; ver salário e comissão. Outras (o que cada cargo vê dentro de uma área) a decidir depois, com calma.
+
+### Recibo de venda (modelo padrão; ajustar com a loja)
+
+- Logo, razão social, CNPJ, endereço e telefone da loja que vendeu; código (ex.: REC-4M8T2K) e data.
+- Cliente: nome, CPF, endereço e telefone (do cadastro).
+- Itens: descrição, quantidade, valor unitário e total; **nº de série ou chassi** opcional por item.
+- Pagamento: forma e parcelas; "Recebi de [cliente] a quantia de R$ X (valor por extenso)".
+- Vendedor, garantia, observações, assinaturas do cliente e da loja; rodapé "Este recibo não substitui a nota fiscal".
+- PDF para imprimir ou mandar no WhatsApp; na venda de Mobilidade e no orçamento solar fechado.
+
+### Prioridades
+
+**P0 (define a entrega)**
+1. Vendedor em toda venda (pedido manual e orçamento solar), com as regras de atribuição acima.
+2. Forma de pagamento (Pix; cartão à vista ou parcelado; boleto à vista ou parcelado; financiamento) e anexos (recibo,
+   comprovante de pagamento, contrato) em foto, PDF ou DOCX, com visualização na própria tela. No orçamento solar, a
+   partir de Fechado.
+3. Recibo gerado pelo sistema.
+4. Sigilo e permissões finas.
+5. Metas por pessoa (hoje são por loja, 0065), comissão (salário, %, mínimo) e relatório do funcionário.
+6. Solar sem estoque: materiais do pedido (kit e avulsos, ou material novo na hora), entrada em lote com foto da nota,
+   reserva que se atualiza sozinha ao repor + botão "Verificar e reservar", aviso "X pedidos aguardando material:
+   comprar Y" no início do painel Solar e no Estoque.
+
+**P1**
+- Agenda: compromisso concluído ainda aparece em "hoje"; responsável por compromisso, com aviso; cobrança quando passa do
+  horário sem atualizar o status; anexo da assinatura do cliente ao concluir a instalação, visível também no orçamento
+  (ao lado de contrato e pagamento).
+- Relatórios: a impressão está quebrada → tabela para imprimir e exportar (Excel/CSV), item C2.
+- Login: voltar para onde a pessoa estava, na mesma área (ex.: vendo Energia solar).
+- Liga e desliga de módulos no painel, para esconder o que a loja não vai usar agora.
+- Checkout da Mobilidade pelo WhatsApp (decisão acima).
+
+**Se sobrar tempo, senão depois:** mostrar que o produto tem em outra loja e oferecer a compra; melhorar a configuração do
+formulário solar; ajustar a logo; "visão de trabalho das lojas" (a detalhar); nota fiscal (J).
+
+### Cronograma até o go-live
+
+| Dia | Entrega |
+|---|---|
+| Dom 06/12 | Permissões finas e alcance; vendedor em toda venda; regras de atribuição (migration 0066) |
+| Seg 07/12 | Forma de pagamento, anexos com visualização, recibo; metas por pessoa e comissão |
+| Ter 08/12 | Relatório do funcionário; Solar sem estoque; checkout pelo WhatsApp |
+| Qua 09/12 | Agenda, relatórios em tabela e exportação, login, módulos, limpeza dos dados de teste |
+| Qui 10/12 | Go-live (GO-LIVE.md), conferência e treino da equipe |
+
+Se atrasar, cai o P1; o P0 fica.
+
+### Pedido à loja (05/12) para o go-live
+
+E-mail da loja (dono das contas); **domínio** no CNPJ (urgente: sem ele não chegam os e-mails de cadastro e de senha);
+Supabase Pro e Vercel Pro no nome da loja, com o Eduardo como membro; Google Cloud, se usar login com Google; razão
+social, CNPJ, endereço, e-mail de privacidade e advogado dos textos legais. Mercado Pago de produção pode ficar para
+depois (checkout pelo WhatsApp).
+
 ## Situação em 25/11/2026 e como seguir
 
 ### Entregue em 24 e 25/11/2026 (PRs #17 a #27, detalhes no Histórico da DOCUMENTACAO)
