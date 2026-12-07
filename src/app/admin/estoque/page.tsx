@@ -8,6 +8,7 @@ import { getStoreScope, storeFilterIds, workingStore } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { PurchaseNeeds } from "@/components/admin/purchase-needs";
 import { stockAdjust, stockEntry, stockSetCosts, stockTransfer } from "./actions";
 
 export const metadata = { title: "Estoque" };
@@ -225,6 +226,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         }
       />
       <Flash ok={ok} erro={erro} />
+      {area !== "mobilidade" && <PurchaseNeeds storeIds={storeIds} className="mb-5" />}
 
       {canCost && (
         <div className="mb-5 grid gap-3 sm:grid-cols-3">

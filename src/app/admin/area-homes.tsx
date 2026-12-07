@@ -151,7 +151,7 @@ export async function SolarHome({ staff }: { staff: Staff }) {
   if (seesQuotes && sent)
     actions.push({ tone: "warn", icon: "⏳", text: <><b>{sent} orçamento(s) enviado(s)</b> esperando a resposta do cliente</>, href: "/admin/solar?aba=sent" });
   if (missingUnits)
-    actions.push({ tone: "bad", icon: "🔩", text: <><b>{missingUnits} peça(s)</b> faltando para {missingQuotes} kit(s) vendido(s)</>, href: "/admin/estoque" });
+    actions.push({ tone: "bad", icon: "🛒", text: <><b>{missingQuotes} pedido(s) fechado(s)</b> aguardando material · comprar {missingUnits} item(ns)</>, href: "/admin/estoque#comprar" });
 
   return (
     <>

@@ -3112,6 +3112,10 @@ export type Database = {
         Returns: undefined
       }
       solar_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      solar_parts_top_up: {
+        Args: { p_store: string; p_variant: string }
+        Returns: undefined
+      }
       solar_quote_consume_parts: {
         Args: { p_actor: string; p_quote: string }
         Returns: undefined
