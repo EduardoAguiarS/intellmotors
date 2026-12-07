@@ -2,9 +2,7 @@ import Link from "next/link";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fmtDate } from "@/lib/format";
-import { stockEntry } from "@/app/admin/estoque/actions";
-import { MoneyInput } from "./money-input";
-import { Card, btn, inputCls } from "./ui";
+import { Card, btn } from "./ui";
 
 type Row = {
   quote_id: string;
@@ -20,7 +18,8 @@ type Part = { variantId: string; label: string; falta: number; quotes: { id: str
 
 /**
  * "O que comprar" (07/12/2026): pedidos solares Fechados esperando material, por loja e por peça, com os pedidos
- * (cliente, data do fechamento, quanto falta em cada um) e a entrada no estoque ali mesmo (quem pode lançar estoque).
+ * (cliente, data do fechamento, quanto falta em cada um) e o botão Repor: abre a entrada do Estoque já preenchida
+ * (loja, peça, quantidade e referência), com os campos de custo e NF.
  * A entrada já reserva para os pedidos, do mais antigo para o mais novo (0068). Componente de servidor.
  */
 export async function PurchaseNeeds({ storeIds, className = "" }: { storeIds: string[] | null; className?: string }) {
@@ -74,7 +73,17 @@ export async function PurchaseNeeds({ storeIds, className = "" }: { storeIds: st
                   <li key={p.variantId} className="rounded-xl border border-line-2 p-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <b className="text-[14px]">{p.label}</b>
-                      <b className="text-red">comprar {p.falta}</b>
+                      <span className="flex items-center gap-3">
+                        <b className="text-red">comprar {p.falta}</b>
+                        {canEntry && (
+                          <Link
+                            href={`/admin/estoque?variante=${p.variantId}&loja=${storeId}&qtd=${p.falta}&ref=${encodeURIComponent(`Compra para ${p.quotes.map((x) => x.code).join(", ")}`)}#formulario`}
+                            className={btn("primary", "sm")}
+                          >
+                            Repor
+                          </Link>
+                        )}
+                      </span>
                     </div>
                     <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
                       {p.quotes.map((x) => (
@@ -87,16 +96,6 @@ export async function PurchaseNeeds({ storeIds, className = "" }: { storeIds: st
                         </li>
                       ))}
                     </ul>
-                    {canEntry && (
-                      <form action={stockEntry} className="mt-2 grid gap-2 sm:grid-cols-[90px_170px_auto]">
-                        <input type="hidden" name="store_id" value={storeId} />
-                        <input type="hidden" name="variant_id" value={p.variantId} />
-                        <input type="hidden" name="reference" value={`Compra para ${p.quotes.map((x) => x.code).join(", ")}`} />
-                        <input name="quantity" type="number" min={1} defaultValue={p.falta} required className={inputCls} aria-label="Quantidade que chegou" />
-                        <MoneyInput name="unit_price" placeholder="Custo un. (opcional)" />
-                        <button className={btn("dark", "sm")}>Dar entrada no estoque</button>
-                      </form>
-                    )}
                   </li>
                 ))}
             </ul>
