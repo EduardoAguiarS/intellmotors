@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { SpecialAction } from "@/lib/permissions";
 
 export type Staff = {
   user_id: string;
@@ -44,7 +45,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   };
 });
 
-export function can(staff: Staff | null, module: string, action: "read" | "write") {
+export function can(staff: Staff | null, module: string, action: "read" | "write" | SpecialAction) {
   if (!staff) return false;
   return staff.role.is_superadmin || staff.permissions.has(`${module}:${action}`);
 }

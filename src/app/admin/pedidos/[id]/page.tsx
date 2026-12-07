@@ -9,10 +9,13 @@ import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod 
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment } from "../actions";
+import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment, setOrderSeller } from "../actions";
+import { canChangeSeller, sellersOf } from "@/lib/sellers";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 import { STORE_COLUMNS, storeAddress, type Store } from "@/lib/stores";
 import { Authorship } from "@/components/admin/authorship";
+import { PersonLink } from "@/components/admin/person-link";
+import { actorNames } from "@/lib/authorship";
 
 type Order = {
   id: string;
@@ -35,6 +38,7 @@ type Order = {
   note: string | null;
   release_token_id: string | null;
   channel: string;
+  seller_id: string | null;
   area: { name: string } | null;
   coupon: { code: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
@@ -62,7 +66,7 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, seller_id, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -73,6 +77,16 @@ export default async function PedidoAdminPage({
   // mas no painel só aparecem pedidos das lojas dela
   const scope = await getStoreScope(staff.user_id);
   if (!canSeeStore(scope, o.store_id)) notFound();
+
+  // vendedor da venda (0066)
+  const sellers = await sellersOf(o.store_id);
+  const canSeller = canChangeSeller(staff, o);
+  const sellerNames = new Map(sellers.map((s) => [s.user_id, s.name]));
+  let sellerName = o.seller_id ? sellers.find((s) => s.user_id === o.seller_id)?.name ?? null : null;
+  if (o.seller_id && !sellerName) {
+    const { data: sp } = await createServiceClient().from("staff_users").select("display_name").eq("user_id", o.seller_id).maybeSingle();
+    sellerName = sp?.display_name ?? "Pessoa sem acesso a esta loja";
+  }
 
   // histórico (audit_log só é legível pelo superadmin via RLS; o servidor lê para quem tem acesso a pedidos)
   const [{ data: history }, { data: prof }, { data: storeRow }] = await Promise.all([
@@ -87,6 +101,8 @@ export default async function PedidoAdminPage({
       : Promise.resolve({ data: null }),
     createServiceClient().from("stores").select(STORE_COLUMNS).eq("id", o.store_id).maybeSingle(),
   ]);
+  // quem fez cada passo do histórico (nome clicável, 07/12/2026)
+  const historyNames = await actorNames((history ?? []).map((h) => h.actor as string | null));
   // multiloja: endereço, horário e assinatura vêm da LOJA DO PEDIDO (STORE fixo só se a loja não for achada)
   const store = storeRow as unknown as Store | null;
   const pickupAddress = store?.street ? storeAddress(store) : STORE.address;
@@ -238,12 +254,16 @@ export default async function PedidoAdminPage({
                   <li><span className="text-muted">{fmt(o.created_at)}</span> · Pedido criado pelo cliente no site</li>
                 )}
                 {(history ?? []).map((h) => {
-                  const d = (h.data ?? {}) as { to?: string; note?: string; reason?: string; refund_needed?: boolean };
+                  const d = (h.data ?? {}) as { to?: string; to_id?: string; from_id?: string; note?: string; reason?: string; refund_needed?: boolean };
+                  const isSeller = h.action === "order.seller"; // troca de vendedor: nomes clicáveis (07/12/2026)
                   return (
                     <li key={h.id}>
-                      <span className="text-muted">{fmt(h.created_at as string)}</span> · {AUDIT_LABEL[h.action] ?? h.action}
-                      {d.to && <> → <b>{ORDER_STATUS[d.to]?.label ?? d.to}</b></>}
-                      {d.note && <> ({d.note})</>}
+                      <span className="text-muted">{fmt(h.created_at as string)}</span>
+                      {h.actor && <> · <PersonLink id={h.actor as string} name={historyNames.get(h.actor as string) ?? "usuário removido"} className="font-semibold" /></>} · {AUDIT_LABEL[h.action] ?? h.action}
+                      {d.to && (
+                        <> → <b>{isSeller ? <PersonLink id={d.to_id ?? (sellerNames.has(d.to) ? d.to : null)} name={sellerNames.get(d.to) ?? d.to} /> : ORDER_STATUS[d.to]?.label ?? d.to}</b></>
+                      )}
+                      {d.note && (isSeller && d.from_id ? <> (antes: <PersonLink id={d.from_id} name={sellerNames.get(d.from_id) ?? d.note.replace(/^antes: /, "")} />)</> : <> ({d.note})</>)}
                       {d.reason && <> · motivo: {d.reason}</>}
                       {d.refund_needed && <span className="font-semibold text-red"> · estornar no Mercado Pago</span>}
                     </li>
@@ -260,6 +280,23 @@ export default async function PedidoAdminPage({
 
         {/* lateral: cliente, entrega, cancelar */}
         <div className="space-y-5 xl:sticky xl:top-6">
+          <Card className="p-6">
+            <Section first title="Vendedor" desc={o.channel === "manual" ? undefined : "Compra feita pelo cliente no site."}>
+              <p className="mt-2 text-sm">{sellerName ? <b><PersonLink id={o.seller_id} name={sellerName} /></b> : <span className="text-muted">Sem vendedor</span>}</p>
+              {canSeller && (
+                <form action={setOrderSeller.bind(null, o.id)} className="mt-3 flex gap-2">
+                  <select name="seller_id" required defaultValue={o.seller_id ?? ""} className={`${inputCls} min-w-0 flex-1`}>
+                    <option value="" disabled>Escolha…</option>
+                    {sellers.map((s) => (
+                      <option key={s.user_id} value={s.user_id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <SubmitButton className={btn("default", "sm")}>{o.seller_id ? "Trocar" : "Atribuir"}</SubmitButton>
+                </form>
+              )}
+            </Section>
+          </Card>
+
           <Card className="p-6">
             <Section first title="Cliente">
               <dl className="mt-3 space-y-1 text-sm">

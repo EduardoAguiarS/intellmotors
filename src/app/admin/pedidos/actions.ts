@@ -7,6 +7,7 @@ import { ALLOWED_TRANSITIONS, ORDER_STATUS } from "@/lib/orders";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { staffCanStore } from "@/lib/admin-store";
+import { canChangeSeller, sellersOf } from "@/lib/sellers";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
@@ -138,4 +139,41 @@ export async function cancelOrder(orderId: string, fd: FormData) {
       ? `Pedido cancelado e itens devolvidos ao estoque.${needsRefund ? " Faça o estorno no painel do Mercado Pago." : " Combine a devolução do valor com o cliente."}`
       : "Pedido cancelado e reserva liberada."
   );
+}
+
+/**
+ * Atribui ou troca o vendedor da venda (0066, decisões de 05/12/2026). Comissão e meta seguem o vendedor.
+ * Gestor: qualquer venda. "Trocar o vendedor": só venda manual em andamento. O banco só aceita a troca vinda do servidor.
+ */
+export async function setOrderSeller(orderId: string, fd: FormData) {
+  const staff = await guard(orderId);
+  const sellerId = String(fd.get("seller_id") ?? "").trim();
+  if (!sellerId) back(orderId, "erro", "Escolha o vendedor.");
+  const db = createServiceClient();
+  const { data: o } = await db.from("orders").select("store_id, channel, status, seller_id").eq("id", orderId).maybeSingle();
+  if (!o) back(orderId, "erro", "Pedido não encontrado.");
+  if (!canChangeSeller(staff, o))
+    back(
+      orderId,
+      "erro",
+      o.channel === "manual"
+        ? "Venda já entregue ou cancelada: só o gestor troca o vendedor."
+        : "Compra feita no site: só o gestor atribui o vendedor."
+    );
+  if (o.seller_id === sellerId) back(orderId, "ok", "Nada mudou.");
+  const sellers = await sellersOf(o.store_id);
+  const to = sellers.find((s) => s.user_id === sellerId);
+  if (!to) back(orderId, "erro", "Escolha alguém da equipe desta loja.");
+  const from = sellers.find((s) => s.user_id === o.seller_id);
+  const { error } = await db.from("orders").update({ seller_id: sellerId }).eq("id", orderId);
+  if (error) back(orderId, "erro", error.message);
+  await db.from("audit_log").insert({
+    actor: staff.user_id,
+    action: "order.seller",
+    entity: "orders",
+    entity_id: orderId,
+    data: { to: to.name, note: from ? `antes: ${from.name}` : undefined, from_id: o.seller_id, to_id: sellerId },
+  });
+  refresh(orderId);
+  back(orderId, "ok", o.seller_id ? `Vendedor trocado para ${to.name}.` : `Vendedor atribuído: ${to.name}.`);
 }

@@ -1,4 +1,5 @@
 "use server";
+import { sellersOf } from "@/lib/sellers";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -134,6 +135,9 @@ export async function createSolarQuoteByStaff(fd: FormData) {
   const scope = await getStoreScope(staff.user_id);
   const storeId = txt(fd, "store_id", 40) || scope.current?.id || scope.stores[0]?.id;
   if (!canSeeStore(scope, storeId)) return fail("Escolha uma loja que você acessa.");
+  // responsável (0066): já vem quem cadastra; dá para cadastrar para um colega da loja
+  const owner = txt(fd, "handled_by", 40) || staff.user_id;
+  if (!(await sellersOf(storeId!)).some((s) => s.user_id === owner)) return fail("Escolha um responsável da equipe desta loja.");
 
   const type = SOLAR_CUSTOMER_TYPES.find((t) => t.id === txt(fd, "customer_type"))?.id as SolarCustomerType | undefined;
   if (!type) return fail("Escolha o tipo de imóvel.");
@@ -165,7 +169,7 @@ export async function createSolarQuoteByStaff(fd: FormData) {
     .insert({
       source: "painel",
       created_by: staff.user_id,
-      handled_by: staff.user_id,
+      handled_by: owner,
       status: "analyzing",
       store_id: storeId!,
       name,
@@ -219,4 +223,19 @@ export async function saveSolarQuestion(id: string | null, fd: FormData) {
   revalidatePath("/admin/solar/perguntas");
   revalidatePath("/energia-solar/orcamento");
   go("ok", id ? "Pergunta salva." : "Pergunta criada.");
+}
+
+/** Troca o responsável (gestor, 0066). Depois de Fechado, só o gestor: o banco confere (solar_owner_locked). */
+export async function setSolarOwner(id: string, fd: FormData) {
+  const staff = await guard(id);
+  if (!can(staff, "solar", "assign_seller")) back(id, "erro", "Só o gestor troca o responsável.");
+  const owner = String(fd.get("handled_by") ?? "").trim();
+  const supabase = await createClient();
+  const { data: q } = await supabase.from("solar_quotes").select("store_id").eq("id", id).maybeSingle();
+  if (!q) back(id, "erro", "Pedido não encontrado.");
+  if (!(await sellersOf(q.store_id)).some((s) => s.user_id === owner)) back(id, "erro", "Escolha alguém da equipe desta loja.");
+  const { error } = await supabase.from("solar_quotes").update({ handled_by: owner }).eq("id", id);
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  back(id, "ok", "Responsável trocado.");
 }

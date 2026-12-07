@@ -6,7 +6,7 @@
 > **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
 > e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
 
-Última atualização: **25/11/2026**
+Última atualização: **07/12/2026**
 
 ---
 
@@ -277,6 +277,11 @@ painel do Mercado Pago (o sistema ainda não faz o estorno sozinho).
 painel, se o cargo **não vê**, **só vê** ou **vê e edita**. O cargo Superadmin tem acesso total e não
 pode ser editado. A loja precisa ter sempre pelo menos um superadmin ativo.
 
+**Permissões especiais e sigilo** — *novo em 05/12/2026.* Embaixo de Pedidos e de Energia solar, caixinhas que só
+valem com a área ligada: **ver a equipe toda** (sem ela, a pessoa vê só as vendas e os orçamentos dela e os do site
+ainda sem dono), **trocar o vendedor** de venda manual em andamento e, para o gestor, **atribuir e trocar o vendedor
+de qualquer venda** e **trocar o responsável de qualquer orçamento**.
+
 **Adicionar pessoa** — *atualizado em 27/10/2026.* Em Equipe e cargos, informe e-mail, nome e cargo.
 
 - **Se a pessoa já tem conta** na loja (e-mail ou Google): entra na equipe na hora.
@@ -353,6 +358,36 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 07/12/2026: nome clicável (cartão da pessoa) e loja da venda manual
+
+- **Nome clicável:** clicar no nome de uma pessoa abre um cartão com cargo, lojas, e-mail, WhatsApp e desde quando está
+na equipe (cliente: o nome; contato só para quem vê Clientes; nunca números de venda). Já vale no "Criado/Alterado por"
+de todas as telas, no histórico de alterações, no histórico e no vendedor do pedido e no responsável do orçamento solar.
+Telas novas usam o mesmo componente: components/admin/person-link.tsx (servidor: app/admin/pessoa/actions.ts).
+- **Histórico do pedido** mostra quem fez cada passo; a troca de vendedor aparece como "Vendedor → Fulano (antes: Beltrano)".
+- **Venda manual em "Todas as lojas"**: pergunta em qual loja foi a venda antes de abrir o formulário (antes ia sempre
+para a loja principal). O servidor exige a loja.
+
+### 05/12/2026: vendedor da venda e sigilo entre vendedores (migration 0066)
+
+- Pedido ganha o **vendedor**. Venda manual: o campo **Vendedor** já vem com quem está lançando e dá para trocar (lançar
+a venda de um colega). Compra do site nasce sem vendedor.
+- Pedido → quadro **Vendedor**: atribuir ou trocar. Venda manual ainda não entregue: cargo com "Trocar o vendedor de venda
+manual em andamento". Venda entregue ou cancelada e compra do site: só cargo com "Atribuir e trocar o vendedor de qualquer
+venda" (gestor). A troca fica no histórico do pedido.
+- Equipe e cargos: **permissões especiais** embaixo de Pedidos e de Energia solar (ver a equipe toda; trocar vendedor;
+atribuir e trocar de qualquer venda; trocar o responsável de qualquer orçamento).
+- **Sigilo:** sem "ver a equipe toda", a pessoa vê só as vendas e os orçamentos dela e os do site ainda sem dono. Quem
+garante é o banco (0066). Os cargos que já existiam ganharam "ver a equipe toda", menos o Vendedor.
+- Energia solar: novo orçamento pelo painel com **Responsável** (já vem quem cadastra). Depois de Fechado, só o gestor
+troca o responsável (o banco recusa os outros).
+- Vendas manuais antigas: vendedor = quem lançou.
+- Arquivos: supabase/migrations/0066_vendedor_e_sigilo.sql, lib/sellers.ts, lib/permissions.ts, lib/auth.ts,
+admin/equipe, admin/pedidos (novo e [id]), admin/solar (novo e [id]), components/admin/manual-order-form.tsx.
+Teste: tests/db/vendedor.test.ts.
+- Falta (próximos dias, ROADMAP de 05/12): relatórios, painel inicial e metas ainda somam a loja toda para quem tem
+acesso; passam a respeitar o sigilo junto com as metas por pessoa.
 
 ### 25/11/2026: painel de gestão com metas do mês (migration 0065)
 

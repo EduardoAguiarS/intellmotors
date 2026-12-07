@@ -4,12 +4,16 @@ import { getStoreScope, shortStoreName } from "@/lib/admin-store";
 import { SOLAR_CUSTOMER_TYPES } from "@/lib/solar";
 import { Card, Field, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { createSolarQuoteByStaff } from "../actions";
+import { sellersOf } from "@/lib/sellers";
 
 export const metadata = { title: "Novo orçamento de energia solar" };
 
 export default async function NovoSolarPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const me = await requirePermission("solar", "write");
   const { erro } = await searchParams;
+  // responsável (0066): já vem quem cadastra
+  const ownerScope = await getStoreScope(me.user_id);
+  const owners = await sellersOf(ownerScope.current?.id ?? ownerScope.stores[0]?.id ?? "");
   const scope = await getStoreScope(me.user_id);
   const stores = scope.stores.filter((s) => s.active);
 
@@ -32,6 +36,13 @@ export default async function NovoSolarPage({ searchParams }: { searchParams: Pr
               </select>
             </Field>
           )}
+          <Field label="Responsável" required hint="Já vem você. Troque para cadastrar o pedido de um colega.">
+            <select name="handled_by" defaultValue={me.user_id} className={inputCls}>
+              {owners.map((s) => (
+                <option key={s.user_id} value={s.user_id}>{s.name}{s.user_id === me.user_id ? " (você)" : ""}</option>
+              ))}
+            </select>
+          </Field>
           <Field label="Tipo de imóvel" required>
             <select name="customer_type" required defaultValue="" className={inputCls}>
               <option value="" disabled>Escolha…</option>

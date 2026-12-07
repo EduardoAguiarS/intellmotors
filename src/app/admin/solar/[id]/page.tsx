@@ -9,7 +9,9 @@ import { waLink } from "@/lib/store";
 import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type SolarQuoteStatus } from "@/lib/solar";
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { MoneyInput } from "@/components/admin/money-input";
-import { assignSolar, saveSolarDeal, saveSolarNote, setSolarStatus } from "../actions";
+import { assignSolar, saveSolarDeal, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
+import { sellersOf } from "@/lib/sellers";
+import { PersonLink } from "@/components/admin/person-link";
 
 export const metadata = { title: "Pedido de energia solar" };
 
@@ -36,6 +38,9 @@ export default async function SolarDetailPage({
   if (!canSeeStore(scope, q.store_id)) notFound();
 
   const writable = can(me, "solar", "write");
+  // gestor troca o responsável (0066); depois de Fechado, só ele
+  const canOwner = can(me, "solar", "assign_seller");
+  const owners = canOwner ? await sellersOf(q.store_id) : [];
   const sb = createServiceClient();
   // peças do kit (0064): o que o pedido precisa, o que foi reservado e se já saiu na instalação
   const canCost = can(me, "costs", "read");
@@ -160,7 +165,7 @@ export default async function SolarDetailPage({
         <div className="space-y-4">
           <Card className="p-5">
             <h2 className="text-[15px] font-semibold">Andamento</h2>
-            <p className="mt-1 text-[13px] text-muted">Atendido por: <b className="text-ink">{handler?.display_name ?? "ninguém ainda"}</b></p>
+            <p className="mt-1 text-[13px] text-muted">Atendido por: <b className="text-ink">{q.handled_by ? <PersonLink id={q.handled_by} name={handler?.display_name ?? "Sem nome"} /> : "ninguém ainda"}</b></p>
             {writable ? (
               <>
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -172,7 +177,18 @@ export default async function SolarDetailPage({
                     </form>
                   ))}
                 </div>
-                {q.handled_by !== me.user_id && (
+                {canOwner && (
+                  <form action={setSolarOwner.bind(null, q.id)} className="mt-3 flex gap-2">
+                    <select name="handled_by" required defaultValue={q.handled_by ?? ""} className={`${inputCls} min-w-0 flex-1`}>
+                      <option value="" disabled>Responsável…</option>
+                      {owners.map((s) => (
+                        <option key={s.user_id} value={s.user_id}>{s.name}</option>
+                      ))}
+                    </select>
+                    <button className={btn("default", "sm")}>Trocar responsável</button>
+                  </form>
+                )}
+                {q.handled_by !== me.user_id && !(q.status === "won" && q.handled_by) && (
                   <form action={assignSolar.bind(null, q.id)} className="mt-3">
                     <button className={btn("soft", "sm")}>Assumir este pedido</button>
                   </form>

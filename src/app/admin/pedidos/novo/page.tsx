@@ -2,9 +2,10 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { effectivePrice } from "@/lib/products";
-import { getStoreScope, workingStore } from "@/lib/admin-store";
-import { PageHeader, btn } from "@/components/admin/ui";
+import { getStoreScope } from "@/lib/admin-store";
+import { Card, PageHeader, btn } from "@/components/admin/ui";
 import { ManualOrderForm, type VariantOption } from "@/components/admin/manual-order-form";
+import { sellersOf } from "@/lib/sellers";
 
 export const metadata = { title: "Venda manual" };
 
@@ -17,17 +18,42 @@ type V = {
   product: { name: string; active: boolean | null } | null;
 };
 
-export default async function NovaVendaPage() {
+export default async function NovaVendaPage({ searchParams }: { searchParams: Promise<{ loja?: string }> }) {
   const staff = await requirePermission("orders", "write");
+  const { loja } = await searchParams;
   const supabase = await createClient();
 
-  // multiloja: a venda sai do estoque da loja escolhida no seletor (em "Todas as lojas", da principal)
+  // multiloja: a venda sai do estoque da loja escolhida no seletor. Em "Todas as lojas", pergunta antes (07/12/2026).
   const scope = await getStoreScope(staff.user_id);
-  const store = workingStore(scope);
+  const store = scope.current ?? scope.stores.find((s) => s.id === loja) ?? (scope.stores.length === 1 ? scope.stores[0] : null);
+  const back = <Link href="/admin/pedidos" className={btn("default", "sm")}>← Pedidos</Link>;
+
+  if (!store) {
+    return (
+      <>
+        <PageHeader title="Venda manual" desc="Em qual loja foi a venda? O estoque sai dessa loja." actions={back} />
+        <Card className="max-w-[560px] p-5 sm:p-6">
+          {scope.stores.length === 0 ? (
+            <p className="text-sm text-muted">Seu acesso não inclui nenhuma loja.</p>
+          ) : (
+            <ul className="grid gap-2">
+              {scope.stores.map((s) => (
+                <li key={s.id}>
+                  <Link href={`/admin/pedidos/novo?loja=${s.id}`} className={`${btn("default")} w-full justify-start`}>
+                    🏬 {s.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </>
+    );
+  }
 
   const [{ data }, { data: stock }] = await Promise.all([
     supabase.from("product_variants").select("id, name, price_cents, promo_price_cents, active, product:products(name, active)"),
-    supabase.from("store_stock").select("variant_id, stock, reserved").eq("store_id", store?.id ?? ""),
+    supabase.from("store_stock").select("variant_id, stock, reserved").eq("store_id", store.id),
   ]);
   const availOf = new Map((stock ?? []).map((s) => [s.variant_id, Math.max(0, s.stock - s.reserved)]));
 
@@ -41,6 +67,9 @@ export default async function NovaVendaPage() {
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 
+  // vendedor da venda (0066): já vem quem está lançando
+  const sellers = await sellersOf(store.id);
+
   return (
     <>
       <PageHeader
@@ -49,16 +78,20 @@ export default async function NovaVendaPage() {
           scope.multi ? (
             <>
               Venda fechada no WhatsApp ou no balcão. Fica registrada como paga e baixa o estoque de{" "}
-              <b className="text-ink">🏬 {store?.name ?? "—"}</b>
-              {!scope.current && <span className="mt-1 block text-xs">Para vender por outra loja, escolha a loja no seletor.</span>}
+              <b className="text-ink">🏬 {store.name}</b>
+              {!scope.current && (
+                <Link href="/admin/pedidos/novo" className="ml-2 text-xs font-medium text-brand-700 hover:underline">
+                  Trocar loja
+                </Link>
+              )}
             </>
           ) : (
             "Venda fechada no WhatsApp ou no balcão. Fica registrada como paga e baixa o estoque."
           )
         }
-        actions={<Link href="/admin/pedidos" className={btn("default", "sm")}>← Pedidos</Link>}
+        actions={back}
       />
-      <ManualOrderForm variants={variants} />
+      <ManualOrderForm key={store.id} variants={variants} sellers={sellers} me={staff.user_id} storeId={store.id} />
     </>
   );
 }

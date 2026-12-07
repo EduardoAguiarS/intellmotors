@@ -6,7 +6,7 @@ import { can, getStaff, type Staff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { allAuthUsers } from "@/lib/customers";
 import { newExpiry, newToken } from "@/lib/invites";
-import { MODULES } from "@/lib/permissions";
+import { MODULES, SPECIAL_PERMS } from "@/lib/permissions";
 import type { Json } from "@/lib/supabase/database.types";
 import { getStoreScope } from "@/lib/admin-store";
 import { readStoreAccess, saveStoreAccess, storeAccessByUser, type StoreAccess } from "@/lib/staff-stores";
@@ -242,11 +242,15 @@ export async function saveRole(roleId: string | null, fd: FormData) {
   }
 
   // permissões: "write" inclui "read"
-  const rows: { role_id: string; module: string; action: "read" | "write" }[] = [];
+  const rows: { role_id: string; module: string; action: string }[] = [];
   for (const m of MODULES) {
     const level = text(fd, `perm_${m.id}`);
     if (level === "read" || level === "write") rows.push({ role_id: id!, module: m.id, action: "read" });
     if (level === "write") rows.push({ role_id: id!, module: m.id, action: "write" });
+    // permissões especiais (0066): só com a área ligada
+    if (level === "read" || level === "write")
+      for (const sp of SPECIAL_PERMS.filter((x) => x.module === m.id))
+        if (fd.get(`sp_${m.id}_${sp.action}`) === "on") rows.push({ role_id: id!, module: m.id, action: sp.action });
   }
   await sb.from("role_permissions").delete().eq("role_id", id!);
   if (rows.length) {
