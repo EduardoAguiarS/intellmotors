@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
-import { Card } from "./ui";
+import { fmtDate } from "@/lib/format";
+import { Card, btn } from "./ui";
 
 type Row = {
   quote_id: string;
@@ -9,68 +11,97 @@ type Row = {
   needed: number;
   reserved: number;
   variant: { name: string; product: { name: string } | null } | null;
-  quote: { code: string | null } | null;
+  quote: { code: string | null; name: string; closed_at: string | null } | null;
   store: { name: string } | null;
 };
+type Part = { variantId: string; label: string; falta: number; quotes: { id: string; code: string; client: string; closed: string | null; falta: number }[] };
 
 /**
- * "O que comprar" (07/12/2026): pedidos solares Fechados esperando material, somado por peça (e por loja, se houver
- * mais de uma). Componente de servidor: mostre só para quem vê Energia solar ou Estoque. storeIds null = todas.
+ * "O que comprar" (07/12/2026): pedidos solares Fechados esperando material, por loja e por peça, com os pedidos
+ * (cliente, data do fechamento, quanto falta em cada um) e o botão Repor: abre a entrada do Estoque já preenchida
+ * (loja, peça, quantidade e referência), com os campos de custo e NF.
+ * A entrada já reserva para os pedidos, do mais antigo para o mais novo (0068). Componente de servidor.
  */
 export async function PurchaseNeeds({ storeIds, className = "" }: { storeIds: string[] | null; className?: string }) {
+  const me = await getStaff();
+  const canEntry = !!me && can(me, "inventory", "write");
   let q = createServiceClient()
     .from("solar_quote_parts")
-    .select("quote_id, store_id, variant_id, needed, reserved, variant:product_variants(name, product:products(name)), quote:solar_quotes(code), store:stores(name)")
+    .select(
+      "quote_id, store_id, variant_id, needed, reserved, variant:product_variants(name, product:products(name)), quote:solar_quotes(code, name, closed_at), store:stores(name)"
+    )
     .eq("status", "reservado");
   if (storeIds) q = q.in("store_id", storeIds);
   const { data } = await q;
   const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.reserved < r.needed);
   if (!rows.length) return null;
 
-  const multiStore = new Set(rows.map((r) => r.store_id)).size > 1;
-  const parts = new Map<string, { label: string; store: string; falta: number; quotes: { id: string; code: string }[] }>();
+  const stores = new Map<string, { name: string; parts: Map<string, Part> }>();
   for (const r of rows) {
-    const key = `${r.store_id}:${r.variant_id}`;
-    const name = `${r.variant?.product?.name ?? "Peça"}${r.variant && r.variant.name !== "Padrão" ? ` · ${r.variant.name}` : ""}`;
-    const cur = parts.get(key) ?? { label: name, store: r.store?.name ?? "", falta: 0, quotes: [] };
-    cur.falta += r.needed - r.reserved;
-    cur.quotes.push({ id: r.quote_id, code: r.quote?.code ?? "pedido" });
-    parts.set(key, cur);
+    const s = stores.get(r.store_id) ?? { name: r.store?.name ?? "Loja", parts: new Map<string, Part>() };
+    const label = `${r.variant?.product?.name ?? "Peça"}${r.variant && r.variant.name !== "Padrão" ? ` · ${r.variant.name}` : ""}`;
+    const p = s.parts.get(r.variant_id) ?? { variantId: r.variant_id, label, falta: 0, quotes: [] };
+    const falta = r.needed - r.reserved;
+    p.falta += falta;
+    p.quotes.push({
+      id: r.quote_id,
+      code: r.quote?.code ?? "pedido",
+      client: r.quote?.name ?? "",
+      closed: r.quote?.closed_at ? fmtDate(r.quote.closed_at, "") : null,
+      falta,
+    });
+    s.parts.set(r.variant_id, p);
+    stores.set(r.store_id, s);
   }
   const quoteCount = new Set(rows.map((r) => r.quote_id)).size;
 
   return (
-    <div id="comprar" className="scroll-mt-20">
-      <Card className={`p-4 ring-1 ring-red/30 sm:p-5 ${className}`}>
-      <h3 className="font-display text-base font-bold">
-        🛒 {quoteCount} pedido(s) fechado(s) aguardando material
-      </h3>
-      <p className="mt-1 text-[13px] text-muted">
-        Comprar para atender as vendas fechadas. Quando o material entrar no estoque, a reserva é feita sozinha, do pedido
-        mais antigo para o mais novo.
-      </p>
-      <ul className="mt-3 divide-y divide-line-2 text-[14px]">
-        {[...parts.values()]
-          .sort((a, b) => b.falta - a.falta)
-          .map((p) => (
-            <li key={p.store + p.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
-              <span className="min-w-0">
-                <b>{p.label}</b>
-                {multiStore && <span className="text-xs text-muted"> · 🏬 {p.store}</span>}
-                <span className="block text-xs text-muted">
-                  {p.quotes.map((x, i) => (
-                    <span key={x.id}>
-                      {i > 0 && ", "}
-                      <Link href={`/admin/solar/${x.id}`} className="hover:text-brand-700 hover:underline">{x.code}</Link>
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <b className="shrink-0 text-red">comprar {p.falta}</b>
-            </li>
-          ))}
-      </ul>
-    </Card>
+    <div id="comprar" className={`scroll-mt-20 ${className}`}>
+      <Card className="p-4 ring-1 ring-red/30 sm:p-5">
+        <h3 className="font-display text-base font-bold">🛒 {quoteCount} pedido(s) fechado(s) aguardando material</h3>
+        <p className="mt-1 text-[13px] text-muted">
+          Comprar para atender as vendas fechadas. Ao dar entrada no estoque da loja, a reserva é feita sozinha, do
+          pedido mais antigo para o mais novo.
+        </p>
+        {[...stores.entries()].map(([storeId, s]) => (
+          <section key={storeId} className="mt-4">
+            <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted">🏬 {s.name}</h4>
+            <ul className="mt-2 space-y-3">
+              {[...s.parts.values()]
+                .sort((a, b) => b.falta - a.falta)
+                .map((p) => (
+                  <li key={p.variantId} className="rounded-xl border border-line-2 p-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <b className="text-[14px]">{p.label}</b>
+                      <span className="flex items-center gap-3">
+                        <b className="text-red">comprar {p.falta}</b>
+                        {canEntry && (
+                          <Link
+                            href={`/admin/estoque?variante=${p.variantId}&loja=${storeId}&qtd=${p.falta}&ref=${encodeURIComponent(`Compra para ${p.quotes.map((x) => x.code).join(", ")}`)}#formulario`}
+                            className={btn("primary", "sm")}
+                          >
+                            Repor
+                          </Link>
+                        )}
+                      </span>
+                    </div>
+                    <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
+                      {p.quotes.map((x) => (
+                        <li key={x.id}>
+                          <Link href={`/admin/solar/${x.id}`} className="font-semibold text-ink hover:text-brand-700 hover:underline">
+                            {x.code}
+                          </Link>
+                          {x.client && ` · ${x.client}`}
+                          {x.closed && ` · fechado em ${x.closed}`} · faltam {x.falta}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </Card>
     </div>
   );
 }

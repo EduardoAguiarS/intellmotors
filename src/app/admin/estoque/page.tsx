@@ -53,14 +53,14 @@ const label = (v: Variant) => `${v.product?.name ?? "?"}${v.name !== "Padrão" ?
 /** "Intell Presidente Venceslau" → "Presidente Venceslau" (etiquetas curtas) */
 const shortName = (name: string) => name.replace(/^Intell\s+/i, "");
 
-type SP = { q?: string; filtro?: string; variante?: string; ajustar?: string; transferir?: string; custos?: string; ok?: string; erro?: string };
+type SP = { q?: string; filtro?: string; variante?: string; qtd?: string; ref?: string; loja?: string; ajustar?: string; transferir?: string; custos?: string; ok?: string; erro?: string };
 
 export default async function EstoquePage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requirePermission("inventory", "read");
   const canWrite = can(staff, "inventory", "write");
   const canCost = can(staff, "costs", "read"); // custo e margem: só quem tem a área "Custo e margem" (0059)
   const canCostWrite = can(staff, "costs", "write"); // informar custo do que já está na prateleira (0060)
-  const { q = "", filtro = "todos", variante, ajustar, transferir, custos, ok, erro } = await searchParams;
+  const { q = "", filtro = "todos", variante, ajustar, transferir, custos, ok, erro, qtd, ref, loja } = await searchParams;
   const supabase = await createClient();
   const db = createServiceClient();
 
@@ -459,10 +459,10 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                 >
                   {/* loja: a escolhida no seletor; em "Todas as lojas", escolhe aqui */}
                   {store || !scope.multi ? (
-                    <input type="hidden" name="store_id" value={entryDefault?.id ?? ""} />
+                    <input type="hidden" name="store_id" value={(loja && scope.stores.some((s) => s.id === loja) ? loja : entryDefault?.id) ?? ""} />
                   ) : (
                     <Field label="Loja" required>
-                      <select name="store_id" required defaultValue={entryDefault?.id} className={inputCls}>
+                      <select name="store_id" required defaultValue={loja && scope.stores.some((s) => s.id === loja) ? loja : entryDefault?.id} className={inputCls}>
                         {scope.stores.map((s) => (
                           <option key={s.id} value={s.id}>{s.name}</option>
                         ))}
@@ -482,10 +482,10 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                   </Field>
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <Field label="Quantidade" required>
-                      <input name="quantity" required inputMode="numeric" placeholder="5" className={inputCls} />
+                      <input name="quantity" required inputMode="numeric" placeholder="5" defaultValue={qtd ?? ""} className={inputCls} />
                     </Field>
                     <Field label="NF / referência">
-                      <input name="reference" placeholder="NF 4412" className={inputCls} />
+                      <input name="reference" placeholder="NF 4412" defaultValue={ref ?? ""} className={inputCls} />
                     </Field>
                   </div>
                   <div className="grid gap-x-3 sm:grid-cols-3">

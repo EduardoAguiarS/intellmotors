@@ -967,8 +967,11 @@ export type Database = {
           note: string | null
           number: number
           paid_at: string | null
+          paid_installments: number | null
+          paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null
@@ -1000,8 +1003,11 @@ export type Database = {
           note?: string | null
           number?: number
           paid_at?: string | null
+          paid_installments?: number | null
+          paid_with?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents?: number
+          receipt_token?: string
           release_token_id?: string | null
           reserved_until?: string | null
           seller_id?: string | null
@@ -1032,8 +1038,11 @@ export type Database = {
           note?: string | null
           number?: number
           paid_at?: string | null
+          paid_installments?: number | null
+          paid_with?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents?: number
+          receipt_token?: string
           release_token_id?: string | null
           reserved_until?: string | null
           seller_id?: string | null
@@ -1968,8 +1977,11 @@ export type Database = {
           message: string | null
           name: string
           number: number
+          paid_installments: number | null
+          paid_with: string | null
           product_id: string | null
           proposal_cents: number | null
+          receipt_token: string
           source: string
           state: string | null
           status: Database["public"]["Enums"]["solar_quote_status"]
@@ -2004,8 +2016,11 @@ export type Database = {
           message?: string | null
           name: string
           number?: never
+          paid_installments?: number | null
+          paid_with?: string | null
           product_id?: string | null
           proposal_cents?: number | null
+          receipt_token?: string
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
@@ -2039,8 +2054,11 @@ export type Database = {
           message?: string | null
           name?: string
           number?: never
+          paid_installments?: number | null
+          paid_with?: string | null
           product_id?: string | null
           proposal_cents?: number | null
+          receipt_token?: string
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
@@ -2616,6 +2634,7 @@ export type Database = {
           is_default: boolean
           lat: number | null
           latitude: number | null
+          legal_name: string | null
           lng: number | null
           longitude: number | null
           name: string
@@ -2630,6 +2649,7 @@ export type Database = {
           solar_yield_kwh_kwp: number | null
           sort_order: number
           state: string
+          state_reg: string | null
           street: string | null
           updated_at: string
           updated_by: string | null
@@ -2653,6 +2673,7 @@ export type Database = {
           is_default?: boolean
           lat?: number | null
           latitude?: number | null
+          legal_name?: string | null
           lng?: number | null
           longitude?: number | null
           name: string
@@ -2667,6 +2688,7 @@ export type Database = {
           solar_yield_kwh_kwp?: number | null
           sort_order?: number
           state: string
+          state_reg?: string | null
           street?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -2689,6 +2711,7 @@ export type Database = {
           is_default?: boolean
           lat?: number | null
           latitude?: number | null
+          legal_name?: string | null
           lng?: number | null
           longitude?: number | null
           name?: string
@@ -2703,6 +2726,7 @@ export type Database = {
           solar_yield_kwh_kwp?: number | null
           sort_order?: number
           state?: string
+          state_reg?: string | null
           street?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -2990,8 +3014,11 @@ export type Database = {
           note: string | null
           number: number
           paid_at: string | null
+          paid_installments: number | null
+          paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null
@@ -3036,8 +3063,11 @@ export type Database = {
           note: string | null
           number: number
           paid_at: string | null
+          paid_installments: number | null
+          paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null

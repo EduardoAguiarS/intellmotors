@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createManualOrder } from "@/app/admin/pedidos/novo/actions";
+import { PAY_WITH } from "@/lib/sale-payment";
 import { brl, centsToInput, parseBRL } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { maskCpf, maskPhone } from "@/lib/validators";
@@ -27,6 +28,9 @@ export function ManualOrderForm({
   const [note, setNote] = useState("");
   // vendedor da venda (0066): já vem quem está lançando
   const [seller, setSeller] = useState(sellers.some((s) => s.user_id === me) ? me : sellers[0]?.user_id ?? "");
+  // forma de pagamento (0070): sai no recibo
+  const [paidWith, setPaidWith] = useState("");
+  const [installments, setInstallments] = useState("");
 
   const byId = new Map(variants.map((v) => [v.id, v]));
   const priceOf = (l: Line) => parseBRL(l.price) ?? 0;
@@ -49,6 +53,8 @@ export function ManualOrderForm({
         note,
         sellerId: seller,
         storeId,
+        paidWith,
+        installments: Number(installments) || 1,
       });
       if (r.ok) router.push(`/admin/pedidos/${r.id}?ok=${encodeURIComponent("Venda registrada como paga. O estoque foi baixado.")}`);
       else setError(r.error);
@@ -180,8 +186,24 @@ export function ManualOrderForm({
             ))}
           </select>
         </label>
-        <label className="block"><span className={lbl}>Como pagou? *</span>
-          <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Ex.: Pix na conta, maquininha 10x" className={inputCls} />
+        <label className="block"><span className={lbl}>Forma de pagamento *</span>
+          <select value={paidWith} onChange={(e) => setPaidWith(e.target.value)} className={inputCls}>
+            <option value="">Escolha…</option>
+            {PAY_WITH.filter((p) => !p.hidden).map((p) => (
+              <option key={p.id} value={p.id}>{p.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block"><span className={lbl}>Parcelas</span>
+          <select value={installments || "1"} onChange={(e) => setInstallments(e.target.value)} className={inputCls}>
+            <option value="1">À vista</option>
+            {Array.from({ length: 47 }, (_, i) => i + 2).map((n) => (
+              <option key={n} value={n}>{n}x</option>
+            ))}
+          </select>
+        </label>
+        <label className="block"><span className={lbl}>Detalhe do pagamento</span>
+          <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Opcional. Ex.: maquininha da loja, entrada + parcelas" className={inputCls} />
         </label>
         <label className="block"><span className={lbl}>Observação</span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: vendido pela Maria no WhatsApp" className={inputCls} />
