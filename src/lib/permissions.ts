@@ -49,6 +49,7 @@ export const SPECIAL_PERMS: { module: string; action: SpecialAction; label: stri
   { module: "orders", action: "assign_seller", label: "Atribuir e trocar o vendedor de qualquer venda", hint: "Gestor: inclusive compras do site e vendas já entregues." },
   { module: "solar", action: "team", label: "Ver os orçamentos da equipe toda", hint: "Sem isto, a pessoa vê só os orçamentos dela e os novos sem responsável." },
   { module: "solar", action: "assign_seller", label: "Trocar o responsável de qualquer orçamento", hint: "Gestor: depois de Fechado, só quem tem isto troca o responsável." },
+  { module: "staff", action: "team", label: "Ver metas, vendas, salário e comissão da equipe", hint: "Gestor. Sem isto, cada pessoa vê só o próprio desempenho. Com editar em Equipe, configura salário e comissão." },
 ];
 
 /** O cargo tem esta permissão especial? */
