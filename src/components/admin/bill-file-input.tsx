@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { MAX_ORIGINAL_BYTES, compressImage } from "@/lib/image-compress";
 
 const MAX = 5 * 1024 * 1024;
@@ -16,6 +16,7 @@ export function BillFileInput({ name = "bill" }: { name?: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
 
   async function onChange(e: ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget;
@@ -49,7 +50,20 @@ export function BillFileInput({ name = "bill" }: { name?: string }) {
 
   return (
     <div>
-      <label
+      {/* div (não label): o campo já fica dentro do <label> do Field; preventDefault evita abrir a janela duas vezes */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          e.preventDefault();
+          ref.current?.click();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            ref.current?.click();
+          }
+        }}
         className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-[14px] transition hover:border-brand-500 hover:bg-brand-50 ${
           chosen ? "border-brand-500 bg-brand-50" : "border-line"
         } ${busy ? "pointer-events-none opacity-60" : ""}`}
@@ -60,14 +74,16 @@ export function BillFileInput({ name = "bill" }: { name?: string }) {
           <span className="block text-xs text-muted">{chosen ? "Clique para trocar o arquivo" : "Tire a foto na hora (celular) ou escolha um arquivo"}</span>
         </span>
         <input
+          ref={ref}
           type="file"
           name={name}
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={onChange}
           disabled={busy}
           className="sr-only"
+          onClick={(e) => e.stopPropagation()}
         />
-      </label>
+      </div>
       {erro && <p className="mt-1 text-xs font-semibold text-red">{erro}</p>}
     </div>
   );
