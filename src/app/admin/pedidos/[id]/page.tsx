@@ -9,8 +9,9 @@ import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod 
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment, setOrderSeller } from "../actions";
+import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment, setOrderPayment, setOrderSeller } from "../actions";
 import { canChangeSeller, sellersOf } from "@/lib/sellers";
+import { PAY_WITH, payLabel } from "@/lib/sale-payment";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 import { STORE_COLUMNS, storeAddress, type Store } from "@/lib/stores";
 import { Authorship } from "@/components/admin/authorship";
@@ -39,6 +40,8 @@ type Order = {
   release_token_id: string | null;
   channel: string;
   seller_id: string | null;
+  paid_with: string | null;
+  paid_installments: number | null;
   area: { name: string } | null;
   coupon: { code: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
@@ -66,7 +69,7 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, seller_id, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, seller_id, paid_with, paid_installments, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -243,6 +246,26 @@ export default async function PedidoAdminPage({
                 })}
               </div>
               {o.note && <p className="mt-3 whitespace-pre-line rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink-2">📝 {o.note}</p>}
+              {o.paid_with && (
+                <p className="mt-3 text-sm">Forma de pagamento: <b>{payLabel(o.paid_with, o.paid_installments)}</b></p>
+              )}
+              {canWrite && (o.channel === "manual" || o.payment_method === "seller_direct") && o.status !== "cancelled" && (
+                <form action={setOrderPayment.bind(null, o.id)} className="mt-3 grid gap-2 sm:grid-cols-[1fr_110px_auto]">
+                  <select name="paid_with" required defaultValue={o.paid_with ?? ""} className={inputCls} aria-label="Forma de pagamento">
+                    <option value="" disabled>Forma de pagamento…</option>
+                    {PAY_WITH.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                  <input name="installments" type="number" min={2} max={48} placeholder="Parcelas" defaultValue={o.paid_installments && o.paid_installments > 1 ? o.paid_installments : ""} className={inputCls} aria-label="Parcelas (se parcelado)" />
+                  <button className={btn("default", "sm")}>Salvar</button>
+                </form>
+              )}
+              {o.paid_at && o.status !== "cancelled" && (
+                <a href={`/recibo/pedido/${o.id}`} target="_blank" rel="noopener" className={`${btn("default", "sm")} mt-3`}>
+                  🧾 Recibo
+                </a>
+              )}
             </Section>
           </Card>
 

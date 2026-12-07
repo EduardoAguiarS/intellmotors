@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { digits, isValidCpf, isValidPhone } from "@/lib/validators";
 import { getStoreScope, workingStore } from "@/lib/admin-store";
 import { sellersOf } from "@/lib/sellers";
+import { payLabel, readPayment } from "@/lib/sale-payment";
 
 export type ManualOrderInput = {
   customer: { name: string; whatsapp: string; cpf: string; email: string };
@@ -18,6 +19,9 @@ export type ManualOrderInput = {
   sellerId: string;
   /** Loja da venda (07/12/2026): em "Todas as lojas" a tela pergunta antes; o estoque sai dela. */
   storeId: string;
+  /** Forma de pagamento (0070): sai no recibo. */
+  paidWith: string;
+  installments: number;
   note: string;
 };
 
@@ -39,7 +43,8 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
   if (items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1 || !Number.isInteger(i.unitPriceCents) || i.unitPriceCents < 0))
     return { ok: false, error: "Confira quantidades e preços dos itens." };
   if (!Number.isInteger(input.feeCents) || input.feeCents < 0) return { ok: false, error: "Frete inválido." };
-  if (!input.paymentNote.trim()) return { ok: false, error: "Informe como o cliente pagou (ex.: Pix na conta, maquininha 10x)." };
+  const pay = readPayment(input.paidWith, input.installments);
+  if ("error" in pay) return { ok: false, error: pay.error };
 
   const address =
     input.delivery === "delivery"
@@ -73,7 +78,7 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
     p_delivery: input.delivery,
     p_address: address,
     p_fee_cents: input.feeCents,
-    p_payment_note: input.paymentNote,
+    p_payment_note: [payLabel(pay.paidWith, pay.installments), input.paymentNote.trim()].filter(Boolean).join(" · "),
     p_note: input.note,
     p_store: store.id,
   });
@@ -86,7 +91,7 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
 
   const order = data as unknown as { id: string; number: number; total_cents: number };
   // o vendedor é gravado pelo servidor (o banco recusa a troca pela API, 0066)
-  await db.from("orders").update({ seller_id: sellerId }).eq("id", order.id);
+  await db.from("orders").update({ seller_id: sellerId, paid_with: pay.paidWith, paid_installments: pay.installments }).eq("id", order.id);
   await db.from("audit_log").insert({
     actor: staff.user_id,
     action: "order.manual_create",

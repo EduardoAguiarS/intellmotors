@@ -10,6 +10,7 @@ import { normalizeWhatsapp } from "@/lib/stores";
 import { brl, parseBRL } from "@/lib/format";
 import { effectivePrice } from "@/lib/products";
 import { loadSolarMaterials } from "@/lib/solar-materials";
+import { readPayment } from "@/lib/sale-payment";
 import {
   BILL_TYPES, QUESTION_KINDS, SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, readKwh, readMoneyCents,
   type SolarCustomerType, type SolarQuestionKind, type SolarQuoteStatus,
@@ -320,4 +321,16 @@ export async function applySuggestedProposal(id: string) {
   if (error) back(id, "erro", error.message);
   refresh(id);
   back(id, "ok", `Proposta preenchida com os materiais: ${brl(suggestedCents)}. Some a mão de obra antes de enviar.`);
+}
+
+/** Forma de pagamento do orçamento Fechado (0070, 07/12/2026): sai no recibo. */
+export async function setSolarPayment(id: string, fd: FormData) {
+  await guard(id);
+  const p = readPayment(String(fd.get("paid_with") ?? ""), String(fd.get("installments") ?? ""));
+  if ("error" in p) back(id, "erro", p.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("solar_quotes").update({ paid_with: p.paidWith, paid_installments: p.installments }).eq("id", id);
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  back(id, "ok", "Forma de pagamento salva.");
 }

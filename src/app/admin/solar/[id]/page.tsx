@@ -10,7 +10,8 @@ import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type 
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { MoneyInput } from "@/components/admin/money-input";
 import { loadSolarMaterials } from "@/lib/solar-materials";
-import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
+import { PAY_WITH, payLabel } from "@/lib/sale-payment";
+import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, setSolarPayment, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
 import { sellersOf } from "@/lib/sellers";
 import { PersonLink } from "@/components/admin/person-link";
 
@@ -365,6 +366,29 @@ export default async function SolarDetailPage({
               )}
               {writable && <button className={btn("dark", "sm")}>Salvar valores</button>}
             </form>
+            {status === "won" && (
+              <div className="mt-4 border-t border-line-2 pt-4">
+                <h3 className="text-[13px] font-semibold text-ink-2">Pagamento</h3>
+                {q.paid_with && <p className="mt-1 text-[13.5px]">Forma: <b>{payLabel(q.paid_with, q.paid_installments)}</b></p>}
+                {writable && (
+                <form action={setSolarPayment.bind(null, q.id)} className="mt-3 grid grid-cols-2 gap-2">
+                  <select name="paid_with" required defaultValue={q.paid_with ?? ""} className={`${inputCls} col-span-2`} aria-label="Forma de pagamento">
+                    <option value="" disabled>Forma de pagamento…</option>
+                    {PAY_WITH.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                  <input name="installments" type="number" min={2} max={48} placeholder="Parcelas" defaultValue={q.paid_installments && q.paid_installments > 1 ? q.paid_installments : ""} className={inputCls} aria-label="Parcelas (se parcelado)" />
+                  <button className={btn("default", "sm")}>Salvar pagamento</button>
+                </form>
+                )}
+                {q.closed_cents != null && (
+                  <a href={`/recibo/solar/${q.id}`} target="_blank" rel="noopener" className={`${btn("default", "sm")} mt-3`}>
+                    🧾 Recibo
+                  </a>
+                )}
+              </div>
+            )}
           </Card>
 
           <Card className="p-5">

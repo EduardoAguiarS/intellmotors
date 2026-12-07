@@ -8,6 +8,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { staffCanStore } from "@/lib/admin-store";
 import { canChangeSeller, sellersOf } from "@/lib/sellers";
+import { payLabel, readPayment } from "@/lib/sale-payment";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
@@ -176,4 +177,24 @@ export async function setOrderSeller(orderId: string, fd: FormData) {
   });
   refresh(orderId);
   back(orderId, "ok", o.seller_id ? `Vendedor trocado para ${to.name}.` : `Vendedor atribuído: ${to.name}.`);
+}
+
+/** Forma de pagamento da venda fora do site (0070, 07/12/2026): sai no recibo. */
+export async function setOrderPayment(orderId: string, fd: FormData) {
+  const staff = await guard(orderId);
+  if (!can(staff, "orders", "write")) back(orderId, "erro", "Seu cargo não pode alterar pedidos.");
+  const p = readPayment(String(fd.get("paid_with") ?? ""), String(fd.get("installments") ?? ""));
+  if ("error" in p) back(orderId, "erro", p.error);
+  const db = createServiceClient();
+  const { error } = await db.from("orders").update({ paid_with: p.paidWith, paid_installments: p.installments }).eq("id", orderId);
+  if (error) back(orderId, "erro", error.message);
+  await db.from("audit_log").insert({
+    actor: staff.user_id,
+    action: "order.payment",
+    entity: "orders",
+    entity_id: orderId,
+    data: { to: payLabel(p.paidWith, p.installments) },
+  });
+  refresh(orderId);
+  back(orderId, "ok", "Forma de pagamento salva.");
 }

@@ -359,6 +359,20 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: forma de pagamento e recibo da venda (migration 0070)
+
+- Venda manual: **Forma de pagamento** obrigatória (Pix, dinheiro, débito, crédito à vista ou parcelado, boleto à vista
+ou parcelado, financiamento, transferência), **parcelas** quando é parcelado e um detalhe opcional.
+- Pedido (venda manual ou "combinar com o vendedor") e orçamento solar Fechado: escolher ou corrigir a forma de
+pagamento e botão **🧾 Recibo**, que abre o recibo no formato da impressora térmica da loja (80 mm), igual ao modelo
+enviado: razão social, CNPJ, IE, endereço e fone da loja; itens; taxa de entrega, desconto e total; forma de pagamento;
+vendedor; cliente (nome, endereço, CPF, telefone); data; "Não é um documento fiscal"; linha de assinatura.
+Imprime direto ou salva em PDF para mandar no WhatsApp.
+- Lojas ganham razão social e inscrição estadual (0070). Presidente Venceslau já veio com os dados do recibo modelo; as
+outras lojas mostram o nome e o CNPJ cadastrados até preencher.
+- Arquivos: supabase/migrations/0070_pagamento_recibo.sql, lib/sale-payment.ts, components/receipt-paper.tsx,
+app/recibo (pedido e solar). Teste: tests/unit/forma-pagamento.test.ts.
+
 ### 07/12/2026: metas por pessoa, salário e comissão (migration 0069)
 
 - Tela nova **🏆 Desempenho** (nas três áreas do menu): cada pessoa vê o próprio mês: vendas de Mobilidade (pagas, sem o
