@@ -1,6 +1,7 @@
 import {
   actorNames, describeChange, fmtDateTime, getChanges, getStamp, whoLabel, type ChangeEntry,
 } from "@/lib/authorship";
+import { PersonLink } from "./person-link";
 
 /*
  * Autoria no painel (docs/AUDITORIA.md). Componentes de servidor: buscam os dados sozinhos e somem em silêncio
@@ -24,7 +25,7 @@ export async function Authorship({
       {s.created_at ? (
         <>
           Criado em {fmtDateTime(s.created_at)}
-          {createdBy && <> por <b className="font-semibold text-ink-2">{createdBy}</b></>}
+          {createdBy && <> por <b className="font-semibold text-ink-2"><PersonLink id={s.created_by} name={createdBy} /></b></>}
         </>
       ) : (
         "Criado antes do registro de autoria"
@@ -32,7 +33,7 @@ export async function Authorship({
       {changed && s.updated_at && (
         <>
           {" · "}Alterado em {fmtDateTime(s.updated_at)}
-          {updatedBy && <> por <b className="font-semibold text-ink-2">{updatedBy}</b></>}
+          {updatedBy && <> por <b className="font-semibold text-ink-2"><PersonLink id={s.updated_by} name={updatedBy} /></b></>}
         </>
       )}
     </p>
@@ -75,7 +76,7 @@ export async function ChangeHistory({
             return (
               <li key={e.id}>
                 <span className="text-xs text-muted">
-                  {fmtDateTime(e.at)} · <b className="font-semibold text-ink-2">{who}</b>
+                  {fmtDateTime(e.at)} · <b className="font-semibold text-ink-2"><PersonLink id={e.actor} name={who} /></b>
                   {label && <> · {label}</>}
                 </span>
                 {opText(e) ? (

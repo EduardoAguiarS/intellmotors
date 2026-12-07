@@ -12,7 +12,9 @@ type Line = { key: number; variantId: string; quantity: string; price: string };
 
 const lbl = "mb-1.5 mt-3.5 block text-[13px] font-semibold text-ink-2";
 
-export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
+export function ManualOrderForm({
+  variants, sellers, me, storeId,
+}: { variants: VariantOption[]; sellers: { user_id: string; name: string }[]; me: string; storeId: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +25,8 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
   const [fee, setFee] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
   const [note, setNote] = useState("");
+  // vendedor da venda (0066): já vem quem está lançando
+  const [seller, setSeller] = useState(sellers.some((s) => s.user_id === me) ? me : sellers[0]?.user_id ?? "");
 
   const byId = new Map(variants.map((v) => [v.id, v]));
   const priceOf = (l: Line) => parseBRL(l.price) ?? 0;
@@ -43,6 +47,8 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
         feeCents: Number.isNaN(feeCents) ? -1 : feeCents,
         paymentNote,
         note,
+        sellerId: seller,
+        storeId,
       });
       if (r.ok) router.push(`/admin/pedidos/${r.id}?ok=${encodeURIComponent("Venda registrada como paga. O estoque foi baixado.")}`);
       else setError(r.error);
@@ -167,6 +173,13 @@ export function ManualOrderForm({ variants }: { variants: VariantOption[] }) {
 
       <aside className="rounded-2xl border border-line bg-white p-4 sm:p-6 xl:sticky xl:top-6">
         <h2 className="font-display text-[15px] font-semibold">Pagamento</h2>
+        <label className="block"><span className={lbl}>Vendedor *</span>
+          <select value={seller} onChange={(e) => setSeller(e.target.value)} className={inputCls}>
+            {sellers.map((s) => (
+              <option key={s.user_id} value={s.user_id}>{s.name}{s.user_id === me ? " (você)" : ""}</option>
+            ))}
+          </select>
+        </label>
         <label className="block"><span className={lbl}>Como pagou? *</span>
           <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Ex.: Pix na conta, maquininha 10x" className={inputCls} />
         </label>

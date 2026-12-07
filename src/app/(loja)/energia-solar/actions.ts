@@ -119,7 +119,7 @@ export async function createSolarQuote(fd: FormData): Promise<SolarQuoteResult> 
       bill_path: billPath,
       bill_kwh: kwh,
       bill_value_cents: valueCents,
-      answers: answers as unknown as Json,
+      answers: answers as unknown as NonNullable<Json>,
       message,
       product_id: kit?.id ?? null,
       legal_version: LEGAL_VERSION,

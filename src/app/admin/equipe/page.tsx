@@ -4,7 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { allAuthUsers } from "@/lib/customers";
 import { inviteLink, inviteMessage, inviteState, listOpenInvites } from "@/lib/invites";
 import { currentOrigin } from "@/lib/origin";
-import { LEVELS, MODULES, levelOf } from "@/lib/permissions";
+import { LEVELS, MODULES, SPECIAL_PERMS, hasSpecial, levelOf } from "@/lib/permissions";
 import { waShare } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, Toggle, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -72,6 +72,8 @@ export default async function EquipePage({
     for (const mod of MODULES) {
       historyLabels[`${r.id}:${mod.id}:read`] = `Cargo ${r.name} · ${mod.label} (ver)`;
       historyLabels[`${r.id}:${mod.id}:write`] = `Cargo ${r.name} · ${mod.label} (editar)`;
+      for (const sp of SPECIAL_PERMS.filter((x) => x.module === mod.id))
+        historyLabels[`${r.id}:${mod.id}:${sp.action}`] = `Cargo ${r.name} · ${sp.label}`;
     }
   }
   for (const m of members)
@@ -324,7 +326,7 @@ export default async function EquipePage({
                     <input name="name" required defaultValue={editing === "novo" ? "" : editing.name} placeholder="Ex.: Técnico" className={inputCls} />
                   </Field>
                 </Section>
-                <Section title="Permissões">
+                <Section title="Permissões" desc="As caixinhas extras só valem com a área em “Só ver” ou “Ver e editar”.">
                   <div className="mt-3 divide-y divide-line-2 rounded-2xl border border-line-2">
                     {MODULES.map((m) => {
                       const cur = editing === "novo" ? "none" : levelOf(editing.role_permissions, m.id);
@@ -333,6 +335,20 @@ export default async function EquipePage({
                           <div className="min-w-0 flex-1">
                             <b className="text-[14px]">{m.label}</b>
                             <span className="block text-xs text-muted">{m.hint}</span>
+                            {SPECIAL_PERMS.filter((sp) => sp.module === m.id).map((sp) => (
+                              <label key={sp.action} className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px]">
+                                <input
+                                  type="checkbox"
+                                  name={`sp_${m.id}_${sp.action}`}
+                                  defaultChecked={editing !== "novo" && hasSpecial(editing.role_permissions, m.id, sp.action)}
+                                  className="mt-0.5 h-4 w-4 shrink-0"
+                                />
+                                <span>
+                                  <span className="font-medium text-ink">{sp.label}</span>
+                                  <span className="block text-xs text-muted">{sp.hint}</span>
+                                </span>
+                              </label>
+                            ))}
                           </div>
                           <div className="flex rounded-full bg-bg p-0.5">
                             {LEVELS.map((l) => (

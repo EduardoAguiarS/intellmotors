@@ -36,3 +36,22 @@ export function levelOf(perms: { module: string; action: string }[], module: str
   if (perms.some((p) => p.module === module && p.action === "read")) return "read";
   return "none";
 }
+
+/**
+ * Permissões especiais dentro de uma área (0066, decisões de 05/12/2026). Ficam em role_permissions com a ação abaixo
+ * e só valem com a área ligada (ver ou editar). Superadmin tem todas.
+ */
+export type SpecialAction = "team" | "change_seller" | "assign_seller";
+
+export const SPECIAL_PERMS: { module: string; action: SpecialAction; label: string; hint: string }[] = [
+  { module: "orders", action: "team", label: "Ver as vendas da equipe toda", hint: "Sem isto, a pessoa vê só as vendas dela e as compras do site que ainda não têm vendedor." },
+  { module: "orders", action: "change_seller", label: "Trocar o vendedor de venda manual em andamento", hint: "Para corrigir venda lançada na conta errada, antes de ser entregue." },
+  { module: "orders", action: "assign_seller", label: "Atribuir e trocar o vendedor de qualquer venda", hint: "Gestor: inclusive compras do site e vendas já entregues." },
+  { module: "solar", action: "team", label: "Ver os orçamentos da equipe toda", hint: "Sem isto, a pessoa vê só os orçamentos dela e os novos sem responsável." },
+  { module: "solar", action: "assign_seller", label: "Trocar o responsável de qualquer orçamento", hint: "Gestor: depois de Fechado, só quem tem isto troca o responsável." },
+];
+
+/** O cargo tem esta permissão especial? */
+export function hasSpecial(perms: { module: string; action: string }[], module: string, action: SpecialAction) {
+  return perms.some((p) => p.module === module && p.action === action);
+}
