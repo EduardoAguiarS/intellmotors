@@ -9,7 +9,8 @@ import { waLink } from "@/lib/store";
 import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type SolarQuoteStatus } from "@/lib/solar";
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { MoneyInput } from "@/components/admin/money-input";
-import { assignSolar, saveSolarDeal, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
+import { loadSolarMaterials } from "@/lib/solar-materials";
+import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
 import { sellersOf } from "@/lib/sellers";
 import { PersonLink } from "@/components/admin/person-link";
 
@@ -52,6 +53,9 @@ export default async function SolarDetailPage({
   const kits = ((kitList ?? []) as unknown as { id: string; name: string; active: boolean | null; category: { area: string | null; site_visible: boolean | null } | null }[])
     .filter((k) => k.category?.area === "solar" && k.category.site_visible !== false && (k.active !== false || k.id === q.product_id));
   const kitName = kits.find((k) => k.id === q.product_id)?.name ?? null;
+  // materiais do orçamento (0067): kit + peças avulsas, valor sugerido e opções com o estoque da loja do pedido
+  const materials = await loadSolarMaterials(q.id, q.store_id, q.product_id);
+  const installed = kitParts.some((p) => p.status === "baixado");
   let partsCost: number | null = null;
   if (canCost && kitParts.some((p) => p.status === "baixado")) {
     const { data: movs } = await sb.from("inventory_movements").select("quantity, unit_cost_cents").eq("solar_quote_id", q.id).lt("quantity", 0);
@@ -160,6 +164,73 @@ export default async function SolarDetailPage({
               </div>
             )}
           </Card>
+          <Card className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold">Materiais do orçamento</h2>
+                <p className="mt-1 text-[12.5px] text-muted">
+                  Kit e peças já cadastradas. A soma vira o valor sugerido (sem mão de obra) e, no Fechado, tudo é reservado no estoque.
+                </p>
+              </div>
+              {can(me, "products", "write") && (
+                <Link href="/admin/produtos/novo" target="_blank" className={btn("ghost", "sm")}>
+                  + Cadastrar material ↗
+                </Link>
+              )}
+            </div>
+            <ul className="mt-3 divide-y divide-line-2 rounded-xl border border-line-2 text-[13.5px]">
+              {kitName && (
+                <li className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="min-w-0"><b>{kitName}</b> <span className="text-muted">· kit</span></span>
+                  <b className="shrink-0">{brl(materials.kitPriceCents)}</b>
+                </li>
+              )}
+              {materials.items.map((i) => (
+                <li key={i.variant_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span className="min-w-0">
+                    {i.label} <span className="text-muted">· {i.quantity} × {brl(i.unit_price_cents)}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <b>{brl(i.quantity * i.unit_price_cents)}</b>
+                    {writable && !installed && (
+                      <form action={removeSolarItem.bind(null, q.id, i.variant_id)}>
+                        <button className="text-[12.5px] font-medium text-red hover:underline">Tirar</button>
+                      </form>
+                    )}
+                  </span>
+                </li>
+              ))}
+              {!kitName && materials.items.length === 0 && (
+                <li className="px-3 py-3 text-muted">Nenhum material ainda. Escolha o kit em Valores da venda e/ou adicione peças abaixo.</li>
+              )}
+            </ul>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-[13.5px]">
+              <span>
+                Valor sugerido (materiais, sem mão de obra): <b>{brl(materials.suggestedCents)}</b>
+              </span>
+              {writable && materials.suggestedCents > 0 && (
+                <form action={applySuggestedProposal.bind(null, q.id)}>
+                  <button className={btn("default", "sm")}>Usar na proposta</button>
+                </form>
+              )}
+            </div>
+            {writable && !installed && (
+              <form action={addSolarItem.bind(null, q.id)} className="mt-3 grid gap-2 sm:grid-cols-[1fr_90px_140px_auto]">
+                <select name="variant_id" required defaultValue="" className={inputCls} aria-label="Peça ou material">
+                  <option value="" disabled>Peça ou material…</option>
+                  {materials.options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label} — {o.available} em estoque — {brl(o.priceCents)}
+                    </option>
+                  ))}
+                </select>
+                <input name="quantity" type="number" min={1} step={1} defaultValue={1} required className={inputCls} aria-label="Quantidade" />
+                <MoneyInput name="unit_price" placeholder="Preço do cadastro" />
+                <button className={btn("dark", "sm")}>Adicionar</button>
+              </form>
+            )}
+            {installed && <p className="mt-3 text-[12.5px] text-muted">A instalação já foi concluída: os materiais não mudam mais.</p>}
+          </Card>
         </div>
 
         <div className="space-y-4">
@@ -199,15 +270,15 @@ export default async function SolarDetailPage({
             )}
           </Card>
 
-          {(kitParts.length > 0 || kitName) && (
+          {(kitParts.length > 0 || kitName || materials.items.length > 0) && (
             <Card className="p-5">
-              <h2 className="text-[15px] font-semibold">Peças do kit</h2>
+              <h2 className="text-[15px] font-semibold">Reserva no estoque</h2>
               <p className="mt-1 text-[12.5px] text-muted">
                 {kitName && <>Kit: <b className="text-ink">{kitName}</b>. </>}
-                Reservadas ao fechar a venda; saem do estoque quando a instalação é concluída na Agenda.
+                Kit e materiais do orçamento: reservados ao fechar a venda; saem do estoque quando a instalação é concluída na Agenda.
               </p>
               {kitParts.length === 0 ? (
-                <p className="mt-3 text-[13px] text-muted">Nada reservado ainda: as peças são reservadas quando o pedido vira Fechado.</p>
+                <p className="mt-3 text-[13px] text-muted">Nada reservado ainda: o kit e os materiais são reservados quando o pedido vira Fechado.</p>
               ) : (
                 <ul className="mt-3 space-y-2 text-[13.5px]">
                   {kitParts.map((p) => {
@@ -232,6 +303,12 @@ export default async function SolarDetailPage({
                     );
                   })}
                 </ul>
+              )}
+              {writable && status === "won" && !installed && (
+                <form action={refreshSolarParts.bind(null, q.id)} className="mt-3">
+                  <button className={btn("default", "sm")}>🔄 Verificar estoque e reservar</button>
+                  <span className="mt-1 block text-[12px] text-muted">Use quando chegar material: reserva o que faltava.</span>
+                </form>
               )}
               {partsCost != null && (
                 <p className="mt-3 rounded-xl bg-green/10 px-3.5 py-2.5 text-[13.5px]">

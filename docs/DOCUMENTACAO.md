@@ -359,6 +359,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: materiais do orçamento solar (migration 0067)
+
+- Orçamento solar → quadro **Materiais do orçamento**: além do kit, adiciona peças e materiais já cadastrados (com
+quantidade e preço; sem preço, usa o do cadastro; a mesma peça soma). Mostra o estoque da loja do pedido em cada opção
+e tem atalho para cadastrar material novo.
+- **Valor sugerido** = kit + materiais, sem mão de obra. Botão **Usar na proposta** preenche a Proposta (some a mão de obra).
+- **Fechado reserva kit + materiais** juntos; orçamento sem kit também reserva. Mudar os materiais de um pedido Fechado
+refaz a reserva. O quadro "Peças do kit" virou **Reserva no estoque**, com o botão **Verificar estoque e reservar**
+(use quando chegar o material que faltava). Depois que a instalação dá baixa, os materiais não mudam mais.
+- Arquivos: supabase/migrations/0067_materiais_orcamento_solar.sql, lib/solar-materials.ts, admin/solar/[id] e
+admin/solar/actions.ts. Teste: tests/db/materiais.test.ts.
+
 ### 07/12/2026: nome clicável (cartão da pessoa) e loja da venda manual
 
 - **Nome clicável:** clicar no nome de uma pessoa abre um cartão com cargo, lojas, e-mail, WhatsApp e desde quando está

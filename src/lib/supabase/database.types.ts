@@ -1833,6 +1833,53 @@ export type Database = {
         }
         Relationships: []
       }
+      solar_quote_items: {
+        Row: {
+          created_at: string
+          quantity: number
+          quote_id: string
+          unit_price_cents: number
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          quantity: number
+          quote_id: string
+          unit_price_cents: number
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          quantity?: number
+          quote_id?: string
+          unit_price_cents?: number
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solar_quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "solar_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solar_quote_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_availability"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "solar_quote_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       solar_quote_parts: {
         Row: {
           created_at: string
@@ -3069,6 +3116,7 @@ export type Database = {
         Args: { p_actor: string; p_quote: string }
         Returns: undefined
       }
+      solar_quote_refresh_parts: { Args: { p_quote: string }; Returns: string }
       solar_quote_release_parts: {
         Args: { p_quote: string }
         Returns: undefined

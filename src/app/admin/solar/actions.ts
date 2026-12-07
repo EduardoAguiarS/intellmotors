@@ -7,7 +7,9 @@ import { can, getStaff } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { canSeeStore, getStoreScope, staffCanStore } from "@/lib/admin-store";
 import { normalizeWhatsapp } from "@/lib/stores";
-import { parseBRL } from "@/lib/format";
+import { brl, parseBRL } from "@/lib/format";
+import { effectivePrice } from "@/lib/products";
+import { loadSolarMaterials } from "@/lib/solar-materials";
 import {
   BILL_TYPES, QUESTION_KINDS, SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, readKwh, readMoneyCents,
   type SolarCustomerType, type SolarQuestionKind, type SolarQuoteStatus,
@@ -238,4 +240,84 @@ export async function setSolarOwner(id: string, fd: FormData) {
   if (error) back(id, "erro", error.message);
   refresh(id);
   back(id, "ok", "Responsável trocado.");
+}
+
+/* ---------- materiais do orçamento (0067, 07/12/2026) ---------- */
+
+type Sb = ReturnType<typeof createServiceClient>;
+
+async function installedParts(sb: Sb, id: string) {
+  const { count } = await sb
+    .from("solar_quote_parts")
+    .select("variant_id", { count: "exact", head: true })
+    .eq("quote_id", id)
+    .eq("status", "baixado");
+  return (count ?? 0) > 0;
+}
+
+/** Pedido Fechado: refaz a reserva com os materiais e o estoque de agora. */
+async function refreshReserve(sb: Sb, id: string) {
+  const { data } = await sb.rpc("solar_quote_refresh_parts", { p_quote: id });
+  return data === "ok" ? " Reserva do estoque atualizada." : "";
+}
+
+/** Adiciona peça ou material (somando na mesma peça). Sem preço informado, usa o do cadastro. */
+export async function addSolarItem(id: string, fd: FormData) {
+  await guard(id);
+  const variantId = String(fd.get("variant_id") ?? "").trim();
+  const quantity = Number(fd.get("quantity"));
+  if (!variantId) back(id, "erro", "Escolha a peça ou o material.");
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) back(id, "erro", "Quantidade: número inteiro a partir de 1.");
+  const typed = parseBRL(fd.get("unit_price"));
+  if (typed != null && (Number.isNaN(typed) || typed < 0)) back(id, "erro", "Preço: use números como 1.250,00.");
+  const sb = createServiceClient();
+  if (await installedParts(sb, id)) back(id, "erro", "A instalação já foi concluída: os materiais não mudam mais.");
+  const { data: v } = await sb.from("product_variants").select("price_cents, promo_price_cents").eq("id", variantId).maybeSingle();
+  if (!v) back(id, "erro", "Material não encontrado.");
+  const { data: cur } = await sb.from("solar_quote_items").select("quantity").eq("quote_id", id).eq("variant_id", variantId).maybeSingle();
+  const { error } = await sb.from("solar_quote_items").upsert({
+    quote_id: id,
+    variant_id: variantId,
+    quantity: (cur?.quantity ?? 0) + quantity,
+    unit_price_cents: typed ?? effectivePrice(v),
+  });
+  if (error) back(id, "erro", error.message);
+  const extra = await refreshReserve(sb, id);
+  refresh(id);
+  back(id, "ok", `Material adicionado.${extra}`);
+}
+
+export async function removeSolarItem(id: string, variantId: string) {
+  await guard(id);
+  const sb = createServiceClient();
+  if (await installedParts(sb, id)) back(id, "erro", "A instalação já foi concluída: os materiais não mudam mais.");
+  const { error } = await sb.from("solar_quote_items").delete().eq("quote_id", id).eq("variant_id", variantId);
+  if (error) back(id, "erro", error.message);
+  const extra = await refreshReserve(sb, id);
+  refresh(id);
+  back(id, "ok", `Material retirado.${extra}`);
+}
+
+/** "Verificar estoque e reservar": refaz a reserva do pedido Fechado (ex.: chegou o material que faltava). */
+export async function refreshSolarParts(id: string) {
+  await guard(id);
+  const { data, error } = await createServiceClient().rpc("solar_quote_refresh_parts", { p_quote: id });
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  if (data === "not_won") back(id, "erro", "Só pedidos Fechados reservam estoque.");
+  if (data === "installed") back(id, "erro", "A instalação já deu baixa nas peças.");
+  back(id, "ok", "Estoque verificado: reservado o que havia disponível.");
+}
+
+/** Preenche a proposta com o valor dos materiais (kit + avulsos). A mão de obra a pessoa soma depois. */
+export async function applySuggestedProposal(id: string) {
+  await guard(id);
+  const supabase = await createClient();
+  const { data: q } = await supabase.from("solar_quotes").select("store_id, product_id").eq("id", id).maybeSingle();
+  if (!q) back(id, "erro", "Pedido não encontrado.");
+  const { suggestedCents } = await loadSolarMaterials(id, q.store_id, q.product_id);
+  const { error } = await supabase.from("solar_quotes").update({ proposal_cents: suggestedCents }).eq("id", id);
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  back(id, "ok", `Proposta preenchida com os materiais: ${brl(suggestedCents)}. Some a mão de obra antes de enviar.`);
 }
