@@ -4,6 +4,7 @@ import { getStoreScope, shortStoreName } from "@/lib/admin-store";
 import { SOLAR_CUSTOMER_TYPES } from "@/lib/solar";
 import { Card, Field, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { createSolarQuoteByStaff } from "../actions";
+import { BillFileInput } from "@/components/admin/bill-file-input";
 import { sellersOf } from "@/lib/sellers";
 
 export const metadata = { title: "Novo orçamento de energia solar" };
@@ -62,8 +63,8 @@ export default async function NovoSolarPage({ searchParams }: { searchParams: Pr
             <Field label="Valor médio da conta (R$)"><input name="bill_value" inputMode="decimal" placeholder="Ex.: 450" className={inputCls} /></Field>
             <Field label="Consumo por mês (kWh)"><input name="bill_kwh" inputMode="numeric" placeholder="Ex.: 350" className={inputCls} /></Field>
           </div>
-          <Field label="Conta de luz (foto ou PDF, até 5 MB)" hint="Opcional. Fica no arquivo privado; só a equipe vê.">
-            <input type="file" name="bill" accept="image/jpeg,image/png,image/webp,application/pdf" className="block w-full text-[14px]" />
+          <Field label="Conta de luz (foto ou PDF, até 5 MB)" hint="Opcional. Foto do celular é reduzida sozinha. Fica no arquivo privado; só a equipe vê.">
+            <BillFileInput />
           </Field>
           <Field label="Observações" hint="O que o cliente contou: objetivo, telhado, aparelhos, melhor horário…">
             <textarea name="message" rows={4} maxLength={2000} className={inputCls} />

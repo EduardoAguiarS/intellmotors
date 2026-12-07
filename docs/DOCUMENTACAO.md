@@ -359,6 +359,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: o que comprar e reserva automática ao chegar material (migration 0068)
+
+- Quadro **🛒 pedidos fechados aguardando material**: soma, por peça (e por loja), quanto comprar para atender os
+pedidos solares Fechados, com o código de cada pedido. Aparece em Estoque de peças e em Orçamentos; o painel Solar
+mostra "X pedido(s) fechado(s) aguardando material · comprar Y" com atalho para o quadro.
+- **Material que chega reserva sozinho:** a entrada no estoque (ou transferência recebida) completa a reserva dos pedidos
+que esperavam aquela peça na mesma loja, do mais antigo para o mais novo. O botão "Verificar estoque e reservar" fica
+para casos que ficaram para trás.
+- Arquivos: supabase/migrations/0068_material_chega_reserva.sql, components/admin/purchase-needs.tsx, admin/estoque,
+admin/solar (lista e pedido), admin/area-homes.tsx. Teste: tests/db/compras.test.ts.
+
 ### 07/12/2026: materiais do orçamento solar (migration 0067)
 
 - Orçamento solar → quadro **Materiais do orçamento**: além do kit, adiciona peças e materiais já cadastrados (com

@@ -307,7 +307,7 @@ export default async function SolarDetailPage({
               {writable && status === "won" && !installed && (
                 <form action={refreshSolarParts.bind(null, q.id)} className="mt-3">
                   <button className={btn("default", "sm")}>🔄 Verificar estoque e reservar</button>
-                  <span className="mt-1 block text-[12px] text-muted">Use quando chegar material: reserva o que faltava.</span>
+                  <span className="mt-1 block text-[12px] text-muted">A reserva se completa sozinha quando o material entra no estoque. Use se algo ficou para trás.</span>
                 </form>
               )}
               {partsCost != null && (

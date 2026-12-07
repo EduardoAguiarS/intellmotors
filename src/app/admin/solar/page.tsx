@@ -5,6 +5,7 @@ import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store
 import { brl } from "@/lib/format";
 import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, type SolarQuoteStatus } from "@/lib/solar";
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
+import { PurchaseNeeds } from "@/components/admin/purchase-needs";
 
 export const metadata = { title: "Energia solar" };
 
@@ -105,6 +106,7 @@ export default async function SolarListPage({ searchParams }: { searchParams: Pr
         }
       />
       <Flash ok={ok} erro={erro} />
+      <PurchaseNeeds storeIds={storeIds} className="mb-5" />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Card className="p-4">
