@@ -359,6 +359,20 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: parcelas, o que comprar detalhado e comprovante digital (migration 0071)
+
+- Forma de pagamento: **Parcelas** sempre à mostra, começando em **À vista** (cartão de crédito, boleto e financiamento
+de 2x a 48x).
+- Quadro **🛒 o que comprar**: separado por loja; em cada peça, os pedidos que esperam (código, cliente, data do
+fechamento e quanto falta em cada um) e, para quem lança estoque, **Dar entrada no estoque** ali mesmo (a reserva dos
+pedidos é feita sozinha).
+- **Comprovante digital:** o recibo de papel tem um **QR code** que abre /comprovante/{código} (sem login; CPF
+mascarado). Na tela do recibo, **Enviar pelo WhatsApp** manda o link para o número do cliente.
+- Falta: mandar a cópia por **e-mail** ao finalizar a venda (site ou painel). Depende do domínio e do serviço de e-mail
+do go-live; o link do comprovante já está pronto para entrar no e-mail.
+- Arquivos: supabase/migrations/0071_comprovante_digital.sql, lib/receipt-data.ts, app/comprovante, app/recibo,
+components/purchase-needs.tsx, lib/sale-payment.ts (pacote novo: qrcode).
+
 ### 07/12/2026: forma de pagamento e recibo da venda (migration 0070)
 
 - Venda manual: **Forma de pagamento** obrigatória (Pix, dinheiro, débito, crédito à vista ou parcelado, boleto à vista
@@ -375,7 +389,7 @@ app/recibo (pedido e solar). Teste: tests/unit/forma-pagamento.test.ts.
 
 ### 07/12/2026: metas por pessoa, salário e comissão (migration 0069)
 
-- Tela nova **🏆 Desempenho** (nas três áreas do menu): cada pessoa vê o próprio mês: vendas de Mobilidade (pagas, sem o
+- Tela nova **🏆 Desempenho** (no menu Geral, com abas Visão geral · Mobilidade · Energia solar): cada pessoa vê o próprio mês: vendas de Mobilidade (pagas, sem o
 frete, pelo vendedor do pedido) e de Solar (valor fechado, pelo responsável), meta pessoal com ritmo, comissão (ou quanto
 falta para liberar) e salário + comissão. Dá para voltar aos meses anteriores.
 - Quem tem a permissão nova **"Ver metas, vendas, salário e comissão da equipe"** (embaixo de Equipe e cargos) vê a

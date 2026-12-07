@@ -374,11 +374,16 @@ export default async function SolarDetailPage({
                 <form action={setSolarPayment.bind(null, q.id)} className="mt-3 grid grid-cols-2 gap-2">
                   <select name="paid_with" required defaultValue={q.paid_with ?? ""} className={`${inputCls} col-span-2`} aria-label="Forma de pagamento">
                     <option value="" disabled>Forma de pagamento…</option>
-                    {PAY_WITH.map((p) => (
+                    {PAY_WITH.filter((p) => !p.hidden).map((p) => (
                       <option key={p.id} value={p.id}>{p.label}</option>
                     ))}
                   </select>
-                  <input name="installments" type="number" min={2} max={48} placeholder="Parcelas" defaultValue={q.paid_installments && q.paid_installments > 1 ? q.paid_installments : ""} className={inputCls} aria-label="Parcelas (se parcelado)" />
+                  <select name="installments" defaultValue={String(q.paid_installments ?? 1)} className={inputCls} aria-label="Parcelas">
+                    <option value="1">À vista</option>
+                    {Array.from({ length: 47 }, (_, i) => i + 2).map((n) => (
+                      <option key={n} value={n}>{n}x</option>
+                    ))}
+                  </select>
                   <button className={btn("default", "sm")}>Salvar pagamento</button>
                 </form>
                 )}

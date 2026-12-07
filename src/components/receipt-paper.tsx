@@ -15,6 +15,8 @@ export type ReceiptData = {
   customer: { name: string | null; address: string | null; doc: string | null; phone: string | null };
   issuedAt: string;
   note?: string | null;
+  /** QR code do comprovante digital (0071). */
+  qrSvg?: string;
 };
 
 const money = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -71,6 +73,12 @@ export function ReceiptPaper({ d }: { d: ReceiptData }) {
       {d.note && <p className="mt-1">Obs.: {d.note}</p>}
       <p>Data emissão: {d.issuedAt}</p>
       <p className="mt-10 border-t border-black pt-1 text-center">Assinatura do cliente</p>
+      {d.qrSvg && (
+        <div className="mt-5 flex flex-col items-center gap-1">
+          <div className="h-[30mm] w-[30mm] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: d.qrSvg }} />
+          <p className="text-center text-[10px]">Comprovante digital: aponte a câmera do celular</p>
+        </div>
+      )}
     </div>
   );
 }

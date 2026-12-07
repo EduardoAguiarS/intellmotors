@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createManualOrder } from "@/app/admin/pedidos/novo/actions";
-import { PAY_WITH, hasInstallments } from "@/lib/sale-payment";
+import { PAY_WITH } from "@/lib/sale-payment";
 import { brl, centsToInput, parseBRL } from "@/lib/format";
 import { formatCep } from "@/lib/cep";
 import { maskCpf, maskPhone } from "@/lib/validators";
@@ -189,16 +189,19 @@ export function ManualOrderForm({
         <label className="block"><span className={lbl}>Forma de pagamento *</span>
           <select value={paidWith} onChange={(e) => setPaidWith(e.target.value)} className={inputCls}>
             <option value="">Escolha…</option>
-            {PAY_WITH.map((p) => (
+            {PAY_WITH.filter((p) => !p.hidden).map((p) => (
               <option key={p.id} value={p.id}>{p.label}</option>
             ))}
           </select>
         </label>
-        {hasInstallments(paidWith) && (
-          <label className="block"><span className={lbl}>Parcelas *</span>
-            <input value={installments} onChange={(e) => setInstallments(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Ex.: 10" className={inputCls} />
-          </label>
-        )}
+        <label className="block"><span className={lbl}>Parcelas</span>
+          <select value={installments || "1"} onChange={(e) => setInstallments(e.target.value)} className={inputCls}>
+            <option value="1">À vista</option>
+            {Array.from({ length: 47 }, (_, i) => i + 2).map((n) => (
+              <option key={n} value={n}>{n}x</option>
+            ))}
+          </select>
+        </label>
         <label className="block"><span className={lbl}>Detalhe do pagamento</span>
           <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="Opcional. Ex.: maquininha da loja, entrada + parcelas" className={inputCls} />
         </label>

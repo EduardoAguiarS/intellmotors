@@ -971,6 +971,7 @@ export type Database = {
           paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null
@@ -1006,6 +1007,7 @@ export type Database = {
           paid_with?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents?: number
+          receipt_token?: string
           release_token_id?: string | null
           reserved_until?: string | null
           seller_id?: string | null
@@ -1040,6 +1042,7 @@ export type Database = {
           paid_with?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents?: number
+          receipt_token?: string
           release_token_id?: string | null
           reserved_until?: string | null
           seller_id?: string | null
@@ -1978,6 +1981,7 @@ export type Database = {
           paid_with: string | null
           product_id: string | null
           proposal_cents: number | null
+          receipt_token: string
           source: string
           state: string | null
           status: Database["public"]["Enums"]["solar_quote_status"]
@@ -2016,6 +2020,7 @@ export type Database = {
           paid_with?: string | null
           product_id?: string | null
           proposal_cents?: number | null
+          receipt_token?: string
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
@@ -2053,6 +2058,7 @@ export type Database = {
           paid_with?: string | null
           product_id?: string | null
           proposal_cents?: number | null
+          receipt_token?: string
           source?: string
           state?: string | null
           status?: Database["public"]["Enums"]["solar_quote_status"]
@@ -3012,6 +3018,7 @@ export type Database = {
           paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null
@@ -3060,6 +3067,7 @@ export type Database = {
           paid_with: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_discount_cents: number
+          receipt_token: string
           release_token_id: string | null
           reserved_until: string | null
           seller_id: string | null

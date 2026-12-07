@@ -4,7 +4,8 @@
 const TZ = "America/Sao_Paulo";
 
 export type Comp = { commission_mob_bp: number; commission_sol_bp: number; min_kind: string; min_value: number };
-export type Sales = { mobCents: number; solCents: number; count: number };
+/** count = todas as vendas; mobCount/solCount = por área (07/12/2026). */
+export type Sales = { mobCents: number; solCents: number; count: number; mobCount?: number; solCount?: number };
 
 /**
  * Comissão do mês: % por área (pontos-base) sobre as vendas da pessoa; só libera depois do mínimo

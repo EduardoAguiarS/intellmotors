@@ -33,7 +33,7 @@ export async function loadPerformance(userIds: string[] | null, m: { start: Date
   const map = new Map<string, Sales>();
   const get = (id: string) => {
     let x = map.get(id);
-    if (!x) map.set(id, (x = { mobCents: 0, solCents: 0, count: 0 }));
+    if (!x) map.set(id, (x = { mobCents: 0, solCents: 0, count: 0, mobCount: 0, solCount: 0 }));
     return x;
   };
   for (const r of orders ?? []) {
@@ -42,12 +42,14 @@ export async function loadPerformance(userIds: string[] | null, m: { start: Date
     const x = get(r.seller_id);
     x.mobCents += r.total_cents - (r.delivery_fee_cents ?? 0);
     x.count++;
+    x.mobCount = (x.mobCount ?? 0) + 1;
   }
   for (const q of quotes ?? []) {
     if (!q.handled_by) continue;
     const x = get(q.handled_by);
     x.solCents += q.closed_cents ?? 0;
     x.count++;
+    x.solCount = (x.solCount ?? 0) + 1;
   }
   return map;
 }
