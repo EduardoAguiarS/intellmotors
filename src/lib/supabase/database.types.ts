@@ -2067,6 +2067,43 @@ export type Database = {
           },
         ]
       }
+      staff_compensation: {
+        Row: {
+          commission_mob_bp: number
+          commission_sol_bp: number
+          goal_mob_cents: number | null
+          goal_sol_cents: number | null
+          min_kind: string
+          min_value: number
+          salary_cents: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_mob_bp?: number
+          commission_sol_bp?: number
+          goal_mob_cents?: number | null
+          goal_sol_cents?: number | null
+          min_kind?: string
+          min_value?: number
+          salary_cents?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          commission_mob_bp?: number
+          commission_sol_bp?: number
+          goal_mob_cents?: number | null
+          goal_sol_cents?: number | null
+          min_kind?: string
+          min_value?: number
+          salary_cents?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       staff_invites: {
         Row: {
           accepted_at: string | null

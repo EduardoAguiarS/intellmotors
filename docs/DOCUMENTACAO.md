@@ -359,6 +359,18 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: metas por pessoa, salário e comissão (migration 0069)
+
+- Tela nova **🏆 Desempenho** (nas três áreas do menu): cada pessoa vê o próprio mês: vendas de Mobilidade (pagas, sem o
+frete, pelo vendedor do pedido) e de Solar (valor fechado, pelo responsável), meta pessoal com ritmo, comissão (ou quanto
+falta para liberar) e salário + comissão. Dá para voltar aos meses anteriores.
+- Quem tem a permissão nova **"Ver metas, vendas, salário e comissão da equipe"** (embaixo de Equipe e cargos) vê a
+tabela de todos; com "editar" em Equipe, configura cada pessoa: salário, % de Mobilidade e de Solar (caixa "mesmo % nas
+duas áreas"), mínimo do mês (número de vendas ou valor) e meta por área.
+- Sigilo no banco: cada pessoa lê só a própria linha de salário e comissão (0069, testado).
+- Arquivos: supabase/migrations/0069_metas_comissao.sql, lib/commission.ts, lib/performance.ts, admin/desempenho.
+Testes: tests/unit/comissao.test.ts e tests/db/comissao.test.ts.
+
 ### 07/12/2026: o que comprar e reserva automática ao chegar material (migration 0068)
 
 - Quadro **🛒 pedidos fechados aguardando material**: soma, por peça (e por loja), quanto comprar para atender os
