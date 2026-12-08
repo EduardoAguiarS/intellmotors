@@ -10,7 +10,7 @@ import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { REPORT_PRESETS, reportRange } from "@/lib/report-period";
 import { Card, PageHeader, btn, inputCls } from "@/components/admin/ui";
-import { PrintButton } from "@/components/admin/print-button";
+import { ReportTools } from "@/components/admin/report-tools";
 
 /*
  * Relatórios (pedido de 24/11/2026): geral, mobilidade e energia solar, por período e loja.
@@ -71,16 +71,19 @@ const add = <K,>(m: Map<K, { n: number; v: number }>, k: K, v: number) => {
 
 function Kpi({ label, value, sub, tone = "" }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
   return (
+    <div data-report-kpi={label}>
     <Card className="p-4">
       <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">{label}</span>
       <b className={`mt-1 block text-xl ${tone}`}>{value}</b>
       {sub && <span className="block text-xs text-muted">{sub}</span>}
     </Card>
+    </div>
   );
 }
 
 function Table({ title, heads, rows, empty = "Sem dados no período." }: { title: string; heads: string[]; rows: ReactNode[][]; empty?: string }) {
   return (
+    <div data-report-table={title}>
     <Card className="p-4 sm:p-5">
       <h3 className="font-display text-base font-bold">{title}</h3>
       {rows.length === 0 ? (
@@ -108,6 +111,7 @@ function Table({ title, heads, rows, empty = "Sem dados no período." }: { title
         </table>
       )}
     </Card>
+    </div>
   );
 }
 
@@ -274,7 +278,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Relatórios"
         desc={`${fmtDay(r.de)} a ${fmtDay(r.ate)}${storeLabel ? ` · 🏬 ${storeLabel}` : ""}${area === "geral" ? " · Geral" : area === "solar" ? " · Energia solar" : " · Mobilidade"}`}
-        actions={<PrintButton className={`${btn("default", "sm")} print:hidden`} />}
+        actions={<ReportTools title={`Relatorio Intell ${r.de} a ${r.ate}`} />}
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-2 print:hidden">
@@ -290,6 +294,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </form>
       </div>
 
+      {/* só o que está aqui dentro vai para a impressão e para a planilha (07/12/2026) */}
+      <div id="relatorio">
+      <p className="mb-3 hidden text-sm print:block">
+        <b>Intell · Relatórios</b> · {fmtDay(r.de)} a {fmtDay(r.ate)}{storeLabel ? ` · ${storeLabel}` : ""}
+      </p>
       {showMob && showSolar && (
         <div className="mb-2 grid gap-3 sm:grid-cols-3">
           <Kpi label="Faturamento total" value={brl(revenue + sold)} sub="Mobilidade pago + Solar fechado" />
@@ -367,6 +376,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </div>
         </>
       )}
+      </div>
     </>
   );
 }

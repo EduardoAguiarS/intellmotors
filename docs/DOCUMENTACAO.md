@@ -359,6 +359,13 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: relatórios com impressão só das tabelas e planilha
+
+- Relatórios: **🖨️ Imprimir tabelas** imprime só os indicadores e as tabelas do período (A4, sem menu, filtros e
+botões; tabela não quebra no meio). **⬇️ Exportar planilha** baixa um CSV que abre direto no Excel (separado por ;,
+com acentos), com os indicadores e todas as tabelas da tela, respeitando loja, área, período e o sigilo de cada um.
+- Arquivos: components/admin/report-tools.tsx, admin/relatorios/page.tsx.
+
 ### 07/12/2026: agenda com responsável, cobrança de atraso e assinatura (migration 0073)
 
 - Compromisso ganha **Responsável** (uma pessoa da loja, além da equipe escalada), que recebe aviso ao ser definido.
