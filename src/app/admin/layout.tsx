@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
+import { mfaRequired } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
 import { AdminAreaProvider, AdminAreaSwitch, AdminSideNav, type AdminNavItem } from "@/components/admin/admin-area";
 import { ADMIN_AREA_COOKIE, type AdminArea } from "@/lib/admin-area";
@@ -62,6 +63,8 @@ const nav: Item[] = [
   { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "geral" },
   { href: "/admin/metas", label: "Metas do mês", short: "Metas", icon: "🎯", module: "stores", area: "geral" },
   { href: "/admin/desempenho", label: "Desempenho", short: "Desempenho", icon: "🏆", module: null, area: "geral" },
+  { href: "/admin/erros", label: "Erros do site", short: "Erros", icon: "🧯", module: "settings", area: "geral" },
+  { href: "/admin/seguranca", label: "Duas etapas", short: "2 etapas", icon: "🔐", module: null, area: "geral" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
   { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support", area: "geral" },
   { href: "/admin/lojas", label: "Lojas", short: "Lojas", icon: "🏬", module: "stores", area: "geral" },
@@ -85,6 +88,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const staff = await getStaff();
   // Logado mas sem cargo: volta para o login do painel com o aviso (sem sair do app instalado).
   if (!staff) redirect("/admin/entrar?sem_acesso=1");
+
+  // verificação em duas etapas (S2, 08/12/2026): quem ativou confirma o código; para os cargos de gestão é obrigatória
+  if (pathname !== "/admin/seguranca") {
+    const { data: aal } = await (await createClient()).auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/admin/seguranca?verificar=1");
+    if (mfaRequired(staff) && aal?.nextLevel !== "aal2") redirect("/admin/seguranca?ativar=1");
+  }
 
   // loja escolhida no seletor (multiloja); null = todas
   const scope = await getStoreScope(staff.user_id);

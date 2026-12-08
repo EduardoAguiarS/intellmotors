@@ -359,6 +359,36 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: segurança S2 a S4 (menos a proteção contra robôs)
+
+- **Verificação em duas etapas** no painel (aplicativo autenticador): obrigatória para Superadmin e para quem edita Equipe
+e cargos ou Configurações (em produção; no desenvolvimento só com MFA_OBRIGATORIA=on). Quem ativou confirma o código ao
+entrar. Tela: Painel → Geral → Duas etapas (/admin/seguranca).
+- **Senha mais forte** no cadastro e na troca de senha: 8+ caracteres com letras e números, sem o e-mail ou o CPF, fora das
+senhas óbvias (lib/password.ts, testado).
+- **Cabeçalhos de segurança** (next.config.ts): ninguém abre o site dentro de outro site, nosniff, HTTPS sempre,
+Referrer-Policy e Permissions-Policy.
+- **Webhook do Mercado Pago:** sem a chave da assinatura, recusa (fora do modo de teste). Publicar a função de novo.
+- **Falta:** proteção contra robôs (Cloudflare Turnstile) no cadastro, login e "esqueci a senha", quando a chave chegar.
+- **No go-live (Supabase de produção → Authentication):** política de senha (8+, letras e números), proteção contra senhas
+vazadas (Pro) e TOTP ligado; Security Advisor sem alertas.
+
+### 08/12/2026: alerta de erros (migration 0075)
+
+- Todo erro do servidor (página, ação do painel ou do checkout, rota) vira um aviso **"⚠️ Erro no site"** no celular dos
+Superadmins (o mesmo erro, no máximo 1 vez a cada 30 min) e fica em **Painel → Geral → Erros do site** (30 dias), com o
+botão "Enviar alerta de teste". Em desenvolvimento só registra com REPORT_DEV_ERRORS=on.
+- Arquivos: supabase/migrations/0075_alerta_erros.sql, src/instrumentation.ts, lib/app-errors.ts, admin/erros.
+Teste: tests/db/erros.test.ts.
+
+### 08/12/2026: prévia ao compartilhar, sitemap e robots
+
+- **Prévia padrão** (app/opengraph-image.tsx): logo + "Energia solar e mobilidade elétrica". Os produtos continuam com
+a prévia própria (foto e preço). Trocar o logo em public/brand/intellsolar.png atualiza a prévia.
+- **sitemap.xml** (páginas públicas + produtos ativos visíveis) e **robots.txt** (painel, conta, checkout, recibos e
+comprovantes fora da busca; localhost e *.vercel.app fora da busca inteira).
+- Descrição do site passou a citar energia solar e mobilidade.
+
 ### 08/12/2026: nota fiscal registrada (migration 0074)
 
 - **Entrada de estoque:** campo **Número da NF** e **Foto ou PDF da nota** da compra (arquivo privado). No histórico

@@ -11,3 +11,18 @@ export function register() {
     process.env.TZ = "America/Sao_Paulo";
   }
 }
+
+/**
+ * Alerta de erros (08/12/2026): todo erro do servidor (página, ação do painel ou do checkout, rota) avisa os
+ * Superadmins no celular e fica em Painel → Erros do site.
+ */
+export async function onRequestError(
+  err: unknown,
+  request: { path: string; method: string },
+  context: { routeType: string }
+) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const e = err as { message?: string; digest?: string };
+  const { reportAppError } = await import("@/lib/app-errors");
+  await reportAppError(context.routeType, `${request.method} ${request.path}`, e?.message ?? String(err), e?.digest);
+}

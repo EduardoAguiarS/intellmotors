@@ -1,6 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { passwordProblem } from "@/lib/password";
 import { acceptLegal, needsLegalAcceptance } from "@/lib/legal-consent";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { mergeAnonCart } from "@/lib/cart";
@@ -68,7 +69,9 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
   if (!birth) return { ok: false, field: "birth", error: "Data de nascimento inválida. Use dd/mm/aaaa." };
   if (!isValidPhone(input.phone)) return { ok: false, field: "phone", error: "Telefone inválido. Use DDD + número." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, field: "email", error: "E-mail inválido." };
-  if (input.password.length < 8) return { ok: false, field: "password", error: "A senha precisa ter pelo menos 8 caracteres." };
+  // senha forte (S2, 08/12/2026)
+  const pwErr = passwordProblem(input.password, input as { email?: string; cpf?: string });
+  if (pwErr) return { ok: false, field: "password", error: pwErr };
   if (input.password !== input.password2) return { ok: false, field: "password2", error: "As senhas não são iguais." };
   if (!input.accept_terms)
     return { ok: false, field: "accept_terms", error: "Para criar a conta, marque que leu e aceita os Termos de uso e a Política de privacidade." };
@@ -134,7 +137,8 @@ export async function updatePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const password2 = String(formData.get("password2") ?? "");
   const back = (msg: string): never => redirect(`/entrar/nova-senha?erro=${encodeURIComponent(msg)}`);
-  if (password.length < 8) back("A senha precisa ter pelo menos 8 caracteres.");
+  const pwErr = passwordProblem(password);
+  if (pwErr) back(pwErr);
   if (password !== password2) back("As senhas não são iguais.");
 
   const supabase = await createClient();

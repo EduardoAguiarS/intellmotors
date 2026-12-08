@@ -47,7 +47,9 @@ Deno.serve(async (req) => {
       return new Response("invalid signature", { status: 401 });
     }
   } else {
-    console.warn("MP_WEBHOOK_SECRET não configurado: assinatura não verificada (a order ainda é consultada na API)");
+    // produção (08/12/2026): sem a chave da assinatura, recusa. Só o modo de teste aceita sem assinatura.
+    if (Deno.env.get("MP_TEST_MODE") !== "true") return new Response("webhook secret not configured", { status: 401 });
+    console.warn("MP_WEBHOOK_SECRET não configurado: assinatura não verificada (modo de teste)");
   }
 
   const db = adminClient({ via: "mercado_pago" }); // autoria: "Sistema · Mercado Pago"

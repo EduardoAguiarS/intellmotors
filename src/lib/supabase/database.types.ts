@@ -39,6 +39,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_errors: {
+        Row: {
+          created_at: string
+          digest: string | null
+          id: number
+          kind: string
+          message: string
+          notified: boolean
+          path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          digest?: string | null
+          id?: number
+          kind: string
+          message: string
+          notified?: boolean
+          path?: string | null
+        }
+        Update: {
+          created_at?: string
+          digest?: string | null
+          id?: number
+          kind?: string
+          message?: string
+          notified?: boolean
+          path?: string | null
+        }
+        Relationships: []
+      }
       appointment_staff: {
         Row: {
           appointment_id: string
@@ -3252,6 +3283,15 @@ export type Database = {
           p_request: string
         }
         Returns: string
+      }
+      report_app_error: {
+        Args: {
+          p_digest: string
+          p_kind: string
+          p_message: string
+          p_path: string
+        }
+        Returns: undefined
       }
       run_mp_reconcile: { Args: Record<PropertyKey, never>; Returns: number }
       set_stock_cost: {
