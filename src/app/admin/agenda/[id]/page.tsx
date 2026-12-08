@@ -10,6 +10,9 @@ import { KINDS, STATUS, hourLabel, type AppointmentKind, type AppointmentStatus 
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { saveAppointmentNotes, setAppointmentStatus, updateAppointment } from "../actions";
 import { AppointmentForm } from "../form";
+import { PersonLink } from "@/components/admin/person-link";
+import { AttachmentsBlock } from "@/components/admin/attachments-block";
+import { loadAttachments } from "@/lib/attachments";
 
 export const metadata = { title: "Compromisso" };
 const FLOW: AppointmentStatus[] = ["agendado", "em_andamento", "concluido", "cancelado"];
@@ -43,6 +46,7 @@ export default async function CompromissoPage({
   const team = staffIds.map(nameOf);
   const storeName = (a as unknown as { store: { name: string } | null }).store?.name ?? "Intell";
   const quote = (a as unknown as { quote: { id: string; code: string } | null }).quote;
+  const attachments = quote ? await loadAttachments("quote", quote.id) : []; // anexos do pedido (0072/0073)
   const kind = KINDS[a.kind as AppointmentKind];
   const status = a.status as AppointmentStatus;
   const start = new Date(a.starts_at);
@@ -77,6 +81,7 @@ export default async function CompromissoPage({
               <div><dt className="text-muted">WhatsApp</dt><dd>{a.customer_whatsapp ? formatWhatsapp(a.customer_whatsapp) : "—"}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted">Endereço</dt><dd>{[a.address, a.city].filter(Boolean).join(" · ") || "—"}</dd></div>
               <div><dt className="text-muted">Equipe</dt><dd>{team.join(", ") || "ninguém escalado"}</dd></div>
+              <div><dt className="text-muted">Responsável</dt><dd>{a.responsible_id ? <PersonLink id={a.responsible_id} name={nameOf(a.responsible_id)} /> : "—"}</dd></div>
               <div><dt className="text-muted">Pedido de orçamento</dt><dd>{quote ? <Link href={`/admin/solar/${quote.id}`} className="font-semibold text-blue-700 hover:underline">{quote.code}</Link> : "—"}</dd></div>
             </dl>
             {a.customer_whatsapp && (
@@ -107,6 +112,11 @@ export default async function CompromissoPage({
         <div className="space-y-4">
           <Card className="p-5">
             <h2 className="text-[15px] font-semibold">Andamento</h2>
+            {(status === "agendado" || status === "em_andamento") && end.getTime() < Date.now() && (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-900">
+                ⏰ Já passou do horário. Atualize: concluído, em andamento, ou remarque.
+              </p>
+            )}
             {canStatus ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {FLOW.map((s) => (
@@ -127,6 +137,13 @@ export default async function CompromissoPage({
               {canStatus && <button className={`${btn("dark", "sm")} mt-2`}>Salvar observações</button>}
             </form>
           </Card>
+          {quote && (
+            <Card className="p-5">
+              <h2 className="text-[15px] font-semibold">Anexos do pedido {quote.code}</h2>
+              <p className="mt-1 text-[12.5px] text-muted">Ao concluir a instalação, anexe a assinatura do cliente. Fica também no orçamento.</p>
+              <AttachmentsBlock target="quote" id={quote.id} items={attachments} canEdit={canStatus} defaultKind="assinatura" />
+            </Card>
+          )}
         </div>
       </div>
     </>

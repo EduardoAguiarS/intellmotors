@@ -16,6 +16,8 @@ import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 import { STORE_COLUMNS, storeAddress, type Store } from "@/lib/stores";
 import { Authorship } from "@/components/admin/authorship";
 import { PersonLink } from "@/components/admin/person-link";
+import { AttachmentsBlock } from "@/components/admin/attachments-block";
+import { loadAttachments } from "@/lib/attachments";
 import { actorNames } from "@/lib/authorship";
 
 type Order = {
@@ -84,6 +86,7 @@ export default async function PedidoAdminPage({
   // vendedor da venda (0066)
   const sellers = await sellersOf(o.store_id);
   const canSeller = canChangeSeller(staff, o);
+  const attachments = await loadAttachments("order", o.id); // anexos da venda (0072)
   const sellerNames = new Map(sellers.map((s) => [s.user_id, s.name]));
   let sellerName = o.seller_id ? sellers.find((s) => s.user_id === o.seller_id)?.name ?? null : null;
   if (o.seller_id && !sellerName) {
@@ -308,6 +311,11 @@ export default async function PedidoAdminPage({
 
         {/* lateral: cliente, entrega, cancelar */}
         <div className="space-y-5 xl:sticky xl:top-6">
+          <Card className="p-6">
+            <Section first title="Anexos" desc="Recibo de papel, comprovante de pagamento, contrato, assinatura…">
+              <AttachmentsBlock target="order" id={o.id} items={attachments} canEdit={canWrite} />
+            </Section>
+          </Card>
           <Card className="p-6">
             <Section first title="Vendedor" desc={o.channel === "manual" ? undefined : "Compra feita pelo cliente no site."}>
               <p className="mt-2 text-sm">{sellerName ? <b><PersonLink id={o.seller_id} name={sellerName} /></b> : <span className="text-muted">Sem vendedor</span>}</p>
