@@ -185,3 +185,26 @@ export const isSiteStoreConfirmed = cache(async (): Promise<boolean> => {
   }
   return false;
 });
+
+/**
+ * Produto em outra loja (08/12/2026): lojas que vendem pelo site e têm saldo das variações pedidas.
+ * Usado quando a opção acabou na loja escolhida: a página oferece "Comprar desta loja".
+ */
+export async function otherStoresStock(variantIds: string[], stores: Store[]) {
+  if (!variantIds.length || !stores.length) return [];
+  const { data } = await createServiceClient()
+    .from("store_stock")
+    .select("store_id, variant_id, stock, reserved")
+    .in("variant_id", variantIds)
+    .in("store_id", stores.map((s) => s.id));
+  const byStore = new Map<string, { store: Store; items: { variantId: string; available: number }[] }>();
+  for (const r of data ?? []) {
+    const available = r.stock - r.reserved;
+    const store = stores.find((s) => s.id === r.store_id);
+    if (available <= 0 || !store) continue;
+    const e = byStore.get(store.id) ?? { store, items: [] };
+    e.items.push({ variantId: r.variant_id, available });
+    byStore.set(store.id, e);
+  }
+  return [...byStore.values()];
+}
