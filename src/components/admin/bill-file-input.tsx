@@ -12,7 +12,14 @@ const size = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))}
  * (8–15 MB) é reduzida no navegador antes de enviar, como no formulário do site; PDF acima de 5 MB é recusado aqui,
  * sem perder o que já foi digitado.
  */
-export function BillFileInput({ name = "bill" }: { name?: string }) {
+const WORD = ["application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+
+export function BillFileInput({
+  name = "bill",
+  docs = false,
+  label = "Enviar foto ou PDF da conta",
+}: { name?: string; docs?: boolean; label?: string }) {
+  const types = docs ? [...TYPES, ...WORD] : TYPES;
   const [chosen, setChosen] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +45,7 @@ export function BillFileInput({ name = "bill" }: { name?: string }) {
         setBusy(false);
       }
     }
-    if (!TYPES.includes(out.type)) return fail("Use foto (JPG, PNG ou WEBP) ou PDF.");
+    if (!types.includes(out.type)) return fail(docs ? "Use foto (JPG, PNG, WEBP), PDF ou Word." : "Use foto (JPG, PNG ou WEBP) ou PDF.");
     if (out.size > MAX) return fail(`O arquivo tem ${size(out.size)} e o limite é 5 MB. Mande um PDF menor ou uma foto.`);
     if (out !== f) {
       const dt = new DataTransfer();
@@ -70,14 +77,14 @@ export function BillFileInput({ name = "bill" }: { name?: string }) {
       >
         <span aria-hidden className="text-xl">{chosen ? "✅" : "📎"}</span>
         <span className="min-w-0">
-          <b className="block truncate">{busy ? "Reduzindo a foto…" : chosen ?? "Enviar foto ou PDF da conta"}</b>
+          <b className="block truncate">{busy ? "Reduzindo a foto…" : chosen ?? label}</b>
           <span className="block text-xs text-muted">{chosen ? "Clique para trocar o arquivo" : "Tire a foto na hora (celular) ou escolha um arquivo"}</span>
         </span>
         <input
           ref={ref}
           type="file"
           name={name}
-          accept="image/jpeg,image/png,image/webp,application/pdf"
+          accept={docs ? "image/jpeg,image/png,image/webp,application/pdf,.doc,.docx" : "image/jpeg,image/png,image/webp,application/pdf"}
           onChange={onChange}
           disabled={busy}
           className="sr-only"

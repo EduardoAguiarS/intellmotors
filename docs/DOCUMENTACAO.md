@@ -359,6 +359,27 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 07/12/2026: agenda com responsável, cobrança de atraso e assinatura (migration 0073)
+
+- Compromisso ganha **Responsável** (uma pessoa da loja, além da equipe escalada), que recebe aviso ao ser definido.
+- **Atraso:** se passa 30 min do fim sem atualizar o status, a agenda mostra "⏰ atualize", o painel avisa "X
+compromisso(s) passaram do horário" e o responsável e a equipe recebem UM aviso no celular. Ninguém muda o status sozinho.
+- Painel: "compromissos hoje" não conta mais os concluídos.
+- Instalação ligada a um orçamento: a tela da Agenda mostra os **anexos do pedido**, já com "Assinatura do cliente"
+escolhido; a equipe escalada pode anexar. O orçamento avisa "falta a assinatura" depois que a instalação dá baixa.
+- Arquivos: supabase/migrations/0073_agenda_responsavel_atraso.sql, admin/agenda (form, actions, [id], lista),
+area-homes.tsx, app/admin/anexos/actions.ts. Teste: tests/db/agenda-atraso.test.ts.
+
+### 07/12/2026: anexos da venda (migration 0072)
+
+- Pedido e orçamento solar → quadro **Anexos**: recibo de papel, comprovante de pagamento, contrato, assinatura do cliente,
+nota fiscal ou outro, em foto, PDF ou Word (até 5 MB; foto do celular é reduzida antes de enviar). Foto aparece em
+miniatura, PDF abre ali mesmo ("Ver o PDF aqui"), Word é para baixar. Tirar pede confirmação.
+- Arquivos privados (bucket sale-files, links que valem 1 hora). Quem vê os anexos é quem vê a venda (loja e sigilo
+entre vendedores, 0072, testado).
+- Arquivos: supabase/migrations/0072_anexos.sql, lib/attachments.ts, app/admin/anexos/actions.ts,
+components/admin/attachments-block.tsx. Teste: tests/db/anexos.test.ts.
+
 ### 07/12/2026: parcelas, o que comprar detalhado e comprovante digital (migration 0071)
 
 - Forma de pagamento: **Parcelas** sempre à mostra, começando em **À vista** (cartão de crédito, boleto e financiamento

@@ -83,7 +83,7 @@ export default async function AgendaPage({
       {compact ? null : <span className="font-semibold">{a.title}</span>}
       {!compact && (
         <span className="mt-0.5 block text-[11.5px] opacity-75">
-          {[a.city, STATUS[a.status].label, a.staff.map((s) => names.get(s.user_id)).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+          {[a.city, (a.status === "agendado" || a.status === "em_andamento") && new Date((a as { ends_at?: string }).ends_at ?? a.starts_at) < new Date() ? "⏰ atualize" : STATUS[a.status].label, a.staff.map((s) => names.get(s.user_id)).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
         </span>
       )}
       {compact && <span className="block truncate">{a.title}</span>}

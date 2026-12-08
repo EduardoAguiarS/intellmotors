@@ -36,6 +36,8 @@ async function readForm(fd: FormData, back: string) {
   const title = txt(fd, "title", 160) || [KINDS[kind!].label, customer_name ?? city].filter(Boolean).join(" · ");
   const quoteId = txt(fd, "quote_id", 40) || null;
   const people = [...new Set(fd.getAll("staff").map(String).filter((s) => /^[0-9a-f-]{36}$/.test(s)))];
+  const respRaw = txt(fd, "responsible_id", 40);
+  const responsible_id = /^[0-9a-f-]{36}$/.test(respRaw) ? respRaw : null;
   return {
     staff: staff!,
     people,
@@ -51,6 +53,7 @@ async function readForm(fd: FormData, back: string) {
       starts_at: start!.toISOString(),
       ends_at: new Date(+start! + hours * 3600_000).toISOString(),
       notes: txt(fd, "notes", 4000) || null,
+      responsible_id,
     },
   };
 }

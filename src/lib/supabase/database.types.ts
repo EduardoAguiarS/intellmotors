@@ -76,8 +76,10 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["appointment_kind"]
           notes: string | null
+          overdue_notified_at: string | null
           quote_id: string | null
           rescheduled_count: number
+          responsible_id: string | null
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           store_id: string
@@ -98,8 +100,10 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["appointment_kind"]
           notes?: string | null
+          overdue_notified_at?: string | null
           quote_id?: string | null
           rescheduled_count?: number
+          responsible_id?: string | null
           starts_at: string
           status?: Database["public"]["Enums"]["appointment_status"]
           store_id: string
@@ -118,8 +122,10 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["appointment_kind"]
           notes?: string | null
+          overdue_notified_at?: string | null
           quote_id?: string | null
           rescheduled_count?: number
+          responsible_id?: string | null
           starts_at?: string
           status?: Database["public"]["Enums"]["appointment_status"]
           store_id?: string
@@ -1616,6 +1622,61 @@ export type Database = {
         }
         Relationships: []
       }
+      sale_attachments: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          mime: string
+          name: string
+          order_id: string | null
+          path: string
+          quote_id: string | null
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          mime: string
+          name: string
+          order_id?: string | null
+          path: string
+          quote_id?: string | null
+          size_bytes: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          mime?: string
+          name?: string
+          order_id?: string | null
+          path?: string
+          quote_id?: string | null
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_attachments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_attachments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "solar_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_release_requests: {
         Row: {
           admin_note: string | null
@@ -2932,6 +2993,10 @@ export type Database = {
           >
         }
         Returns: string
+      }
+      appointments_overdue_check: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       appointments_reminder: {
         Args: Record<PropertyKey, never>

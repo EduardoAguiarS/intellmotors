@@ -103,7 +103,7 @@ export async function SolarHome({ staff }: { staff: Staff }) {
   // agenda: RLS mostra tudo para quem tem a área "Agenda" e só os próprios para o instalador escalado
   let qAppts = supabase
     .from("appointments")
-    .select("id, kind, status, title, city, starts_at, staff:appointment_staff(user_id)")
+    .select("id, kind, status, title, city, starts_at, ends_at, staff:appointment_staff(user_id)")
     .gte("starts_at", today.toISOString())
     .lt("starts_at", weekEnd.toISOString())
     .neq("status", "cancelado")
@@ -142,12 +142,15 @@ export async function SolarHome({ staff }: { staff: Staff }) {
   const won30 = quotes.filter((x) => x.status === "won" && after(x.updated_at, since)).length;
 
   const appts = (apptsData ?? []) as unknown as Appt[];
-  const todayCount = appts.filter((a) => new Date(a.starts_at) < tomorrow).length;
+  const todayCount = appts.filter((a) => new Date(a.starts_at) < tomorrow && a.status !== "concluido").length;
+  // passou do horário sem atualizar o status (0073)
+  const overdue = appts.filter((a) => (a.status === "agendado" || a.status === "em_andamento") && new Date((a as { ends_at?: string }).ends_at ?? a.starts_at) < now).length;
 
   const actions: Action[] = [];
   if (seesQuotes && unassigned)
     actions.push({ tone: "bad", icon: "📥", text: <><b>{unassigned} pedido(s) novo(s)</b> sem ninguém atendendo</>, href: "/admin/solar?aba=new" });
   if (todayCount) actions.push({ tone: "info", icon: "📅", text: <><b>{todayCount} compromisso(s)</b> hoje na agenda</>, href: "/admin/agenda" });
+  if (overdue) actions.push({ tone: "bad", icon: "⏰", text: <><b>{overdue} compromisso(s)</b> passaram do horário: atualize o status</>, href: "/admin/agenda" });
   if (seesQuotes && sent)
     actions.push({ tone: "warn", icon: "⏳", text: <><b>{sent} orçamento(s) enviado(s)</b> esperando a resposta do cliente</>, href: "/admin/solar?aba=sent" });
   if (missingUnits)

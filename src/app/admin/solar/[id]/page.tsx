@@ -10,6 +10,8 @@ import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type 
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { MoneyInput } from "@/components/admin/money-input";
 import { loadSolarMaterials } from "@/lib/solar-materials";
+import { AttachmentsBlock } from "@/components/admin/attachments-block";
+import { loadAttachments } from "@/lib/attachments";
 import { PAY_WITH, payLabel } from "@/lib/sale-payment";
 import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, setSolarPayment, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
 import { sellersOf } from "@/lib/sellers";
@@ -57,6 +59,7 @@ export default async function SolarDetailPage({
   // materiais do orçamento (0067): kit + peças avulsas, valor sugerido e opções com o estoque da loja do pedido
   const materials = await loadSolarMaterials(q.id, q.store_id, q.product_id);
   const installed = kitParts.some((p) => p.status === "baixado");
+  const attachments = await loadAttachments("quote", q.id); // anexos da venda (0072)
   let partsCost: number | null = null;
   if (canCost && kitParts.some((p) => p.status === "baixado")) {
     const { data: movs } = await sb.from("inventory_movements").select("quantity, unit_cost_cents").eq("solar_quote_id", q.id).lt("quantity", 0);
@@ -231,6 +234,14 @@ export default async function SolarDetailPage({
               </form>
             )}
             {installed && <p className="mt-3 text-[12.5px] text-muted">A instalação já foi concluída: os materiais não mudam mais.</p>}
+          </Card>
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">Anexos</h2>
+            <p className="mt-1 text-[12.5px] text-muted">Conta, contrato, comprovante de pagamento, assinatura do cliente na instalação…</p>
+            {installed && !attachments.some((x) => x.kind === "assinatura") && (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-900">✍️ Instalação concluída e falta a assinatura do cliente.</p>
+            )}
+            <AttachmentsBlock target="quote" id={q.id} items={attachments} canEdit={writable} />
           </Card>
         </div>
 

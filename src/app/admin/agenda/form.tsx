@@ -16,6 +16,7 @@ export type FormDefaults = {
   ends_at?: string | null;
   notes?: string | null;
   staff?: string[];
+  responsible_id?: string | null;
 };
 
 /** Formulário de compromisso (novo e editar). */
@@ -89,6 +90,14 @@ export function AppointmentForm({
         )}
         <p className="mt-1 text-[12px] text-muted">Quem for escalado recebe aviso no celular e o lembrete na véspera.</p>
       </div>
+      <Field label="Responsável" hint="Recebe a cobrança se o compromisso passar do horário sem atualizar o status.">
+        <select name="responsible_id" defaultValue={defaults.responsible_id ?? ""} className={inputCls}>
+          <option value="">Sem responsável (avisa a equipe escalada)</option>
+          {people.map((p) => (
+            <option key={p.user_id} value={p.user_id}>{p.name}</option>
+          ))}
+        </select>
+      </Field>
       <Field label="Observações" hint="Material, acesso ao telhado, ponto de referência…">
         <textarea name="notes" rows={3} maxLength={4000} defaultValue={defaults.notes ?? ""} className={inputCls} />
       </Field>
