@@ -359,6 +359,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: comissão paga e instalação reaberta (migration 0076)
+
+- **Desempenho → Equipe (Visão geral):** coluna **Pagamento**. Depois que o mês termina, o gestor clica **Marcar pago**
+(com confirmação); fica "✅ pago em …". Se a comissão de um mês já pago mudar depois (vendedor trocado, venda
+cancelada), a diferença aparece como **ajuste pendente** e entra no próximo pagamento; o mês antigo fica acertado.
+- Trocar o vendedor (pedido) ou o responsável (orçamento solar) de um mês já pago **pede confirmação**.
+- **Reabrir uma instalação concluída** (ou cancelar depois de concluída) devolve as peças ao estoque e, com o pedido
+ainda Fechado, volta a reservá-las para ele.
+- Arquivos: supabase/migrations/0076_comissao_paga_instalacao_reaberta.sql, lib/commission-payouts.ts, admin/desempenho,
+admin/pedidos/[id], admin/solar/[id]. Teste: tests/db/comissao-paga.test.ts.
+
 ### 08/12/2026: segurança S2 a S4 (menos a proteção contra robôs)
 
 - **Verificação em duas etapas** no painel (aplicativo autenticador): obrigatória para Superadmin e para quem edita Equipe

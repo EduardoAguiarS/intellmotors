@@ -439,6 +439,55 @@ export type Database = {
         }
         Relationships: []
       }
+      commission_payouts: {
+        Row: {
+          adjustment_cents: number
+          commission_cents: number
+          min_kind: string
+          min_value: number
+          mob_bp: number
+          mob_cents: number
+          month: string
+          paid_at: string
+          paid_by: string | null
+          sales_count: number
+          sol_bp: number
+          sol_cents: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_cents?: number
+          commission_cents: number
+          min_kind?: string
+          min_value?: number
+          mob_bp?: number
+          mob_cents?: number
+          month: string
+          paid_at?: string
+          paid_by?: string | null
+          sales_count?: number
+          sol_bp?: number
+          sol_cents?: number
+          user_id: string
+        }
+        Update: {
+          adjustment_cents?: number
+          commission_cents?: number
+          min_kind?: string
+          min_value?: number
+          mob_bp?: number
+          mob_cents?: number
+          month?: string
+          paid_at?: string
+          paid_by?: string | null
+          sales_count?: number
+          sol_bp?: number
+          sol_cents?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       coupon_redemptions: {
         Row: {
           coupon_id: string
@@ -3319,6 +3368,10 @@ export type Database = {
       }
       solar_quote_reserve_parts: {
         Args: { p_quote: string }
+        Returns: undefined
+      }
+      solar_quote_unconsume_parts: {
+        Args: { p_actor: string; p_quote: string }
         Returns: undefined
       }
       transfer_stock: {

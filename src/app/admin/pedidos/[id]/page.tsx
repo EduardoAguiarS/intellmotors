@@ -16,6 +16,7 @@ import { canSeeStore, getStoreScope } from "@/lib/admin-store";
 import { STORE_COLUMNS, storeAddress, type Store } from "@/lib/stores";
 import { Authorship } from "@/components/admin/authorship";
 import { PersonLink } from "@/components/admin/person-link";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { AttachmentsBlock } from "@/components/admin/attachments-block";
 import { loadAttachments } from "@/lib/attachments";
 import { actorNames } from "@/lib/authorship";
@@ -89,6 +90,11 @@ export default async function PedidoAdminPage({
   const canSeller = canChangeSeller(staff, o);
   const attachments = await loadAttachments("order", o.id); // anexos da venda (0072)
   const sellerNames = new Map(sellers.map((s) => [s.user_id, s.name]));
+  // comissão do mês da venda já paga ao vendedor atual (0076): trocar pede confirmação (vira ajuste)
+  const saleMonth = o.paid_at ? new Date(o.paid_at).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7) : null;
+  const sellerMonthPaid =
+    !!o.seller_id && !!saleMonth &&
+    !!(await createServiceClient().from("commission_payouts").select("*", { count: "exact", head: true }).eq("user_id", o.seller_id).eq("month", saleMonth)).count;
   let sellerName = o.seller_id ? sellers.find((s) => s.user_id === o.seller_id)?.name ?? null : null;
   if (o.seller_id && !sellerName) {
     const { data: sp } = await createServiceClient().from("staff_users").select("display_name").eq("user_id", o.seller_id).maybeSingle();
@@ -341,7 +347,11 @@ export default async function PedidoAdminPage({
                       <option key={s.user_id} value={s.user_id}>{s.name}</option>
                     ))}
                   </select>
-                  <SubmitButton className={btn("default", "sm")}>{o.seller_id ? "Trocar" : "Atribuir"}</SubmitButton>
+                  {sellerMonthPaid ? (
+                    <ConfirmSubmit message="A comissão deste mês já foi paga. A diferença entra como ajuste no próximo pagamento. Trocar mesmo assim?" className={btn("default", "sm")}>Trocar</ConfirmSubmit>
+                  ) : (
+                    <SubmitButton className={btn("default", "sm")}>{o.seller_id ? "Trocar" : "Atribuir"}</SubmitButton>
+                  )}
                 </form>
               )}
             </Section>

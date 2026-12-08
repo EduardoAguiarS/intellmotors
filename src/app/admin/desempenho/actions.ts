@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { parseBRL } from "@/lib/format";
-import { pctToBp } from "@/lib/commission";
+import { commissionOf, monthRange, pctToBp } from "@/lib/commission";
+import { loadPerformance } from "@/lib/performance";
+import { earlierPayouts, recalcOf } from "@/lib/commission-payouts";
 
 /** Salário, comissão, mínimo e meta de uma pessoa (0069). Só o gestor: "ver a equipe toda" + editar Equipe. */
 export async function saveCompensation(userId: string, fd: FormData) {
@@ -56,4 +58,59 @@ export async function saveCompensation(userId: string, fd: FormData) {
   });
   revalidatePath("/admin/desempenho");
   redirect(`/admin/desempenho?ok=${encodeURIComponent("Metas e comissão salvas.")}`);
+}
+
+/**
+ * Marca a comissão do mês como paga (0076). Leva junto os ajustes de meses já pagos (que ficam acertados).
+ * Só o gestor e só depois que o mês terminou.
+ */
+export async function markCommissionPaid(userId: string, ym: string) {
+  const back = (k: "ok" | "erro", m: string): never => redirect(`/admin/desempenho?mes=${ym}&${k}=${encodeURIComponent(m)}`);
+  const me = await getStaff();
+  if (!me || !can(me, "staff", "team") || !can(me, "staff", "write")) return back("erro", "Só o gestor marca comissão como paga.");
+  const m = monthRange(ym);
+  if (m.ym !== ym || m.current) return back("erro", "A comissão só é paga depois que o mês termina.");
+  const db = createServiceClient();
+  const { data: c } = await db.from("staff_compensation").select("*").eq("user_id", userId).maybeSingle();
+  if (!c) return back("erro", "Configure a comissão da pessoa antes.");
+  const perf = await loadPerformance([userId], m);
+  const s = perf.get(userId) ?? { mobCents: 0, solCents: 0, count: 0 };
+  const commission = commissionOf(s, c).cents;
+  // ajustes: meses já pagos cuja comissão mudou depois; entram agora e o mês antigo fica acertado
+  let adjustment = 0;
+  for (const r of await earlierPayouts([userId], ym)) {
+    const ps = (await loadPerformance([userId], monthRange(r.month))).get(userId);
+    const now = recalcOf(r, ps);
+    if (now === r.commission_cents) continue;
+    adjustment += now - r.commission_cents;
+    await db
+      .from("commission_payouts")
+      .update({ commission_cents: now, mob_cents: ps?.mobCents ?? 0, sol_cents: ps?.solCents ?? 0, sales_count: ps?.count ?? 0 })
+      .eq("user_id", userId)
+      .eq("month", r.month);
+  }
+  const { error } = await db.from("commission_payouts").insert({
+    user_id: userId,
+    month: ym,
+    commission_cents: commission,
+    adjustment_cents: adjustment,
+    mob_cents: s.mobCents,
+    sol_cents: s.solCents,
+    sales_count: s.count,
+    mob_bp: c.commission_mob_bp,
+    sol_bp: c.commission_sol_bp,
+    min_kind: c.min_kind,
+    min_value: c.min_value,
+    paid_by: me.user_id,
+  });
+  if (error) return back("erro", error.code === "23505" ? "Esse mês já está marcado como pago." : error.message);
+  await db.from("audit_log").insert({
+    actor: me.user_id,
+    action: "staff.commission_paid",
+    entity: "commission_payouts",
+    entity_id: userId,
+    data: { month: ym, commission_cents: commission, adjustment_cents: adjustment },
+  });
+  revalidatePath("/admin/desempenho");
+  return back("ok", "Comissão marcada como paga.");
 }
