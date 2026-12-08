@@ -695,6 +695,10 @@ export type Database = {
           actor: string | null
           created_at: string | null
           id: number
+          invoice_mime: string | null
+          invoice_name: string | null
+          invoice_number: string | null
+          invoice_path: string | null
           note: string | null
           order_id: string | null
           quantity: number
@@ -710,6 +714,10 @@ export type Database = {
           actor?: string | null
           created_at?: string | null
           id?: number
+          invoice_mime?: string | null
+          invoice_name?: string | null
+          invoice_number?: string | null
+          invoice_path?: string | null
           note?: string | null
           order_id?: string | null
           quantity: number
@@ -724,6 +732,10 @@ export type Database = {
           actor?: string | null
           created_at?: string | null
           id?: number
+          invoice_mime?: string | null
+          invoice_name?: string | null
+          invoice_number?: string | null
+          invoice_path?: string | null
           note?: string | null
           order_id?: string | null
           quantity?: number
@@ -969,6 +981,7 @@ export type Database = {
           discount_cents: number
           id: string
           interest_free_installments: number | null
+          invoice_number: string | null
           max_installments: number | null
           note: string | null
           number: number
@@ -1005,6 +1018,7 @@ export type Database = {
           discount_cents?: number
           id?: string
           interest_free_installments?: number | null
+          invoice_number?: string | null
           max_installments?: number | null
           note?: string | null
           number?: number
@@ -1040,6 +1054,7 @@ export type Database = {
           discount_cents?: number
           id?: string
           interest_free_installments?: number | null
+          invoice_number?: string | null
           max_installments?: number | null
           note?: string | null
           number?: number
@@ -2033,6 +2048,7 @@ export type Database = {
           email: string | null
           handled_by: string | null
           id: string
+          invoice_number: string | null
           legal_version: string | null
           lost_reason: string | null
           message: string | null
@@ -2072,6 +2088,7 @@ export type Database = {
           email?: string | null
           handled_by?: string | null
           id?: string
+          invoice_number?: string | null
           legal_version?: string | null
           lost_reason?: string | null
           message?: string | null
@@ -2110,6 +2127,7 @@ export type Database = {
           email?: string | null
           handled_by?: string | null
           id?: string
+          invoice_number?: string | null
           legal_version?: string | null
           lost_reason?: string | null
           message?: string | null
@@ -3075,6 +3093,7 @@ export type Database = {
           discount_cents: number
           id: string
           interest_free_installments: number | null
+          invoice_number: string | null
           max_installments: number | null
           note: string | null
           number: number
@@ -3124,6 +3143,7 @@ export type Database = {
           discount_cents: number
           id: string
           interest_free_installments: number | null
+          invoice_number: string | null
           max_installments: number | null
           note: string | null
           number: number

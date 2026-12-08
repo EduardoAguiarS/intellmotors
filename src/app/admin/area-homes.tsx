@@ -10,6 +10,8 @@ const PAID = ["paid", "preparing", "ready_for_pickup", "out_for_delivery", "deli
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 import { Card, btn } from "@/components/admin/ui";
 import { PushNudge } from "@/components/admin/push-settings";
+import { AreaChart, DASH_COLORS, DashCard, KpiCard, Legend, ProgressRow, deltaBadge } from "@/components/admin/dash";
+import { shiftMonth } from "@/lib/commission";
 
 /*
  * Telas iniciais do painel por área (ROADMAP A4): Solar e Geral. A de Mobilidade continua em page.tsx.
@@ -248,119 +250,285 @@ const SHORTCUTS = [
   { href: "/admin/config", icon: "⚙️", label: "Configurações", desc: "Pix, parcelas, prazos e selo do dono.", module: "settings" },
 ];
 
-/** Tela inicial de ⚙️ Geral: o que precisa de ação e atalhos das telas gerais. */
+/** Tela inicial de ⚙️ Geral (visual novo de 08/12/2026): dia e mês, o que precisa de ação, receita, metas, agenda e últimas vendas. */
 export async function GeralHome({ staff }: { staff: Staff }) {
   const supabase = await createClient();
   const scope = await getStoreScope(staff.user_id);
   const ids = storeFilterIds(scope);
   const storeLabel = scope.multi || !scope.canAll ? scope.current?.name ?? "todas as lojas" : null;
-
-  let qTickets = supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true");
-  if (ids) qTickets = qTickets.in("store_id", ids);
-  const { count: tickets } = can(staff, "support", "read") ? await qTickets : { count: 0 };
-
-  const actions: Action[] = [];
-  if (tickets) actions.push({ tone: "warn", icon: "🛠️", text: <><b>{tickets} chamado(s)</b> abertos ou com mensagem nova</>, href: "/admin/suporte" });
-  const links = SHORTCUTS.filter((s) => can(staff, s.module, "read"));
-
-  // visão do mês (0065): mobilidade (pedidos pagos) + energia solar (valor fechado), contra as metas das lojas
-  const month = monthInfo();
   const seesMob = can(staff, "orders", "read");
   const seesSol = can(staff, "solar", "read");
+  const seesAgenda = can(staff, "agenda", "read");
+  const canGoals = can(staff, "stores", "write");
+
+  // datas no horário de Brasília
+  const now = new Date();
+  const today = now.toLocaleDateString("sv-SE", { timeZone: TZ });
+  const DAY = 86400000;
+  const todayStart = new Date(`${today}T00:00:00-03:00`);
+  const tomorrow = new Date(todayStart.getTime() + DAY);
+  const yesterday = new Date(todayStart.getTime() - DAY);
+  const monthStart = new Date(`${today.slice(0, 7)}-01T00:00:00-03:00`);
+  const prevMonthStart = new Date(`${shiftMonth(today.slice(0, 7), -1)}-01T00:00:00-03:00`);
+  const prevSamePoint = new Date(prevMonthStart.getTime() + (now.getTime() - monthStart.getTime()));
+  const dayOfMonth = Number(today.slice(8, 10));
+  const daysInMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate();
+  const monthLabel = now.toLocaleDateString("pt-BR", { timeZone: TZ, month: "long" });
+
   let qO = supabase
     .from("orders")
-    .select("store_id, total_cents, status, paid_at, created_at")
-    .gte("created_at", new Date(month.start.getTime() - 15 * 86400000).toISOString())
+    .select("id, number, store_id, total_cents, status, paid_at, created_at, items:order_items(product_name)")
+    .gte("created_at", new Date(prevMonthStart.getTime() - 15 * DAY).toISOString())
     .limit(5000);
-  let qS = supabase.from("solar_quotes").select("store_id, closed_cents, closed_at").eq("status", "won").gte("closed_at", month.start.toISOString()).limit(5000);
+  let qS = supabase.from("solar_quotes").select("id, code, name, store_id, closed_cents, closed_at").eq("status", "won").gte("closed_at", prevMonthStart.toISOString()).limit(5000);
+  let qOpen = supabase.from("solar_quotes").select("status, handled_by").in("status", ["new", "analyzing", "sent"]).limit(5000);
+  let qSep = supabase.from("orders").select("status").in("status", ["paid", "preparing", "ready_for_pickup", "out_for_delivery"]).limit(5000);
   let qG = supabase.from("store_goals").select("store_id, mobilidade_cents, solar_cents");
+  let qA = supabase
+    .from("appointments")
+    .select("id, kind, status, title, city, starts_at, ends_at")
+    .gte("starts_at", new Date(now.getTime() - 14 * DAY).toISOString())
+    .lt("starts_at", tomorrow.toISOString())
+    .neq("status", "cancelado")
+    .order("starts_at")
+    .limit(500);
+  let qP = supabase.from("solar_quote_parts").select("quote_id, needed, reserved").eq("status", "reservado").limit(5000);
+  let qT = supabase.from("support_tickets").select("*", { count: "exact", head: true }).or("status.eq.open,staff_unread.eq.true");
   if (ids) {
     qO = qO.in("store_id", ids);
     qS = qS.in("store_id", ids);
+    qOpen = qOpen.in("store_id", ids);
+    qSep = qSep.in("store_id", ids);
     qG = qG.in("store_id", ids);
+    qA = qA.in("store_id", ids);
+    qP = qP.in("store_id", ids);
+    qT = qT.in("store_id", ids);
   }
-  const [{ data: oRows }, { data: sRows }, { data: gRows }] = await Promise.all([
-    seesMob ? qO : Promise.resolve({ data: null }),
-    seesSol ? qS : Promise.resolve({ data: null }),
-    qG,
+  const rows = async <T,>(on: boolean, q: PromiseLike<{ data: T[] | null }>) => (on ? ((await q).data ?? []) : []);
+  const [orders, wins, openQ, sepO, goals, appts, parts, tickets] = await Promise.all([
+    rows(seesMob, qO),
+    rows(seesSol, qS),
+    rows(seesSol, qOpen),
+    rows(seesMob, qSep),
+    rows(true, qG),
+    rows(seesAgenda, qA),
+    rows(seesSol, qP),
+    can(staff, "support", "read") ? qT.then((r) => r.count ?? 0) : Promise.resolve(0),
   ]);
-  const byStore = new Map<string, { mob: number; sol: number }>();
-  const bump = (id: string, k: "mob" | "sol", v: number) => {
-    const c = byStore.get(id) ?? { mob: 0, sol: 0 };
-    c[k] += v;
-    byStore.set(id, c);
-  };
-  for (const o of oRows ?? []) if (PAID.includes(o.status) && new Date(o.paid_at ?? o.created_at ?? 0) >= month.start) bump(o.store_id, "mob", o.total_cents);
-  for (const q of sRows ?? []) bump(q.store_id, "sol", q.closed_cents ?? 0);
-  const goalOf = new Map((gRows ?? []).map((g) => [g.store_id, g]));
-  const mobTotal = [...byStore.values()].reduce((n, c) => n + c.mob, 0);
-  const solTotal = [...byStore.values()].reduce((n, c) => n + c.sol, 0);
-  const goalMob = (gRows ?? []).reduce((n, g) => n + (g.mobilidade_cents ?? 0), 0) || null;
-  const goalSol = (gRows ?? []).reduce((n, g) => n + (g.solar_cents ?? 0), 0) || null;
-  const goalTotal = (seesMob ? goalMob ?? 0 : 0) + (seesSol ? goalSol ?? 0 : 0) || null;
+
+  // vendas: Mobilidade pela data do pagamento; Solar pela data do fechamento
+  type Sale = { at: Date; cents: number; area: "mob" | "sol"; label: string; href: string };
+  const sales: Sale[] = [];
+  for (const o of orders)
+    if (PAID.includes(o.status))
+      sales.push({
+        at: new Date(o.paid_at ?? o.created_at ?? 0),
+        cents: o.total_cents,
+        area: "mob",
+        label: `#${o.number} · ${(o.items as { product_name: string }[] | null)?.[0]?.product_name ?? "pedido"}`,
+        href: `/admin/pedidos/${o.id}`,
+      });
+  for (const q of wins)
+    if (q.closed_at) sales.push({ at: new Date(q.closed_at), cents: q.closed_cents ?? 0, area: "sol", label: `${q.code ?? "Solar"} · ${q.name}`, href: `/admin/solar/${q.id}` });
+  const sum = (from: Date, to: Date, area?: "mob" | "sol") =>
+    sales.filter((s) => s.at >= from && s.at < to && (!area || s.area === area)).reduce((n, s) => n + s.cents, 0);
+  const daysOf = (start: Date, count: number) => Array.from({ length: count }, (_, i) => new Date(start.getTime() + i * DAY));
+  const perDay = (days: Date[], area?: "mob" | "sol") => days.map((d) => sum(d, new Date(d.getTime() + DAY), area));
+  const monthDays = daysOf(monthStart, dayOfMonth);
+  const last7 = daysOf(new Date(todayStart.getTime() - 6 * DAY), 7);
+
+  const todayTotal = sum(todayStart, tomorrow);
+  const monthTotal = sum(monthStart, tomorrow);
+  const mobMonth = sum(monthStart, tomorrow, "mob");
+  const solMonth = sum(monthStart, tomorrow, "sol");
+  const openCount = openQ.length;
+  const newCount = openQ.filter((q) => q.status === "new").length;
+  const unassigned = openQ.filter((q) => q.status === "new" && !q.handled_by).length;
+  const toSeparate = sepO.filter((o) => o.status === "paid" || o.status === "preparing").length;
+  const toDeliver = sepO.length - toSeparate;
+  const overdue = appts.filter((a) => (a.status === "agendado" || a.status === "em_andamento") && new Date(a.ends_at) < now).length;
+  const todayAppts = appts.filter((a) => new Date(a.starts_at) >= todayStart);
+  const missing = parts.filter((p) => p.reserved < p.needed);
+  const missingQuotes = new Set(missing.map((p) => p.quote_id)).size;
+  const missingUnits = missing.reduce((n, p) => n + p.needed - p.reserved, 0);
+
+  const actions: Action[] = [];
+  if (overdue) actions.push({ tone: "bad", icon: "⏰", text: <><b>{overdue} compromisso(s)</b> passaram do horário: atualize o status</>, href: "/admin/agenda" });
+  if (missingQuotes) actions.push({ tone: "warn", icon: "🛒", text: <><b>{missingQuotes} pedido(s)</b> aguardando material · comprar {missingUnits}</>, href: "/admin/estoque#comprar" });
+  if (unassigned) actions.push({ tone: "info", icon: "☀️", text: <><b>{unassigned} orçamento(s) novo(s)</b> para assumir</>, href: "/admin/solar?aba=new" });
+  if (toSeparate) actions.push({ tone: "info", icon: "📦", text: <><b>{toSeparate} pedido(s)</b> para separar</>, href: "/admin/pedidos" });
+  if (tickets) actions.push({ tone: "warn", icon: "🛠️", text: <><b>{tickets} chamado(s)</b> abertos ou com mensagem nova</>, href: "/admin/suporte" });
+
+  // metas das lojas (0065) com o ritmo do mês
+  const goalMob = goals.reduce((n, g) => n + (g.mobilidade_cents ?? 0), 0);
+  const goalSol = goals.reduce((n, g) => n + (g.solar_cents ?? 0), 0);
+  const elapsed = dayOfMonth / daysInMonth;
+  const goalRow = (name: string, sold: number, goal: number, color: string) =>
+    goal ? (
+      <ProgressRow
+        key={name}
+        label={name}
+        pct={(sold / goal) * 100}
+        color={color}
+        right={`${Math.round((sold / goal) * 100)}% · ritmo ${Math.round((sold / elapsed / goal) * 100)}%`}
+      />
+    ) : null;
   const storesShown = scope.stores.filter((s) => !ids || ids.includes(s.id));
-  const canGoals = can(staff, "stores", "write");
+  const byStore = (id: string) => sales.filter((s) => s.at >= monthStart && (s.area === "mob" ? orders.some((o) => o.id === s.href.split("/").pop() && o.store_id === id) : wins.some((q) => q.id === s.href.split("/").pop() && q.store_id === id))).reduce((n, s) => n + s.cents, 0);
+  const links = SHORTCUTS.filter((s) => can(staff, s.module, "read"));
+  const series = [
+    ...(seesMob ? [{ name: "Mobilidade", color: DASH_COLORS.blue, points: perDay(monthDays, "mob") }] : []),
+    ...(seesSol ? [{ name: "Energia solar", color: DASH_COLORS.orange, points: perDay(monthDays, "sol") }] : []),
+  ];
 
   return (
     <>
       <Greeting staff={staff} area="⚙️ Geral" storeLabel={storeLabel} />
       <PushNudge />
-      {(seesMob || seesSol) && (
-        <>
-          <div className="mb-4 grid gap-3 sm:gap-4 md:grid-cols-3">
-            <GoalCard title={`Faturamento de ${month.label}`} sold={(seesMob ? mobTotal : 0) + (seesSol ? solTotal : 0)} goal={goalTotal} canEdit={canGoals} />
-            {seesMob && <GoalCard title="🛵 Mobilidade" sold={mobTotal} goal={goalMob} canEdit={canGoals} />}
-            {seesSol && <GoalCard title="☀️ Energia solar" sold={solTotal} goal={goalSol} canEdit={canGoals} />}
-          </div>
-          {storesShown.length > 1 && (
-            <Card className="mb-5 p-4 sm:p-6">
-              <h3 className="font-display text-base font-bold">Por loja · {month.label}</h3>
-              <table className="rtable mt-3 w-full text-sm">
-                <thead>
-                  <tr className="text-left text-[12px] uppercase tracking-wide text-muted">
-                    <th className="py-2 pr-3">Loja</th>
-                    {seesMob && <th className="py-2 pr-3 text-right">Mobilidade</th>}
-                    {seesSol && <th className="py-2 pr-3 text-right">Energia solar</th>}
-                    <th className="py-2 pr-3 text-right">Total</th>
-                    <th className="py-2 pr-3 text-right">% da meta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {storesShown.map((s) => {
-                    const c = byStore.get(s.id) ?? { mob: 0, sol: 0 };
-                    const g = goalOf.get(s.id);
-                    const total = (seesMob ? c.mob : 0) + (seesSol ? c.sol : 0);
-                    const goal = (seesMob ? g?.mobilidade_cents ?? 0 : 0) + (seesSol ? g?.solar_cents ?? 0 : 0);
-                    return (
-                      <tr key={s.id} className="border-t border-line-2">
-                        <td data-main="" className="py-2 pr-3 font-medium">{s.name}</td>
-                        {seesMob && <td data-label="Mobilidade" className="py-2 pr-3 text-right">{brl(c.mob)}</td>}
-                        {seesSol && <td data-label="Energia solar" className="py-2 pr-3 text-right">{brl(c.sol)}</td>}
-                        <td data-label="Total" className="py-2 pr-3 text-right font-semibold">{brl(total)}</td>
-                        <td data-label="% da meta" className="py-2 pr-3 text-right">{goal ? `${Math.round((total / goal) * 100)}%` : "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Card>
-          )}
-        </>
-      )}
-      <div className="grid items-start gap-5 xl:grid-cols-[2fr_1fr]">
-        <div className="grid gap-3 sm:grid-cols-2">
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {(seesMob || seesSol) && (
+          <KpiCard
+            icon="💰"
+            label="Vendas hoje"
+            value={brl(todayTotal)}
+            badge={deltaBadge(todayTotal, sum(yesterday, todayStart), "vs ontem")}
+            spark={perDay(last7)}
+            sub="últimos 7 dias"
+          />
+        )}
+        {(seesMob || seesSol) && (
+          <KpiCard
+            icon="📅"
+            label={`Vendas em ${monthLabel}`}
+            value={brl(monthTotal)}
+            badge={deltaBadge(monthTotal, sum(prevMonthStart, prevSamePoint), "vs mês passado")}
+            spark={perDay(monthDays)}
+            href="/admin/relatorios?periodo=mes"
+          />
+        )}
+        {seesSol && (
+          <KpiCard
+            icon="☀️"
+            label="Orçamentos abertos"
+            value={openCount}
+            badge={newCount ? { text: `${newCount} novo(s)`, tone: "warn" } : null}
+            sub="novos, em análise e enviados"
+            href="/admin/solar"
+            color={DASH_COLORS.orange}
+          />
+        )}
+        {seesMob && (
+          <KpiCard
+            icon="📦"
+            label="Pedidos em andamento"
+            value={toSeparate}
+            badge={toDeliver ? { text: `${toDeliver} para entregar`, tone: "info" } : null}
+            sub="pagos para separar"
+            href="/admin/pedidos"
+          />
+        )}
+      </div>
+
+      <div className="mb-4 grid items-start gap-3 xl:grid-cols-[1.6fr_1fr]">
+        {series.length > 0 ? (
+          <DashCard title={`Receita de ${monthLabel}`} right={<Legend items={series} />}>
+            <AreaChart series={series} labels={monthDays.map((d) => d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "short" }))} format={brl} />
+          </DashCard>
+        ) : (
+          <div />
+        )}
+        <Actions items={actions} />
+      </div>
+
+      <div className="mb-4 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {(seesMob || seesSol) && (
+          <DashCard
+            title={`Metas de ${monthLabel}`}
+            right={canGoals ? <Link href="/admin/metas" className="font-medium text-blue-700 hover:underline">Editar metas</Link> : undefined}
+          >
+            <div className="space-y-3">
+              {seesMob && goalRow("🛵 Mobilidade", mobMonth, goalMob, DASH_COLORS.blue)}
+              {seesSol && goalRow("☀️ Energia solar", solMonth, goalSol, DASH_COLORS.orange)}
+              {!(seesMob && goalMob) && !(seesSol && goalSol) && <p className="text-[13px] text-muted">Nenhuma meta definida para este mês.</p>}
+              {storesShown.length > 1 &&
+                storesShown.map((s) => {
+                  const g = goals.find((x) => x.store_id === s.id);
+                  const goal = (seesMob ? g?.mobilidade_cents ?? 0 : 0) + (seesSol ? g?.solar_cents ?? 0 : 0);
+                  const sold = byStore(s.id);
+                  return (
+                    <ProgressRow
+                      key={s.id}
+                      label={`🏬 ${s.name}`}
+                      pct={goal ? (sold / goal) * 100 : 0}
+                      color="var(--color-ink-2)"
+                      right={goal ? `${brl(sold)} · ${Math.round((sold / goal) * 100)}%` : brl(sold)}
+                    />
+                  );
+                })}
+            </div>
+          </DashCard>
+        )}
+        {seesAgenda && (
+          <DashCard title="Agenda de hoje" right={<Link href="/admin/agenda" className="font-medium text-blue-700 hover:underline">Ver agenda</Link>}>
+            {todayAppts.length === 0 ? (
+              <p className="text-[13px] text-muted">Nada marcado para hoje.</p>
+            ) : (
+              <ul className="space-y-2 text-[13.5px]">
+                {todayAppts.slice(0, 6).map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/admin/agenda/${a.id}`} className="flex gap-3 hover:text-blue-700">
+                      <span className="w-11 shrink-0 text-muted">
+                        {new Date(a.starts_at).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                      <span className="min-w-0 truncate">
+                        {KIND[a.kind] ?? a.title}
+                        {a.city && <span className="text-muted"> · {a.city}</span>}
+                        {a.status === "concluido" && <span className="text-green"> · ✔</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DashCard>
+        )}
+        {(seesMob || seesSol) && (
+          <DashCard title="Últimas vendas">
+            {sales.length === 0 ? (
+              <p className="text-[13px] text-muted">Nenhuma venda ainda.</p>
+            ) : (
+              <ul className="divide-y divide-line-2 text-[13.5px]">
+                {[...sales]
+                  .sort((a, b) => b.at.getTime() - a.at.getTime())
+                  .slice(0, 6)
+                  .map((s) => (
+                    <li key={s.href}>
+                      <Link href={s.href} className="flex items-center justify-between gap-3 py-2 hover:text-blue-700">
+                        <span className="min-w-0 truncate">
+                          <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: s.area === "mob" ? DASH_COLORS.blue : DASH_COLORS.orange }} aria-hidden />
+                          {s.label}
+                        </span>
+                        <b className="shrink-0">{brl(s.cents)}</b>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </DashCard>
+        )}
+      </div>
+
+      {links.length > 0 && (
+        <div className="flex flex-wrap gap-2">
           {links.map((s) => (
-            <Link key={s.href} href={s.href} className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-line transition hover:-translate-y-0.5 sm:p-5">
-              <span aria-hidden className="text-[24px]">{s.icon}</span>
-              <span>
-                <b className="block text-[15px]">{s.label}</b>
-                <span className="mt-0.5 block text-[13px] text-muted">{s.desc}</span>
-              </span>
+            <Link key={s.href} href={s.href} className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] ring-1 ring-line hover:ring-line-2">
+              <span aria-hidden>{s.icon}</span>
+              {s.label}
             </Link>
           ))}
         </div>
-        <Actions items={actions} />
-      </div>
+      )}
     </>
   );
 }

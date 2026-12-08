@@ -12,6 +12,7 @@ import { BagIcon, SearchIcon, UserIcon } from "./icons";
 import { MobileSearch } from "./mobile-search";
 import { NotificationsBell } from "./notifications-bell";
 import { StoreMenu } from "./store-menu";
+import { LoginLink } from "./login-link";
 
 /** Logo Intell Solar & Motors. */
 export function Logo({ className = "", home = "/" }: { className?: string; home?: string }) {
@@ -70,13 +71,20 @@ export async function StoreHeader() {
             {staff && (
               <Link href="/admin" className="hidden rounded-full px-3 py-1.5 text-ink/80 hover:bg-black/[.05] sm:block">Painel</Link>
             )}
-            <Link
-              href={user ? "/conta" : "/entrar"}
-              aria-label={user ? "Minha conta e pedidos" : "Entrar"}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05]"
-            >
-              <UserIcon />
-            </Link>
+            {user ? (
+              <Link
+                href="/conta"
+                aria-label="Minha conta e pedidos"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05]"
+              >
+                <UserIcon />
+              </Link>
+            ) : (
+              // depois de entrar, volta para a página onde estava (08/12/2026)
+              <LoginLink label="Entrar" className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-ink/80 hover:bg-black/[.05]">
+                <UserIcon />
+              </LoginLink>
+            )}
             {/* notificações: resposta do suporte e mudança de status dos pedidos (só logado) */}
             {user && <NotificationsBell userId={user.id} />}
             <Link

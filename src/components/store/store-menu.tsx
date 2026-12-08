@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STORE, waLink } from "@/lib/store";
 import { useSiteContact } from "./site-contact";
+import { loginHref } from "@/lib/login-next";
 
 /*
  * Menu da loja no celular (até 1024 px), no estilo Apple: o ☰ abre uma tela cheia com as
@@ -114,7 +115,7 @@ export function StoreMenu({ categories, isStaff, loggedIn }: { categories: Cat[]
           </nav>
 
           <div className="mt-8 border-t border-line px-10 pt-5">
-            <Link href={loggedIn ? "/conta" : "/entrar"} className={small}>
+            <Link href={loggedIn ? "/conta" : loginHref(`${pathname ?? "/"}${typeof window !== "undefined" ? window.location.search : ""}`)} className={small}>
               {loggedIn ? "Minha conta e pedidos" : "Entrar ou criar conta"}
             </Link>
             <Link href="/carrinho" className={small}>Sacola</Link>

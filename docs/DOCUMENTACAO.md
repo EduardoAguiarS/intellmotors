@@ -359,6 +359,41 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: nota fiscal registrada (migration 0074)
+
+- **Entrada de estoque:** campo **Número da NF** e **Foto ou PDF da nota** da compra (arquivo privado). No histórico
+aparece "NF 4412 · 📄 ver a nota".
+- **Venda:** no pedido pago e no orçamento solar Fechado, **Nota fiscal nº** (emitida pelo escritório). Sai no recibo e
+no histórico do pedido.
+- **Emissão de NF pelo sistema:** depois do go-live. Antes, a loja confirma com o escritório/contador: certificado
+digital A1, credenciamento na Sefaz (NF-e/NFC-e e CSC) e os dados fiscais dos produtos (NCM, CFOP, CST/CSOSN e regime).
+- Arquivos: supabase/migrations/0074_nota_fiscal_registrada.sql, admin/estoque, admin/pedidos, admin/solar,
+lib/receipt-data.ts.
+
+### 08/12/2026: razão social e IE na tela de Lojas
+
+- Lojas → cada loja ganha **Razão social** e **Inscrição estadual** (campos da 0070), que saem no cabeçalho do recibo
+junto com o CNPJ, o endereço e o fone. Sem razão social, o recibo usa o nome da loja.
+
+### 08/12/2026: entrar e voltar para onde estava
+
+- O "Entrar" do topo e o do menu do celular levam a página atual (com os filtros) para o login: depois de entrar (e-mail,
+Google ou cadastro), a pessoa volta para onde estava, por exemplo vendo Energia solar. Arquivos: lib/login-next.ts,
+components/store/login-link.tsx, header.tsx, store-menu.tsx. Teste: tests/unit/login-next.test.ts.
+
+### 08/12/2026: painel Geral no visual novo
+
+- Painel Geral: cartões com variação e minigráfico (vendas hoje, no mês, orçamentos abertos, pedidos em andamento),
+receita do mês por área em gráfico de área, "Precisa de ação" com tudo junto, metas com ritmo (e por loja), agenda de
+hoje e últimas vendas. Peças reaproveitáveis em components/admin/dash.tsx.
+
+### 07/12/2026: relatórios com impressão só das tabelas e planilha
+
+- Relatórios: **🖨️ Imprimir tabelas** imprime só os indicadores e as tabelas do período (A4, sem menu, filtros e
+botões; tabela não quebra no meio). **⬇️ Exportar planilha** baixa um CSV que abre direto no Excel (separado por ;,
+com acentos), com os indicadores e todas as tabelas da tela, respeitando loja, área, período e o sigilo de cada um.
+- Arquivos: components/admin/report-tools.tsx, admin/relatorios/page.tsx.
+
 ### 07/12/2026: agenda com responsável, cobrança de atraso e assinatura (migration 0073)
 
 - Compromisso ganha **Responsável** (uma pessoa da loja, além da equipe escalada), que recebe aviso ao ser definido.

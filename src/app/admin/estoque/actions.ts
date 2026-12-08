@@ -1,4 +1,5 @@
 "use server";
+import { ATTACH_BUCKET, ATTACH_MAX, ATTACH_TYPES } from "@/lib/attachments";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -56,6 +57,19 @@ export async function stockEntry(fd: FormData) {
   const ref = text(fd, "reference");
   const obs = text(fd, "note");
   const db = createServiceClient();
+  // NF da compra (0074): número e foto/PDF da nota, num arquivo privado
+  const invoiceNo = text(fd, "invoice_number").slice(0, 60);
+  const inv = fd.get("invoice");
+  let invoice: { path: string; name: string; mime: string } | null = null;
+  if (inv instanceof File && inv.size > 0) {
+    if (!ATTACH_TYPES.includes(inv.type) || inv.type.includes("word")) back("erro", "NF: use foto (JPG, PNG, WEBP) ou PDF.", variantId);
+    if (inv.size > ATTACH_MAX) back("erro", "NF: o arquivo passa de 5 MB.", variantId);
+    const safe = inv.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-80) || "nota";
+    const path = `stock/${crypto.randomUUID()}-${safe}`;
+    const { error: upErr } = await db.storage.from(ATTACH_BUCKET).upload(path, inv, { contentType: inv.type, upsert: false });
+    if (upErr) back("erro", `NF: não deu para enviar (${upErr.message}).`, variantId);
+    invoice = { path, name: inv.name.slice(0, 200), mime: inv.type };
+  }
   const { error } = await db.from("inventory_movements").insert({
     variant_id: variantId,
     store_id: text(fd, "store_id"),
@@ -64,8 +78,15 @@ export async function stockEntry(fd: FormData) {
     actor: staff.user_id,
     unit_cost_cents: unitCost,
     note: [ref, obs].filter(Boolean).join(" · ") || null,
+    invoice_number: invoiceNo || null,
+    invoice_path: invoice?.path ?? null,
+    invoice_name: invoice?.name ?? null,
+    invoice_mime: invoice?.mime ?? null,
   });
-  if (error) back("erro", `Erro ao registrar: ${error.message}`, variantId);
+  if (error) {
+    if (invoice) await db.storage.from(ATTACH_BUCKET).remove([invoice.path]);
+    back("erro", `Erro ao registrar: ${error.message}`, variantId);
+  }
 
   refresh();
   back("ok", `Entrada de ${qty} un. registrada em ${storeName}${unitCost != null ? ` · custo ${brl(unitCost)}/un.` : ""}.`, variantId);

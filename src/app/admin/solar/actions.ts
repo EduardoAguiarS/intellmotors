@@ -334,3 +334,14 @@ export async function setSolarPayment(id: string, fd: FormData) {
   refresh(id);
   back(id, "ok", "Forma de pagamento salva.");
 }
+
+/** Número da nota fiscal do orçamento Fechado (0074): sai no recibo. Vazio apaga. */
+export async function setSolarInvoice(id: string, fd: FormData) {
+  await guard(id);
+  const n = String(fd.get("invoice_number") ?? "").trim().slice(0, 60);
+  const supabase = await createClient();
+  const { error } = await supabase.from("solar_quotes").update({ invoice_number: n || null }).eq("id", id);
+  if (error) back(id, "erro", error.message);
+  refresh(id);
+  back(id, "ok", n ? `Nota fiscal nº ${n} registrada.` : "Número da nota apagado.");
+}
