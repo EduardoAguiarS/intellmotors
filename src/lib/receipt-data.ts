@@ -64,7 +64,7 @@ type Q = {
 async function header(storeId: string, staffId: string | null) {
   const db = createServiceClient();
   const [{ data: store }, { data: seller }] = await Promise.all([
-    db.from("stores").select(`${STORE_COLUMNS}, legal_name, state_reg`).eq("id", storeId).maybeSingle(),
+    db.from("stores").select(STORE_COLUMNS).eq("id", storeId).maybeSingle(),
     staffId ? db.from("staff_users").select("display_name").eq("user_id", staffId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   return {

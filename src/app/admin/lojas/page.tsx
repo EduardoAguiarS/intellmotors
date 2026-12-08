@@ -154,8 +154,14 @@ export default async function LojasPage({ searchParams }: Props) {
                   <Field label="Horário de funcionamento">
                     <input name="hours" maxLength={120} defaultValue={editing?.hours ?? ""} placeholder="Seg–Sex 8h–18h · Sáb 8h–12h" className={inputCls} />
                   </Field>
-                  <Field label="CNPJ" hint="Opcional. Para quando a nota fiscal for por loja.">
+                  <Field label="CNPJ" hint="Opcional. Sai no recibo da venda.">
                     <input name="cnpj" inputMode="numeric" defaultValue={editing?.cnpj ? formatCnpj(editing.cnpj) : ""} placeholder="00.000.000/0000-00" className={inputCls} />
+                  </Field>
+                  <Field label="Razão social" hint="Sai no cabeçalho do recibo. Vazio: usa o nome da loja.">
+                    <input name="legal_name" maxLength={120} defaultValue={editing?.legal_name ?? ""} placeholder="Intellsolar Motors" className={inputCls} />
+                  </Field>
+                  <Field label="Inscrição estadual" hint="Opcional. Sai no recibo.">
+                    <input name="state_reg" maxLength={20} defaultValue={editing?.state_reg ?? ""} placeholder="563111602119" className={inputCls} />
                   </Field>
                 </Section>
 

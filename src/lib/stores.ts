@@ -34,10 +34,13 @@ export type Store = {
   /** produção solar da loja (0063): irradiação da cidade (kWh/m² por dia) e geração medida (kWh por kWp por mês) */
   solar_irradiance: number | null;
   solar_yield_kwh_kwp: number | null;
+  /** cabeçalho do recibo (0070): razão social e inscrição estadual; vazio = nome da loja */
+  legal_name?: string | null;
+  state_reg?: string | null;
 };
 
 export const STORE_COLUMNS =
-  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar, segment, solar_irradiance, solar_yield_kwh_kwp";
+  "id, slug, name, city, state, cep, street, number, district, complement, whatsapp, phone, hours, pickup_enabled, cnpj, active, online, is_default, sort_order, latitude, longitude, whatsapp_solar, segment, solar_irradiance, solar_yield_kwh_kwp, legal_name, state_reg";
 
 const onlyDigits = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
 

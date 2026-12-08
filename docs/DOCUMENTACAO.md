@@ -359,6 +359,23 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: razão social e IE na tela de Lojas
+
+- Lojas → cada loja ganha **Razão social** e **Inscrição estadual** (campos da 0070), que saem no cabeçalho do recibo
+junto com o CNPJ, o endereço e o fone. Sem razão social, o recibo usa o nome da loja.
+
+### 08/12/2026: entrar e voltar para onde estava
+
+- O "Entrar" do topo e o do menu do celular levam a página atual (com os filtros) para o login: depois de entrar (e-mail,
+Google ou cadastro), a pessoa volta para onde estava, por exemplo vendo Energia solar. Arquivos: lib/login-next.ts,
+components/store/login-link.tsx, header.tsx, store-menu.tsx. Teste: tests/unit/login-next.test.ts.
+
+### 08/12/2026: painel Geral no visual novo
+
+- Painel Geral: cartões com variação e minigráfico (vendas hoje, no mês, orçamentos abertos, pedidos em andamento),
+receita do mês por área em gráfico de área, "Precisa de ação" com tudo junto, metas com ritmo (e por loja), agenda de
+hoje e últimas vendas. Peças reaproveitáveis em components/admin/dash.tsx.
+
 ### 07/12/2026: relatórios com impressão só das tabelas e planilha
 
 - Relatórios: **🖨️ Imprimir tabelas** imprime só os indicadores e as tabelas do período (A4, sem menu, filtros e

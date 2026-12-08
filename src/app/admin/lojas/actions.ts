@@ -28,6 +28,9 @@ export async function saveStore(id: string | null, fd: FormData) {
   const whatsapp = normalizeWhatsapp(text(fd, "whatsapp"));
   const phoneDigits = digitsOf(text(fd, "phone"));
   const cnpj = digitsOf(text(fd, "cnpj"));
+  // recibo (0070): razão social e inscrição estadual
+  const legalName = text(fd, "legal_name").slice(0, 120);
+  const stateReg = text(fd, "state_reg").replace(/[^0-9A-Za-z]/g, "").slice(0, 20);
   const active = fd.get("active") === "on";
   // "Vende pelo site" (0042): só faz sentido com a loja ativa
   const online = active && fd.get("online") === "on";
@@ -79,6 +82,8 @@ export async function saveStore(id: string | null, fd: FormData) {
     phone: phoneDigits || null,
     hours: text(fd, "hours").slice(0, 120) || null,
     cnpj: cnpj || null,
+    legal_name: legalName || null,
+    state_reg: stateReg || null,
     pickup_enabled: fd.get("pickup_enabled") === "on",
     active,
     online,
