@@ -359,6 +359,13 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: textos legais versão 1
+
+- Privacidade, termos, trocas e garantia preenchidos: INTELLSOLAR MOTORS LTDA, CNPJ 57.487.049/0001-38, Av. Tiradentes, 646, Parque São Francisco, Presidente Venceslau/SP, CEP 19400-097; domínio intellsolarmotors.com.br;
+encarregado Robson Dias de Souza (intellmotorssolar@gmail.com); e-mails pelo Resend. Pontos [REVISAR] com o padrão mais comum e protetivo
+ao consumidor (pedidos guardados 5 anos, chamados 2 anos, foro do domicílio do consumidor). Versão 1 (LEGAL_VERSION
+T1-P1), sem o aviso de rascunho. Revisão jurídica fica para depois; mudança de texto = nova versão e novo aceite.
+
 ### 08/12/2026: visão das lojas
 
 - Painel → Geral → **🗺️ Visão das lojas** (gestor): cada loja lado a lado com vendas de hoje e do mês, meta e ritmo, e

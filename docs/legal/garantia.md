@@ -1,6 +1,6 @@
 # Garantia
 
-> **Versão 0 (rascunho) · [A PREENCHER: data de publicação]**
+> **Versão 1 · 10/12/2026**
 
 ## Como funciona
 
@@ -23,7 +23,7 @@ produtos também têm **garantia contratual** do fabricante ou da loja, que **se
 - Produto aberto, modificado ou consertado fora da assistência indicada pela loja.
 - Desgaste natural de peças: pneus, câmaras, pastilhas e lonas de freio, manoplas.
 - **Bateria:** perda natural de autonomia com o uso, e danos por armazenamento descarregada por longos períodos ou por
-  carregador diferente do original. [REVISAR] Regra de bateria conforme cada fabricante.
+  carregador diferente do original. A garantia da bateria segue o prazo e as regras do fabricante.
 
 ## Assistência técnica fora da garantia
 

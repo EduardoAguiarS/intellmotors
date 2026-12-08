@@ -1,15 +1,15 @@
 # Política de privacidade
 
-> **Versão 0 (rascunho) · [A PREENCHER: data de publicação]**
+> **Versão 1 · 10/12/2026**
 
-Esta política explica quais dados pessoais a **[A PREENCHER: razão social]** (CNPJ **[A PREENCHER]**), que opera as lojas
-**Intell Solar & Motors**, coleta no site **[A PREENCHER: domínio]**, para quê, com quem compartilha e quais são os seus
+Esta política explica quais dados pessoais a **INTELLSOLAR MOTORS LTDA** (CNPJ **57.487.049/0001-38**), que opera as lojas
+**Intell Solar & Motors**, coleta no site **intellsolarmotors.com.br**, para quê, com quem compartilha e quais são os seus
 direitos, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").
 
 ## 1. Quem cuida dos seus dados
 
-- **Controladora:** [A PREENCHER: razão social], CNPJ [A PREENCHER], [A PREENCHER: endereço da sede].
-- **Encarregado (responsável pela privacidade):** [A PREENCHER: nome], pelo e-mail **[A PREENCHER: privacidade@dominio]**.
+- **Controladora:** INTELLSOLAR MOTORS LTDA, CNPJ 57.487.049/0001-38, Av. Tiradentes, 646, Parque São Francisco, Presidente Venceslau/SP, CEP 19400-097.
+- **Encarregado (responsável pela privacidade):** Robson Dias de Souza, pelo e-mail **intellmotorssolar@gmail.com**.
 
 ## 2. Quais dados coletamos e quando
 
@@ -34,7 +34,6 @@ Não vendemos dados pessoais. Pedimos só o necessário para cada etapa: navegar
 - **Consentimento** (art. 7º, I): ofertas e novidades por WhatsApp/e-mail e cookies de medição. Você pode retirar o
   consentimento a qualquer momento em **Minha conta** ou no rodapé do site (cookies).
 
-[REVISAR] Confirmar o enquadramento de cada finalidade com o jurídico.
 
 ## 4. Com quem compartilhamos
 
@@ -46,17 +45,17 @@ Só com empresas que nos ajudam a operar o site, e só o necessário para cada s
 | Supabase | banco de dados, contas de acesso e arquivos (fotos de chamados e de produtos) |
 | Vercel | hospedagem do site |
 | Google | login com Google (se você escolher) e mapa das lojas |
-| [A PREENCHER: serviço de e-mail] | envio dos e-mails do pedido |
+| Resend (Resend, Inc.) | envio dos e-mails do pedido |
 
 Também podemos compartilhar dados com autoridades quando a lei exigir. Alguns desses serviços podem processar dados fora do
-Brasil; nesses casos, exigimos proteção compatível com a LGPD. [REVISAR] Transferência internacional (art. 33).
+Brasil; nesses casos, exigimos proteção compatível com a LGPD (art. 33).
 
 ## 5. Por quanto tempo guardamos
 
 - **Conta e cadastro:** enquanto a conta existir.
-- **Pedidos e pagamentos:** pelo prazo exigido pela legislação fiscal e de consumo [REVISAR: em geral, 5 anos], mesmo se
+- **Pedidos e pagamentos:** pelo prazo exigido pela legislação fiscal e de consumo (em geral, 5 anos), mesmo se
   você excluir a conta. Nesse caso, os pedidos ficam guardados **sem os seus dados pessoais** sempre que a lei permitir.
-- **Chamados e mensagens:** [REVISAR: prazo] após o encerramento.
+- **Chamados e mensagens:** por até 2 anos após o encerramento.
 - **Ofertas:** até você desmarcar.
 
 ## 6. Seus direitos
@@ -66,7 +65,7 @@ incompletos ou desatualizados; pedir a anonimização, o bloqueio ou a eliminaç
 portabilidade; saber com quem compartilhamos; retirar o consentimento; e **excluir a sua conta**.
 
 - **Em Minha conta:** botões **"Baixar meus dados"** e **"Excluir minha conta"**.
-- **Pelo e-mail do encarregado:** [A PREENCHER: privacidade@dominio].
+- **Pelo e-mail do encarregado:** intellmotorssolar@gmail.com.
 
 Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 
@@ -85,7 +84,7 @@ causar risco relevante, avisaremos você e a ANPD.
 
 ## 9. Menores de idade
 
-As compras no site são para maiores de 18 anos. [REVISAR] Regra para cadastro de menores e para cursos (ROADMAP, item D).
+As compras no site são para maiores de 18 anos. Menores de 18 anos só usam o site com a supervisão dos pais ou responsáveis.
 
 ## 10. Mudanças nesta política
 
