@@ -9,8 +9,9 @@ import { SOLAR_CUSTOMER_TYPES } from "@/lib/solar";
 import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { REPORT_PRESETS, reportRange } from "@/lib/report-period";
-import { Card, PageHeader, btn, inputCls } from "@/components/admin/ui";
+import { PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { ReportTools } from "@/components/admin/report-tools";
+import { AreaChart, DASH_COLORS, DashCard, Legend, Sparkline } from "@/components/admin/dash";
 
 /*
  * Relatórios (pedido de 24/11/2026): geral, mobilidade e energia solar, por período e loja.
@@ -69,23 +70,29 @@ const add = <K,>(m: Map<K, { n: number; v: number }>, k: K, v: number) => {
   m.set(k, { n: c.n + 1, v: c.v + v });
 };
 
-function Kpi({ label, value, sub, tone = "" }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
+/** Indicador no visual novo (08/12/2026): valor grande e, quando houver, a linha de tendência do período. */
+function Kpi({
+  label, value, sub, tone = "", spark, color,
+}: { label: string; value: ReactNode; sub?: ReactNode; tone?: string; spark?: number[]; color?: string }) {
   return (
-    <div data-report-kpi={label}>
-    <Card className="p-4">
-      <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-muted">{label}</span>
-      <b className={`mt-1 block text-xl ${tone}`}>{value}</b>
+    <div data-report-kpi={label} className="rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
+      <span className="block text-[13px] text-muted">{label}</span>
+      <b className={`mt-1 block font-display text-[24px] font-extrabold tracking-tight ${tone}`}>{value}</b>
       {sub && <span className="block text-xs text-muted">{sub}</span>}
-    </Card>
+      {spark && spark.some((v) => v > 0) && <Sparkline points={spark} color={color} />}
     </div>
   );
 }
 
-function Table({ title, heads, rows, empty = "Sem dados no período." }: { title: string; heads: string[]; rows: ReactNode[][]; empty?: string }) {
+/** Tabela no visual novo (08/12/2026): sem caixa pesada e, com `bars`, uma barra proporcional embaixo de cada nome. */
+function Table({
+  title, heads, rows, empty = "Sem dados no período.", bars, color = DASH_COLORS.blue,
+}: { title: string; heads: string[]; rows: ReactNode[][]; empty?: string; bars?: number[]; color?: string }) {
+  const max = bars ? Math.max(0, ...bars) : 0;
   return (
-    <div data-report-table={title}>
-    <Card className="p-4 sm:p-5">
-      <h3 className="font-display text-base font-bold">{title}</h3>
+    <div data-report-table={title} className="rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
+    <div>
+      <h3 className="font-display text-[15px] font-bold">{title}</h3>
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{empty}</p>
       ) : (
@@ -103,6 +110,11 @@ function Table({ title, heads, rows, empty = "Sem dados no período." }: { title
                 {r.map((c, i) => (
                   <td key={i} data-label={heads[i]} {...(i === 0 ? { "data-main": "" } : {})} className={`py-2 pr-3 ${i ? "text-right" : "font-medium"}`}>
                     {c}
+                    {i === 0 && bars && max > 0 && (
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-bg print:hidden" aria-hidden>
+                        <span className="block h-full rounded-full" style={{ width: `${((bars[k] ?? 0) / max) * 100}%`, background: color }} />
+                      </span>
+                    )}
                   </td>
                 ))}
               </tr>
@@ -110,7 +122,7 @@ function Table({ title, heads, rows, empty = "Sem dados no período." }: { title
           </tbody>
         </table>
       )}
-    </Card>
+    </div>
     </div>
   );
 }
@@ -273,6 +285,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   };
   const sortV = <K,>(m: Map<K, { n: number; v: number }>) => [...m.entries()].sort((a, b) => b[1].v - a[1].v);
 
+  // receita dia a dia no período (visual novo, 08/12/2026): Mobilidade pelo pagamento, Solar pelo fechamento
+  const dayOf = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : "");
+  const dayKeys: string[] = [];
+  for (let t = new Date(`${r.de}T12:00:00-03:00`).getTime(), end = new Date(`${r.ate}T12:00:00-03:00`).getTime(); t <= end && dayKeys.length < 400; t += 86400000)
+    dayKeys.push(dayOf(new Date(t).toISOString()));
+  const mobDaily = dayKeys.map((d) => sum(orders.filter((o) => dayOf(o.paid_at ?? o.created_at) === d), (o) => o.total_cents));
+  const solDaily = dayKeys.map((d) => sum(closed.filter((q) => dayOf(q.closed_at) === d), (q) => q.closed_cents ?? 0));
+  const chartSeries = [
+    ...(showMob ? [{ name: "Mobilidade", color: DASH_COLORS.blue, points: mobDaily }] : []),
+    ...(showSolar ? [{ name: "Energia solar", color: DASH_COLORS.orange, points: solDaily }] : []),
+  ];
+
   return (
     <>
       <PageHeader
@@ -299,11 +323,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <p className="mb-3 hidden text-sm print:block">
         <b>Intell · Relatórios</b> · {fmtDay(r.de)} a {fmtDay(r.ate)}{storeLabel ? ` · ${storeLabel}` : ""}
       </p>
+      {dayKeys.length > 1 && chartSeries.length > 0 && (
+        <DashCard title="Receita no período" right={<Legend items={chartSeries} />} className="mb-4">
+          <AreaChart series={chartSeries} labels={dayKeys.map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`)} format={brl} />
+        </DashCard>
+      )}
       {showMob && showSolar && (
         <div className="mb-2 grid gap-3 sm:grid-cols-3">
-          <Kpi label="Faturamento total" value={brl(revenue + sold)} sub="Mobilidade pago + Solar fechado" />
-          <Kpi label="Mobilidade" value={brl(revenue)} sub={`${orders.length} pedido(s)`} />
-          <Kpi label="Energia solar" value={brl(sold)} sub={`${closed.length} venda(s)`} />
+          <Kpi label="Faturamento total" value={brl(revenue + sold)} sub="Mobilidade pago + Solar fechado" spark={mobDaily.map((v, i) => v + solDaily[i])} />
+          <Kpi label="Mobilidade" value={brl(revenue)} sub={`${orders.length} pedido(s)`} spark={mobDaily} />
+          <Kpi label="Energia solar" value={brl(sold)} sub={`${closed.length} venda(s)`} spark={solDaily} color={DASH_COLORS.orange} />
         </div>
       )}
 
@@ -311,7 +340,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <>
           <h2 className="mb-3 mt-6 font-display text-lg font-bold">🛵 Mobilidade elétrica</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Faturamento" value={brl(revenue)} sub={`${orders.length} pedido(s) pago(s)`} />
+            <Kpi label="Faturamento" value={brl(revenue)} sub={`${orders.length} pedido(s) pago(s)`} spark={mobDaily} />
             <Kpi label="Ticket médio" value={brl(ticket)} sub={`${unitsSold} unidade(s) vendida(s)`} />
             <Kpi label="Frete cobrado" value={brl(freight)} />
             <Kpi label="Descontos" value={brl(discounts)} sub="Cupons e Pix" />
@@ -332,6 +361,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Table
               title="Produtos mais vendidos"
+              bars={topProducts.map(([, p]) => p.revenue)}
               heads={canCost ? ["Produto", "Unid.", "Receita", "Lucro"] : ["Produto", "Unid.", "Receita"]}
               rows={topProducts.map(([name, p]) => [
                 name,
@@ -340,11 +370,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 ...(canCost ? [p.costed === p.units ? brl(p.revenue - p.cost) : <span key="x" className="text-muted">sem custo</span>] : []),
               ])}
             />
-            <Table title="Por categoria" heads={["Categoria", "Unid.", "Receita"]} rows={[...byCat.entries()].sort((a, b) => b[1].v - a[1].v).map(([k, c]) => [k, c.n, brl(c.v)])} />
+            <Table title="Por categoria" bars={[...byCat.values()].map((c) => c.v).sort((a, b) => b - a)} heads={["Categoria", "Unid.", "Receita"]} rows={[...byCat.entries()].sort((a, b) => b[1].v - a[1].v).map(([k, c]) => [k, c.n, brl(c.v)])} />
             {scope.stores.length > 1 && (
-              <Table title="Por loja" heads={["Loja", "Pedidos", "Faturamento"]} rows={sortV(byStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
+              <Table title="Por loja" bars={sortV(byStore).map(([, c]) => c.v)} heads={["Loja", "Pedidos", "Faturamento"]} rows={sortV(byStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
             )}
-            <Table title="Por forma de pagamento" heads={["Forma", "Pedidos", "Valor"]} rows={sortV(byPay).map(([k, c]) => [k, c.n, brl(c.v)])} />
+            <Table title="Por forma de pagamento" bars={sortV(byPay).map(([, c]) => c.v)} heads={["Forma", "Pedidos", "Valor"]} rows={sortV(byPay).map(([k, c]) => [k, c.n, brl(c.v)])} />
           </div>
         </>
       )}
@@ -353,7 +383,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <>
           <h2 className="mb-3 mt-8 font-display text-lg font-bold">☀️ Energia solar</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Vendido no período" value={brl(sold)} sub={`${closed.length} venda(s) fechada(s)`} />
+            <Kpi label="Vendido no período" value={brl(sold)} sub={`${closed.length} venda(s) fechada(s)`} spark={solDaily} color={DASH_COLORS.orange} />
             <Kpi label="Potência vendida" value={kwpTxt(kwp)} sub={perKwp ? `${brl(perKwp)} por kWp` : "Informe o kWp nos pedidos"} />
             <Kpi label="Ticket médio" value={brl(solarTicket)} />
             <Kpi label="Conversão" value={pct(conversion)} sub={`${wonOfReceived} de ${received.length} pedido(s) recebido(s)`} />
@@ -363,9 +393,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {noValue > 0 && <Kpi label="Fechados sem valor" value={noValue} tone="text-amber" sub="Preencha em Valores da venda" />}
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <Table title="Vendas por vendedor" heads={["Vendedor", "Vendas", "Valor"]} rows={sortV(bySeller).map(([k, c]) => [k ? names.get(k) ?? "Equipe" : "Sem responsável", c.n, brl(c.v)])} />
+            <Table title="Vendas por vendedor" bars={sortV(bySeller).map(([, c]) => c.v)} color={DASH_COLORS.orange} heads={["Vendedor", "Vendas", "Valor"]} rows={sortV(bySeller).map(([k, c]) => [k ? names.get(k) ?? "Equipe" : "Sem responsável", c.n, brl(c.v)])} />
             {scope.stores.length > 1 && (
-              <Table title="Vendas por loja" heads={["Loja", "Vendas", "Valor"]} rows={sortV(solarByStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
+              <Table title="Vendas por loja" bars={sortV(solarByStore).map(([, c]) => c.v)} color={DASH_COLORS.orange} heads={["Loja", "Vendas", "Valor"]} rows={sortV(solarByStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
             )}
             <Table
               title="Por tipo de imóvel"

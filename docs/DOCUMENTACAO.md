@@ -359,6 +359,19 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: visão das lojas
+
+- Painel → Geral → **🗺️ Visão das lojas** (gestor): cada loja lado a lado com vendas de hoje e do mês, meta e ritmo, e
+o que tem a fazer (atrasos, compras, orçamentos sem dono, pedidos para separar e entregar, compromissos de hoje);
+**equipe por loja** com as vendas do mês; **estoque comparado** (o que acabou numa loja e tem em outra, com atalho para
+transferir). Arquivo: admin/visao-lojas/page.tsx.
+
+### 08/12/2026: relatórios no visual novo
+
+- Relatórios no mesmo estilo do Painel: **gráfico de área da receita dia a dia** (Mobilidade em azul, Solar em laranja),
+indicadores com valor grande e linha de tendência, e tabelas mais leves com **barra proporcional** em cada linha
+(produtos, categoria, loja, forma de pagamento, vendedor). Impressão e planilha continuam iguais.
+
 ### 08/12/2026: produto em outra loja e proposta solar em PDF
 
 - **Site:** quando uma opção do produto acaba na loja escolhida e existe em outra loja que vende pelo site, a página

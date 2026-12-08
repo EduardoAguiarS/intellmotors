@@ -63,6 +63,7 @@ const nav: Item[] = [
   { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "geral" },
   { href: "/admin/metas", label: "Metas do mês", short: "Metas", icon: "🎯", module: "stores", area: "geral" },
   { href: "/admin/desempenho", label: "Desempenho", short: "Desempenho", icon: "🏆", module: null, area: "geral" },
+  { href: "/admin/visao-lojas", label: "Visão das lojas", short: "Lojas", icon: "🗺️", module: "staff", area: "geral" },
   { href: "/admin/erros", label: "Erros do site", short: "Erros", icon: "🧯", module: "settings", area: "geral" },
   { href: "/admin/seguranca", label: "Duas etapas", short: "2 etapas", icon: "🔐", module: null, area: "geral" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
