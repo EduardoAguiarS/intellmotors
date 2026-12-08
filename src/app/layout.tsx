@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   // endereço base: as prévias de link (og:image) precisam de URL completa
   metadataBase: new URL(siteUrl()),
   title: { default: "Intell Solar & Motors", template: "%s · Intell Solar & Motors" },
-  description: "Patinetes, motos e triciclos elétricos em Presidente Venceslau e região.",
+  description: "Energia solar e mobilidade elétrica: kits solares, bicicletas, scooters, triciclos e motos elétricas em Presidente Venceslau e região.",
+  // prévia ao compartilhar (WhatsApp, Instagram): a imagem padrão vem de app/opengraph-image.tsx
+  openGraph: { siteName: "Intell Solar & Motors", locale: "pt_BR", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

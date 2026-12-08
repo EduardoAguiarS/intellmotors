@@ -15,6 +15,22 @@ const nextConfig: NextConfig = {
     ],
   },
   // orçamento solar sem login: a conta de luz (foto reduzida no aparelho ou PDF até 5 MB) vai junto com o formulário
+  // segurança S3 (08/12/2026): ninguém abre o site dentro de outro, HTTPS sempre, sem adivinhar tipo de arquivo
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=(self)" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        ],
+      },
+    ];
+  },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   outputFileTracingIncludes: {
     "/privacidade": legalFiles,
