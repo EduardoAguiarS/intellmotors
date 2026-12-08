@@ -362,6 +362,12 @@ Comparado ao PRD (documento de requisitos):
 ### 08/12/2026: nome Intellsolar Motors e endereço oficial
 
 - O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o
+site, painel, aplicativo, recibo, proposta e textos legais (0 trocas). Endereço da sede nos textos legais conforme o
+CNPJ: Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
+
+### 08/12/2026: nome Intellsolar Motors e endereço oficial
+
+- O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o
 site, painel, aplicativo, recibo, proposta e textos legais (28 trocas). Endereço da sede nos textos legais conforme o
 CNPJ: Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
 
