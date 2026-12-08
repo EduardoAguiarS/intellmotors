@@ -44,6 +44,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "order.cancel": "Pedido cancelado",
   "order.seller": "Vendedor",
   "order.payment": "Forma de pagamento",
+  "order.invoice": "Nota fiscal",
   "payment.after_expiry": "Pagamento recebido depois de expirar (verificar estorno)",
   "payment.amount_mismatch": "Valor pago diferente do total (verificar)",
   "payment.reconciled": "Pagamento confirmado pela verificação no Mercado Pago (o aviso automático não tinha chegado)",

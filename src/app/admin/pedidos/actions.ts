@@ -198,3 +198,16 @@ export async function setOrderPayment(orderId: string, fd: FormData) {
   refresh(orderId);
   back(orderId, "ok", "Forma de pagamento salva.");
 }
+
+/** Número da nota fiscal emitida pelo escritório (0074): sai no recibo. Vazio apaga. */
+export async function setOrderInvoice(orderId: string, fd: FormData) {
+  const staff = await guard(orderId);
+  if (!can(staff, "orders", "write")) back(orderId, "erro", "Seu cargo não pode alterar pedidos.");
+  const n = String(fd.get("invoice_number") ?? "").trim().slice(0, 60);
+  const db = createServiceClient();
+  const { error } = await db.from("orders").update({ invoice_number: n || null }).eq("id", orderId);
+  if (error) back(orderId, "erro", error.message);
+  await db.from("audit_log").insert({ actor: staff.user_id, action: "order.invoice", entity: "orders", entity_id: orderId, data: { to: n ? `NF ${n}` : "apagada" } });
+  refresh(orderId);
+  back(orderId, "ok", n ? `Nota fiscal nº ${n} registrada.` : "Número da nota apagado.");
+}

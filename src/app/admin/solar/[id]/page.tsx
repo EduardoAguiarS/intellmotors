@@ -13,7 +13,7 @@ import { loadSolarMaterials } from "@/lib/solar-materials";
 import { AttachmentsBlock } from "@/components/admin/attachments-block";
 import { loadAttachments } from "@/lib/attachments";
 import { PAY_WITH, payLabel } from "@/lib/sale-payment";
-import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, setSolarPayment, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
+import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, setSolarInvoice, setSolarPayment, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
 import { sellersOf } from "@/lib/sellers";
 import { PersonLink } from "@/components/admin/person-link";
 
@@ -381,6 +381,19 @@ export default async function SolarDetailPage({
               <div className="mt-4 border-t border-line-2 pt-4">
                 <h3 className="text-[13px] font-semibold text-ink-2">Pagamento</h3>
                 {q.paid_with && <p className="mt-1 text-[13.5px]">Forma: <b>{payLabel(q.paid_with, q.paid_installments)}</b></p>}
+                {(writable || q.invoice_number) && (
+                  <form action={setSolarInvoice.bind(null, q.id)} className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+                    <span className="text-muted">Nota fiscal nº</span>
+                    {writable ? (
+                      <>
+                        <input name="invoice_number" defaultValue={q.invoice_number ?? ""} placeholder="se houver" maxLength={60} className={`${inputCls} w-36`} aria-label="Número da nota fiscal" />
+                        <button className={btn("default", "sm")}>Salvar</button>
+                      </>
+                    ) : (
+                      <b>{q.invoice_number}</b>
+                    )}
+                  </form>
+                )}
                 {writable && (
                 <form action={setSolarPayment.bind(null, q.id)} className="mt-3 grid grid-cols-2 gap-2">
                   <select name="paid_with" required defaultValue={q.paid_with ?? ""} className={`${inputCls} col-span-2`} aria-label="Forma de pagamento">

@@ -359,6 +359,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: nota fiscal registrada (migration 0074)
+
+- **Entrada de estoque:** campo **Número da NF** e **Foto ou PDF da nota** da compra (arquivo privado). No histórico
+aparece "NF 4412 · 📄 ver a nota".
+- **Venda:** no pedido pago e no orçamento solar Fechado, **Nota fiscal nº** (emitida pelo escritório). Sai no recibo e
+no histórico do pedido.
+- **Emissão de NF pelo sistema:** depois do go-live. Antes, a loja confirma com o escritório/contador: certificado
+digital A1, credenciamento na Sefaz (NF-e/NFC-e e CSC) e os dados fiscais dos produtos (NCM, CFOP, CST/CSOSN e regime).
+- Arquivos: supabase/migrations/0074_nota_fiscal_registrada.sql, admin/estoque, admin/pedidos, admin/solar,
+lib/receipt-data.ts.
+
 ### 08/12/2026: razão social e IE na tela de Lojas
 
 - Lojas → cada loja ganha **Razão social** e **Inscrição estadual** (campos da 0070), que saem no cabeçalho do recibo

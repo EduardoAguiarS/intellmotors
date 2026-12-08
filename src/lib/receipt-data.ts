@@ -38,6 +38,7 @@ type O = {
   created_at: string;
   seller_id: string | null;
   receipt_token: string;
+  invoice_number: string | null;
   items: { product_name: string; variant_name: string; quantity: number; unit_price_cents: number }[];
 };
 
@@ -59,6 +60,7 @@ type Q = {
   paid_installments: number | null;
   handled_by: string | null;
   receipt_token: string;
+  invoice_number: string | null;
 };
 
 async function header(storeId: string, staffId: string | null) {
@@ -86,7 +88,7 @@ export async function loadOrderReceipt(by: { id?: string; token?: string }, publ
   const { data } = await createServiceClient()
     .from("orders")
     .select(
-      "id, number, store_id, status, customer, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, payment_method, paid_with, paid_installments, paid_at, created_at, seller_id, receipt_token, items:order_items(product_name, variant_name, quantity, unit_price_cents)"
+      "id, number, store_id, status, customer, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, payment_method, paid_with, paid_installments, paid_at, created_at, seller_id, receipt_token, invoice_number, items:order_items(product_name, variant_name, quantity, unit_price_cents)"
     )
     .eq(by.token ? "receipt_token" : "id", key)
     .maybeSingle();
@@ -115,7 +117,7 @@ export async function loadOrderReceipt(by: { id?: string; token?: string }, publ
       discountCents: o.discount_cents + (o.pix_discount_cents ?? 0),
       totalCents: o.total_cents,
       payment: payLabel(o.paid_with, o.paid_installments) ?? (o.payment_method ? PAYMENT_LABEL[o.payment_method] : null),
-      ref: `Pedido: #${o.number} · venda em ${fmtDateTime(o.paid_at ?? o.created_at)}`,
+      ref: `Pedido: #${o.number}${o.invoice_number ? ` · NF ${o.invoice_number}` : ""} · venda em ${fmtDateTime(o.paid_at ?? o.created_at)}`,
       seller,
       customer: {
         name: o.customer?.name ?? null,
@@ -135,7 +137,7 @@ export async function loadSolarReceipt(by: { id?: string; token?: string }): Pro
   const db = createServiceClient();
   const { data } = await db
     .from("solar_quotes")
-    .select("id, code, store_id, status, name, whatsapp, address, city, state, closed_cents, closed_at, system_kwp, product_id, paid_with, paid_installments, handled_by, receipt_token")
+    .select("id, code, store_id, status, name, whatsapp, address, city, state, closed_cents, closed_at, system_kwp, product_id, paid_with, paid_installments, handled_by, receipt_token, invoice_number")
     .eq(by.token ? "receipt_token" : "id", key)
     .maybeSingle();
   if (!data) return null;
@@ -161,7 +163,7 @@ export async function loadSolarReceipt(by: { id?: string; token?: string }): Pro
       discountCents: 0,
       totalCents: q.closed_cents,
       payment: payLabel(q.paid_with, q.paid_installments),
-      ref: `Orçamento: ${q.code ?? ""}${q.closed_at ? ` · fechado em ${fmtDate(q.closed_at, "")}` : ""}`,
+      ref: `Orçamento: ${q.code ?? ""}${q.invoice_number ? ` · NF ${q.invoice_number}` : ""}${q.closed_at ? ` · fechado em ${fmtDate(q.closed_at, "")}` : ""}`,
       seller,
       customer: {
         name: q.name,

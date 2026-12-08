@@ -9,6 +9,7 @@ import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { Card, Chip, Field, Flash, Hint, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { PurchaseNeeds } from "@/components/admin/purchase-needs";
+import { BillFileInput } from "@/components/admin/bill-file-input";
 import { stockAdjust, stockEntry, stockSetCosts, stockTransfer } from "./actions";
 
 export const metadata = { title: "Estoque" };
@@ -39,6 +40,8 @@ type Movement = {
   reason: string;
   unit_cost_cents: number | null;
   note: string | null;
+  invoice_number: string | null;
+  invoice_path: string | null;
   actor: string | null;
   created_at: string;
   order: { id: string; number: number } | null;
@@ -171,7 +174,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
 
   let mq = db
     .from("inventory_movements")
-    .select("id, quantity, reason, note, unit_cost_cents, actor, created_at, order:orders(id, number), store:stores(name), variant:product_variants(name, product:products(name))")
+    .select("id, quantity, reason, note, unit_cost_cents, invoice_number, invoice_path, actor, created_at, order:orders(id, number), store:stores(name), variant:product_variants(name, product:products(name))")
     .order("created_at", { ascending: false })
     .limit(30);
   if (selected) mq = mq.eq("variant_id", selected.id);
@@ -180,6 +183,16 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   if (storeIds) mq = mq.in("store_id", storeIds);
   const [{ data: mData }, { data: staffNames }] = await Promise.all([mq, db.from("staff_users").select("user_id, display_name")]);
   const movements = (mData ?? []) as unknown as Movement[];
+  // NF da compra (0074): link temporário (1 h) da foto/PDF da nota
+  const invoiceUrl = new Map<number, string>();
+  await Promise.all(
+    movements
+      .filter((m) => m.invoice_path)
+      .map(async (m) => {
+        const { data: s } = await db.storage.from("sale-files").createSignedUrl(m.invoice_path!, 3600);
+        if (s?.signedUrl) invoiceUrl.set(m.id, s.signedUrl);
+      })
+  );
   const nameOf = new Map((staffNames ?? []).map((s) => [s.user_id, s.display_name ?? "Equipe"]));
 
   const counts = {
@@ -429,6 +442,10 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                             <span className="text-xs text-muted">
                               {showBreakdown && m.store && <b className="font-semibold text-ink-2">🏬 {shortName(m.store.name)} · </b>}
                               {m.note}
+                              {m.invoice_number && <>{m.note ? " · " : ""}NF {m.invoice_number}</>}
+                              {invoiceUrl.has(m.id) && (
+                                <> · <a href={invoiceUrl.get(m.id)} target="_blank" rel="noopener" className="font-semibold text-brand-700">📄 ver a nota</a></>
+                              )}
                               {m.order && (
                                 <> · <Link href={`/admin/pedidos/${m.order.id}`} className="font-semibold text-brand-700">#{m.order.number}</Link></>
                               )}
@@ -484,10 +501,14 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                     <Field label="Quantidade" required>
                       <input name="quantity" required inputMode="numeric" placeholder="5" defaultValue={qtd ?? ""} className={inputCls} />
                     </Field>
-                    <Field label="NF / referência">
-                      <input name="reference" placeholder="NF 4412" defaultValue={ref ?? ""} className={inputCls} />
+                    <Field label="Número da NF">
+                      <input name="invoice_number" placeholder="4412" maxLength={60} className={inputCls} />
+                      <input type="hidden" name="reference" value={ref ?? ""} />
                     </Field>
                   </div>
+                  <Field label="Foto ou PDF da nota" hint="Opcional. Foto do celular é reduzida sozinha; fica no arquivo privado.">
+                    <BillFileInput name="invoice" label="Enviar foto ou PDF da NF" />
+                  </Field>
                   <div className="grid gap-x-3 sm:grid-cols-3">
                     <Field label="Valor pago / un.">
                       <MoneyInput name="unit_price" placeholder="0,00" />

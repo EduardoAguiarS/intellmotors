@@ -9,7 +9,7 @@ import { AUDIT_LABEL, ORDER_STATUS, PAYMENT_LABEL, nextStep, type PaymentMethod 
 import { STORE, waTo } from "@/lib/store";
 import { Card, Chip, Field, Flash, PageHeader, Section, btn, inputCls } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment, setOrderPayment, setOrderSeller } from "../actions";
+import { advanceStatus, cancelOrder, checkMercadoPago, confirmManualPayment, setOrderInvoice, setOrderPayment, setOrderSeller } from "../actions";
 import { canChangeSeller, sellersOf } from "@/lib/sellers";
 import { PAY_WITH, payLabel } from "@/lib/sale-payment";
 import { canSeeStore, getStoreScope } from "@/lib/admin-store";
@@ -44,6 +44,7 @@ type Order = {
   seller_id: string | null;
   paid_with: string | null;
   paid_installments: number | null;
+  invoice_number: string | null;
   area: { name: string } | null;
   coupon: { code: string } | null;
   items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
@@ -71,7 +72,7 @@ export default async function PedidoAdminPage({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, seller_id, paid_with, paid_installments, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
+      "id, store_id, user_id, number, status, delivery, payment_method, address, customer, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, paid_at, created_at, note, release_token_id, channel, seller_id, paid_with, paid_installments, invoice_number, area:service_areas(name), coupon:coupons!coupon_id(code), items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(id, method, status, amount_cents, installments, provider_payment_id, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -267,6 +268,19 @@ export default async function PedidoAdminPage({
                     ))}
                   </select>
                   <button className={btn("default", "sm")}>Salvar</button>
+                </form>
+              )}
+              {((canWrite && !!o.paid_at && o.status !== "cancelled") || o.invoice_number) && (
+                <form action={setOrderInvoice.bind(null, o.id)} className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+                  <span className="text-muted">Nota fiscal nº</span>
+                  {(canWrite && !!o.paid_at && o.status !== "cancelled") ? (
+                    <>
+                      <input name="invoice_number" defaultValue={o.invoice_number ?? ""} placeholder="emitida pelo escritório" maxLength={60} className={`${inputCls} w-44`} aria-label="Número da nota fiscal" />
+                      <button className={btn("default", "sm")}>Salvar</button>
+                    </>
+                  ) : (
+                    <b>{o.invoice_number}</b>
+                  )}
                 </form>
               )}
               {o.paid_at && o.status !== "cancelled" && (
