@@ -29,7 +29,8 @@ import { ShareButton } from "@/components/store/share-button";
 import { brl } from "@/lib/format";
 import { getDefaultWarranty } from "@/lib/settings";
 import { STORE } from "@/lib/store";
-import { getOnlineStores, getSiteContact, getSiteStockMap, withStoreStock } from "@/lib/site-store";
+import { getOnlineStores, getSiteContact, getSiteStockMap, otherStoresStock, withStoreStock } from "@/lib/site-store";
+import { chooseSiteStore } from "@/app/(loja)/actions";
 
 type Product = ProductPaymentOverrides & {
   free_shipping: boolean;
@@ -111,6 +112,10 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
     available: Math.max(0, v.stock - v.reserved),
   }));
   const def = buyVariants.find((v) => v.id === wantedVariant) ?? buyVariants.find((v) => v.available > 0) ?? buyVariants[0];
+  // produto em outra loja (08/12/2026): as opções que acabaram aqui e têm saldo em outra loja do site
+  const siteStoreId = (await getSiteStore())?.id ?? null;
+  const missing = buyVariants.filter((v) => v.available <= 0).map((v) => v.id);
+  const elsewhere = multiStore && missing.length ? await otherStoresStock(missing, onlineStores.filter((s) => s.id !== siteStoreId)) : [];
   const images = sortImages(p.images).map((i) => ({ src: publicImageUrl(i.storage_path), variantId: i.variant_id }));
 
   // garantia do produto ou a padrão da loja (0047, ROADMAP F1)
@@ -190,6 +195,37 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
               productUrl={`${origin}/produto/${p.slug}`}
               userEmail={user?.email ?? null}
             />
+            {/* produto em outra loja (08/12/2026): acabou aqui, mas tem em outra loja que vende pelo site */}
+            {elsewhere.length > 0 && (
+              <div className="mt-4 rounded-2xl bg-blue-50 p-4 text-[13.5px] text-blue-800">
+                <p className="font-semibold">📍 Acabou nesta loja, mas tem em outra:</p>
+                <ul className="mt-2 space-y-2">
+                  {elsewhere.map((e) => {
+                    const names = e.items
+                      .map((it) => {
+                        const v = buyVariants.find((x) => x.id === it.variantId);
+                        return `${v && v.name !== "Padrão" ? `${v.name} ` : ""}(${it.available} un.)`;
+                      })
+                      .join(" · ");
+                    return (
+                      <li key={e.store.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <b>{e.store.name}</b> · {names}
+                        </span>
+                        <form action={chooseSiteStore}>
+                          <input type="hidden" name="store" value={e.store.id} />
+                          <input type="hidden" name="next" value={`/produto/${p.slug}?v=${e.items[0].variantId}`} />
+                          <button className="rounded-full bg-blue-700 px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-blue-800">
+                            Comprar desta loja
+                          </button>
+                        </form>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-xs">A sacola passa a ser dessa loja (entrega ou retirada por ela).</p>
+              </div>
+            )}
           </div>
           )}
 

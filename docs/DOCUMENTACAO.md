@@ -359,6 +359,17 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 08/12/2026: produto em outra loja e proposta solar em PDF
+
+- **Site:** quando uma opção do produto acaba na loja escolhida e existe em outra loja que vende pelo site, a página
+mostra "📍 Acabou nesta loja, mas tem em outra" com **Comprar desta loja** (troca a loja do site e volta ao produto na
+opção certa; a sacola passa a ser dessa loja).
+- **Orçamento solar → 📄 Proposta (PDF):** A4 com a loja, o cliente, o sistema (kWp, kit e materiais com garantia),
+produção e economia estimadas (pela produção da loja e pela tarifa da conta de luz), retorno, investimento, forma de
+pagamento, validade (15 dias), QR e assinaturas. Imprime, salva em PDF e manda pelo WhatsApp (link
+/proposta/{código}, sem login, fora da busca).
+- Arquivos: lib/site-store.ts (otherStoresStock), produto/[slug]/page.tsx, lib/proposal-data.ts, app/proposta.
+
 ### 08/12/2026: comissão paga e instalação reaberta (migration 0076)
 
 - **Desempenho → Equipe (Visão geral):** coluna **Pagamento**. Depois que o mês termina, o gestor clica **Marcar pago**

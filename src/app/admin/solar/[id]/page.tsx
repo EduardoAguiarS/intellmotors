@@ -349,6 +349,9 @@ export default async function SolarDetailPage({
 
           <Card className="p-5">
             <h2 className="text-[15px] font-semibold">Valores da venda</h2>
+            <a href={`/proposta/solar/${q.id}`} target="_blank" rel="noopener" className={`${btn("default", "sm")} mt-2`}>
+              📄 Proposta (PDF)
+            </a>
             <p className="mt-1 text-[12.5px] text-muted">Alimentam o relatório de energia solar. Informar o valor fechado marca o pedido como Fechado.</p>
             {status === "won" && q.closed_cents != null && (
               <p className="mt-3 rounded-xl bg-green/10 px-3.5 py-2.5 text-[13.5px] font-semibold text-green">
