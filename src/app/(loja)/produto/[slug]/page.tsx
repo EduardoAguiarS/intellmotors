@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: p.name,
     description,
-    openGraph: { title: p.name, description, type: "website", siteName: "Intell Solar & Motors" },
+    openGraph: { title: p.name, description, type: "website", siteName: "Intellsolar Motors" },
   };
 }
 

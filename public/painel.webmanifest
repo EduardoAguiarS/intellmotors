@@ -1,8 +1,8 @@
 {
   "id": "/admin",
-  "name": "Painel Intell Solar & Motors",
+  "name": "Painel Intellsolar Motors",
   "short_name": "Painel Intell",
-  "description": "Pedidos, liberações, estoque e atendimento da Intell Solar & Motors na palma da mão.",
+  "description": "Pedidos, liberações, estoque e atendimento da Intellsolar Motors na palma da mão.",
   "lang": "pt-BR",
   "start_url": "/admin?app=1",
   "scope": "/admin",

@@ -3,12 +3,12 @@
 > **Versão 1 · 10/12/2026**
 
 Esta política explica quais dados pessoais a **INTELLSOLAR MOTORS LTDA** (CNPJ **57.487.049/0001-38**), que opera as lojas
-**Intell Solar & Motors**, coleta no site **intellsolarmotors.com.br**, para quê, com quem compartilha e quais são os seus
+**Intellsolar Motors**, coleta no site **intellsolarmotors.com.br**, para quê, com quem compartilha e quais são os seus
 direitos, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").
 
 ## 1. Quem cuida dos seus dados
 
-- **Controladora:** INTELLSOLAR MOTORS LTDA, CNPJ 57.487.049/0001-38, Av. Tiradentes, 646, Parque São Francisco, Presidente Venceslau/SP, CEP 19400-097.
+- **Controladora:** INTELLSOLAR MOTORS LTDA, CNPJ 57.487.049/0001-38, Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
 - **Encarregado (responsável pela privacidade):** Robson Dias de Souza, pelo e-mail **intellmotorssolar@gmail.com**.
 
 ## 2. Quais dados coletamos e quando

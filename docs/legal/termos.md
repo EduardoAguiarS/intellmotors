@@ -2,8 +2,8 @@
 
 > **Versão 1 · 10/12/2026**
 
-Estes termos valem para quem usa o site **intellsolarmotors.com.br** e compra nas lojas **Intell Solar & Motors**, operadas
-por **INTELLSOLAR MOTORS LTDA**, CNPJ **57.487.049/0001-38**, Av. Tiradentes, 646, Parque São Francisco, Presidente Venceslau/SP, CEP 19400-097. Ao criar uma conta, você
+Estes termos valem para quem usa o site **intellsolarmotors.com.br** e compra nas lojas **Intellsolar Motors**, operadas
+por **INTELLSOLAR MOTORS LTDA**, CNPJ **57.487.049/0001-38**, Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097. Ao criar uma conta, você
 declara que leu e aceita estes termos e a [Política de privacidade](/privacidade).
 
 ## 1. Conta

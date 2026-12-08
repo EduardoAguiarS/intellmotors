@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
  * Arquivo em public/brand/intellsolar.png (PNG com fundo transparente). Se trocar o arquivo,
  * ajuste aqui o caminho e as medidas (largura × altura em pixels do arquivo).
  */
-export const LOGO = { src: "/brand/intellsolar.png", width: 1944, height: 809, alt: "Intell Solar & Motors" };
+export const LOGO = { src: "/brand/intellsolar.png", width: 1944, height: 809, alt: "Intellsolar Motors" };
 
 /** Mesmo `sizes` em todo lugar: o navegador baixa a mesma versão reduzida e reaproveita do cache (o loading abre na hora). */
 const LOGO_SIZES = "(max-width: 640px) 200px, 280px";
@@ -24,7 +24,7 @@ const HEIGHT: Record<Size, string> = {
 };
 
 /**
- * Logo Intell Solar & Motors.
+ * Logo Intellsolar Motors.
  * Funciona em fundo claro e escuro: o azul e o laranja da logo têm bom contraste nos dois.
  */
 export function BrandLogo({ size = "md", priority = false }: { size?: Size; priority?: boolean }) {

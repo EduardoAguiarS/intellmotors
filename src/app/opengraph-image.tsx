@@ -7,7 +7,7 @@ import { join } from "node:path";
  * Produtos têm prévia própria (produto/[slug]/opengraph-image.tsx). Trocou o logo em public/brand? A prévia acompanha.
  */
 export const runtime = "nodejs";
-export const alt = "Intell Solar & Motors: energia solar e mobilidade elétrica";
+export const alt = "Intellsolar Motors: energia solar e mobilidade elétrica";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

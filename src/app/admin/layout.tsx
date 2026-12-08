@@ -150,7 +150,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="theme-admin min-h-screen bg-bg lg:grid lg:grid-cols-[256px_1fr]">
       {/* desktop */}
       <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
-        <Link href="/admin" aria-label="Painel Intell Solar & Motors" className="px-2.5 pb-5">
+        <Link href="/admin" aria-label="Painel Intellsolar Motors" className="px-2.5 pb-5">
           <BrandLogo size="sm" />
         </Link>
         {scope.multi && (
@@ -185,7 +185,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Cor #14161A = a mesma do fundo atrás da barra de status do iPhone e do theme-color: sem faixa de dois tons. */}
       <header className="sticky top-0 z-40 bg-[#14161A] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-3 px-4">
-          <Link href="/admin" aria-label="Painel Intell Solar & Motors">
+          <Link href="/admin" aria-label="Painel Intellsolar Motors">
             <BrandLogo size="xs" priority />
           </Link>
           {scope.multi ? (

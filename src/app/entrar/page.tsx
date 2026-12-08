@@ -15,7 +15,7 @@ export default async function EntrarPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mb-8 self-start">
+      <Link href="/" aria-label="Intellsolar Motors, página inicial" className="mb-8 self-start">
         <BrandLogo size="lg" priority />
       </Link>
 

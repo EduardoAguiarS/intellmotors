@@ -7,7 +7,7 @@ import { getOnlineStores, getSiteStore, storeContact } from "@/lib/site-store";
 
 export const metadata: Metadata = {
   title: "Nossas lojas",
-  description: "Endereço, horário e WhatsApp das lojas Intell Solar & Motors. Test drive, assistência e retirada na loja.",
+  description: "Endereço, horário e WhatsApp das lojas Intellsolar Motors. Test drive, assistência e retirada na loja.",
   alternates: { canonical: "/lojas" },
 };
 

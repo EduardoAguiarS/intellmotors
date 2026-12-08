@@ -18,7 +18,7 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
       <StoreHeader />
       <main className="min-h-[60vh]">{children}</main>
       <StoreFooter />
-      <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intell Solar & Motors"} whatsapp={await areaWhatsapp(contact.whatsapp)} hours={contact.hours} />
+      <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intellsolar Motors"} whatsapp={await areaWhatsapp(contact.whatsapp)} hours={contact.hours} />
     </SiteContactProvider>
   );
 }

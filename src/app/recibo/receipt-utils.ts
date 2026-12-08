@@ -16,7 +16,7 @@ export type ReceiptStore = Store & { legal_name?: string | null; state_reg?: str
 export function storeHeader(s: ReceiptStore | null) {
   const cep = s?.cep ? `CEP ${s.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : null;
   return {
-    legalName: s?.legal_name || s?.name || "Intell Solar & Motors",
+    legalName: s?.legal_name || s?.name || "Intellsolar Motors",
     cnpj: s?.cnpj ? formatCnpj(s.cnpj) : null,
     ie: s?.state_reg ?? null,
     address: s ? [storeAddress(s), cep].filter(Boolean).join(" · ") : "",

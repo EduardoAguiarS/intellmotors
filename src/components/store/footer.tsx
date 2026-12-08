@@ -17,7 +17,7 @@ export async function StoreFooter() {
           loja nas áreas atendidas; fora delas, consulte pelo WhatsApp.
         </p>
 
-        <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mt-8 inline-flex">
+        <Link href="/" aria-label="Intellsolar Motors, página inicial" className="mt-8 inline-flex">
           <BrandLogo />
         </Link>
 
@@ -69,7 +69,7 @@ export async function StoreFooter() {
         </div>
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line py-4">
-          <span>Copyright © {new Date().getFullYear()} Intell Solar &amp; Motors.</span>
+          <span>Copyright © {new Date().getFullYear()} Intellsolar Motors.</span>
           {/* textos legais (ROADMAP F1) */}
           <nav className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/privacidade" className="hover:text-ink hover:underline">Privacidade</Link>
