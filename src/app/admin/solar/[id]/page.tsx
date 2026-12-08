@@ -16,6 +16,7 @@ import { PAY_WITH, payLabel } from "@/lib/sale-payment";
 import { addSolarItem, applySuggestedProposal, assignSolar, refreshSolarParts, removeSolarItem, saveSolarDeal, setSolarInvoice, setSolarPayment, saveSolarNote, setSolarOwner, setSolarStatus } from "../actions";
 import { sellersOf } from "@/lib/sellers";
 import { PersonLink } from "@/components/admin/person-link";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 
 export const metadata = { title: "Pedido de energia solar" };
 
@@ -45,6 +46,11 @@ export default async function SolarDetailPage({
   // gestor troca o responsável (0066); depois de Fechado, só ele
   const canOwner = can(me, "solar", "assign_seller");
   const owners = canOwner ? await sellersOf(q.store_id) : [];
+  // comissão do mês do fechamento já paga ao responsável atual (0076): trocar pede confirmação (vira ajuste)
+  const closedMonth = q.closed_at ? new Date(q.closed_at).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7) : null;
+  const ownerMonthPaid =
+    canOwner && !!q.handled_by && !!closedMonth &&
+    !!(await createServiceClient().from("commission_payouts").select("*", { count: "exact", head: true }).eq("user_id", q.handled_by).eq("month", closedMonth)).count;
   const sb = createServiceClient();
   // peças do kit (0064): o que o pedido precisa, o que foi reservado e se já saiu na instalação
   const canCost = can(me, "costs", "read");
@@ -268,7 +274,11 @@ export default async function SolarDetailPage({
                         <option key={s.user_id} value={s.user_id}>{s.name}</option>
                       ))}
                     </select>
-                    <button className={btn("default", "sm")}>Trocar responsável</button>
+                    {ownerMonthPaid ? (
+                      <ConfirmSubmit message="A comissão deste mês já foi paga. A diferença entra como ajuste no próximo pagamento. Trocar mesmo assim?" className={btn("default", "sm")}>Trocar responsável</ConfirmSubmit>
+                    ) : (
+                      <button className={btn("default", "sm")}>Trocar responsável</button>
+                    )}
                   </form>
                 )}
                 {q.handled_by !== me.user_id && !(q.status === "won" && q.handled_by) && (

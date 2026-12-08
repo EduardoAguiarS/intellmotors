@@ -2,7 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import { brl, fmtDate } from "@/lib/format";
+import { loadPayouts, pendingAdjustments } from "@/lib/commission-payouts";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { markCommissionPaid } from "./actions";
 import { bpToPct, commissionOf, monthRange, shiftMonth, type Comp, type Sales } from "@/lib/commission";
 import { loadPerformance } from "@/lib/performance";
 import { Card, Flash, PageHeader, btn } from "@/components/admin/ui";
@@ -94,6 +97,9 @@ export default async function DesempenhoPage({
     qComp = qComp.eq("user_id", me.user_id);
   }
   const [{ data: staffRows }, { data: compRows }, perf] = await Promise.all([qStaff, qComp, loadPerformance(team ? null : [me.user_id], m)]);
+  // comissão paga (0076): pagamentos deste mês e ajustes de meses já pagos
+  const [payoutRows, adjustments] = await Promise.all([loadPayouts(team ? null : [me.user_id], m.ym), pendingAdjustments(team ? null : [me.user_id], m.ym)]);
+  const payouts = new Map(payoutRows.map((x) => [x.user_id, x]));
   type P = { user_id: string; display_name: string | null; role: { name: string } | { name: string }[] | null };
   const people = ((staffRows ?? []) as unknown as P[])
     .map((p) => ({ id: p.user_id, name: p.display_name?.trim() || "Sem nome", role: (Array.isArray(p.role) ? p.role[0] : p.role)?.name ?? "" }))
@@ -195,6 +201,7 @@ export default async function DesempenhoPage({
                   <th className="py-2 pr-3 text-right">Meta</th>
                   <th className="py-2 pr-3 text-right">Comissão</th>
                   {area === "geral" && <th className="py-2 pr-3 text-right">Salário</th>}
+                  {area === "geral" && <th className="py-2 pr-3 text-right">Pagamento</th>}
                   {canEdit && <th className="py-2" />}
                 </tr>
               </thead>
@@ -230,6 +237,37 @@ export default async function DesempenhoPage({
                       </td>
                       {!a && (
                         <td data-label="Salário" className="py-2 pr-3 text-right">{c?.salary_cents != null ? brl(c.salary_cents) : "—"}</td>
+                      )}
+                      {!a && (
+                        <td data-label="Pagamento" className="py-2 pr-3 text-right">
+                          {(() => {
+                            const paid = payouts.get(p.id);
+                            const adj = adjustments.get(p.id) ?? 0;
+                            if (paid)
+                              return (
+                                <span className="text-[12.5px]">
+                                  ✅ pago em {fmtDate(paid.paid_at, "")}
+                                  <span className="block text-xs text-muted">
+                                    {brl(paid.commission_cents + paid.adjustment_cents)}
+                                    {paid.adjustment_cents ? ` (ajuste ${brl(paid.adjustment_cents)})` : ""}
+                                  </span>
+                                </span>
+                              );
+                            if (!c || m.current || !canEdit)
+                              return adj ? <span className="text-xs text-muted">ajuste pendente {brl(adj)}</span> : "—";
+                            const total = k.cents + adj;
+                            return (
+                              <form action={markCommissionPaid.bind(null, p.id, m.ym)}>
+                                <ConfirmSubmit
+                                  message={`Marcar a comissão de ${p.name} em ${m.label} como paga: ${brl(total)}${adj ? ` (inclui ajuste de ${brl(adj)})` : ""}?`}
+                                  className={btn("default", "sm")}
+                                >
+                                  Marcar pago · {brl(total)}
+                                </ConfirmSubmit>
+                              </form>
+                            );
+                          })()}
+                        </td>
                       )}
                       {canEdit && (
                         <td className="py-2 text-right">
