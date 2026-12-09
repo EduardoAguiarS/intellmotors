@@ -1,6 +1,6 @@
 # Trocas e devoluções
 
-> **Versão 0 (rascunho) · [A PREENCHER: data de publicação]**
+> **Versão 1 · 10/12/2026**
 
 ## Desistência (direito de arrependimento)
 
@@ -10,7 +10,7 @@ loja), sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49)
 - **Como pedir:** abra um chamado em **Suporte** no site (tipo "Outro assunto") ou fale com a loja pelo WhatsApp, com o
   número do pedido.
 - **Condição do produto:** sem sinais de uso além do necessário para conferir, com acessórios, manual e, se possível, a
-  embalagem. [REVISAR] Redação sobre produto usado durante o prazo.
+  embalagem. Uso além do necessário para conferir o produto é avaliado caso a caso.
 - **Devolução do produto:** a loja combina a retirada ou a entrega na loja, sem custo para você.
 - **Reembolso:** valor **total**, inclusive o frete, pela mesma forma de pagamento: Pix devolvido na conta de origem;
   cartão estornado pelo Mercado Pago (o prazo de aparecer na fatura depende do banco emissor).
@@ -28,4 +28,4 @@ loja), sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49)
 
 Danos por mau uso, queda, acidente, uso fora do especificado pelo fabricante (por exemplo, água acima da proteção indicada),
 modificações, conserto feito fora da assistência indicada pela loja e desgaste natural de peças (pneus, câmaras, pastilhas e
-lonas de freio). [REVISAR] Lista conforme os manuais dos fabricantes.
+lonas de freio). A lista de cada produto está no manual do fabricante.

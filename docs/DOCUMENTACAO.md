@@ -359,6 +359,48 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 09/12/2026: logo nova, ícones, histórico em ordem e salvar sem pular para o topo
+
+- **Logo nova** (INTELLSOLAR · Energia Solar Fotovoltaica): `logo-claro.png` (subtítulo escuro) no site, login, recibo e
+proposta; `logo-escuro.png` (subtítulo branco) no painel e na prévia do WhatsApp. **Ícone** da aba e do iPhone = sol.
+- **Recibo** com o logo no topo.
+- **Histórico do pedido** em ordem de data e hora (criação, alterações e pagamento do site juntos).
+- **Meu pedido (cliente):** cada item leva à página do produto.
+- **Painel:** ao salvar, a página volta para o mesmo ponto (sem pular para o topo) e o aviso aparece flutuando; o de
+sucesso some sozinho. Celular: mais espaço embaixo da chave Solar · Mobilidade · Geral.
+
+### 08/12/2026: nome Intellsolar Motors e endereço oficial
+
+- O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o
+site, painel, aplicativo, recibo, proposta e textos legais (0 trocas). Endereço da sede nos textos legais conforme o
+CNPJ: Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
+
+### 08/12/2026: nome Intellsolar Motors e endereço oficial
+
+- O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o
+site, painel, aplicativo, recibo, proposta e textos legais (28 trocas). Endereço da sede nos textos legais conforme o
+CNPJ: Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
+
+### 08/12/2026: textos legais versão 1
+
+- Privacidade, termos, trocas e garantia preenchidos: INTELLSOLAR MOTORS LTDA, CNPJ 57.487.049/0001-38, Av. Tiradentes, 646, Parque São Francisco, Presidente Venceslau/SP, CEP 19400-097; domínio intellsolarmotors.com.br;
+encarregado Robson Dias de Souza (intellmotorssolar@gmail.com); e-mails pelo Resend. Pontos [REVISAR] com o padrão mais comum e protetivo
+ao consumidor (pedidos guardados 5 anos, chamados 2 anos, foro do domicílio do consumidor). Versão 1 (LEGAL_VERSION
+T1-P1), sem o aviso de rascunho. Revisão jurídica fica para depois; mudança de texto = nova versão e novo aceite.
+
+### 08/12/2026: visão das lojas
+
+- Painel → Geral → **🗺️ Visão das lojas** (gestor): cada loja lado a lado com vendas de hoje e do mês, meta e ritmo, e
+o que tem a fazer (atrasos, compras, orçamentos sem dono, pedidos para separar e entregar, compromissos de hoje);
+**equipe por loja** com as vendas do mês; **estoque comparado** (o que acabou numa loja e tem em outra, com atalho para
+transferir). Arquivo: admin/visao-lojas/page.tsx.
+
+### 08/12/2026: relatórios no visual novo
+
+- Relatórios no mesmo estilo do Painel: **gráfico de área da receita dia a dia** (Mobilidade em azul, Solar em laranja),
+indicadores com valor grande e linha de tendência, e tabelas mais leves com **barra proporcional** em cada linha
+(produtos, categoria, loja, forma de pagamento, vendedor). Impressão e planilha continuam iguais.
+
 ### 08/12/2026: produto em outra loja e proposta solar em PDF
 
 - **Site:** quando uma opção do produto acaba na loja escolhida e existe em outra loja que vende pelo site, a página

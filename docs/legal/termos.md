@@ -1,9 +1,9 @@
 # Termos de uso e de venda
 
-> **Versão 0 (rascunho) · [A PREENCHER: data de publicação]**
+> **Versão 1 · 10/12/2026**
 
-Estes termos valem para quem usa o site **[A PREENCHER: domínio]** e compra nas lojas **Intell Solar & Motors**, operadas
-por **[A PREENCHER: razão social]**, CNPJ **[A PREENCHER]**, [A PREENCHER: endereço da sede]. Ao criar uma conta, você
+Estes termos valem para quem usa o site **intellsolarmotors.com.br** e compra nas lojas **Intellsolar Motors**, operadas
+por **INTELLSOLAR MOTORS LTDA**, CNPJ **57.487.049/0001-38**, Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097. Ao criar uma conta, você
 declara que leu e aceita estes termos e a [Política de privacidade](/privacidade).
 
 ## 1. Conta
@@ -51,7 +51,7 @@ declara que leu e aceita estes termos e a [Política de privacidade](/privacidad
 
 Patinetes, bicicletas, triciclos e motos elétricos devem ser usados conforme o manual do fabricante e as regras de trânsito
 em vigor (equipamentos obrigatórios, idade mínima, locais permitidos e, quando exigido, registro, emplacamento e habilitação).
-O cliente é responsável pelo uso. [REVISAR] Redação conforme a classificação de cada tipo de veículo.
+O cliente é responsável pelo uso. Siga o manual do fabricante e as regras de trânsito de cada tipo de veículo (bicicleta elétrica, autopropelido ou ciclomotor).
 
 ## 8. Conteúdo do site
 
@@ -64,4 +64,4 @@ WhatsApp da loja escolhida e chamados em **Suporte**, no site.
 ## 10. Mudanças e foro
 
 - Estes termos podem mudar. A versão nova fica nesta página com a data, e quem tem conta é avisado para aceitar de novo.
-- Fica eleito o foro de [REVISAR: foro; em relações de consumo, em regra, o domicílio do consumidor].
+- Fica eleito o foro do domicílio do consumidor, conforme o Código de Defesa do Consumidor.

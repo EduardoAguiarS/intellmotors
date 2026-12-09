@@ -1,6 +1,6 @@
 # Textos legais — RASCUNHO para revisão jurídica
 
-> **Situação: rascunho v0 (22/11/2026).** Escritos a partir do que o sistema faz de verdade e das decisões do item F1 do
+> **Situação: versão 1 publicada (10/12/2026), com os dados da empresa e escolhas padrão protetivas ao consumidor, sem revisão jurídica ainda.** Histórico: rascunho v0 (22/11/2026). Escritos a partir do que o sistema faz de verdade e das decisões do item F1 do
 > [`ROADMAP.md`](../ROADMAP.md). **Não publicar sem revisão do jurídico da loja.**
 >
 > - **[A PREENCHER]**: dado da empresa que ainda não existe (razão social, CNPJ, endereço, domínio, e-mail, responsável).

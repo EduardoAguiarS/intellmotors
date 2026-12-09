@@ -15,7 +15,7 @@ const ghostBtn = "flex w-full items-center justify-center gap-2 rounded-xl borde
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" aria-label="Intell Solar & Motors, página inicial" className="mb-8 self-start">
+      <Link href="/" aria-label="Intellsolar Motors, página inicial" className="mb-8 self-start">
         <BrandLogo size="lg" priority />
       </Link>
       {children}
@@ -84,7 +84,7 @@ export default async function ConvitePage({
       <p className="text-sm font-semibold text-blue-700">Convite para a equipe</p>
       <h1 className="font-display mt-1 text-3xl font-bold">Oi, {firstName}!</h1>
       <p className="mt-2 text-sm text-ink-2">
-        Você foi convidado(a) para o painel da Intell Solar &amp; Motors como <b>{invite.role?.name ?? "operador"}</b>.
+        Você foi convidado(a) para o painel da Intellsolar Motors como <b>{invite.role?.name ?? "operador"}</b>.
       </p>
       <p className="mt-1 text-xs text-muted">Convite para {invite.email}</p>
 

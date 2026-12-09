@@ -7,7 +7,7 @@
  * (assinatura "Aqui é da …").
  */
 export const STORE = {
-  name: "Intell Solar & Motors", // assinatura nas mensagens de WhatsApp ("Aqui é da …")
+  name: "Intellsolar Motors", // assinatura nas mensagens de WhatsApp ("Aqui é da …")
   whatsapp: "5518997664152", // DDI + DDD + número, só dígitos
   whatsappDisplay: "(18) 99766-4152",
   address: "Av. Tiradentes, 646 — Parque São Francisco — Presidente Venceslau/SP",

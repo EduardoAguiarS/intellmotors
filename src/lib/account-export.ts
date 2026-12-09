@@ -32,7 +32,7 @@ export async function exportAccountData(db: Db, userId: string, email: string | 
   ]);
 
   return {
-    sobre: "Cópia dos seus dados pessoais na Intell Solar & Motors (LGPD, art. 18). Valores em centavos.",
+    sobre: "Cópia dos seus dados pessoais na Intellsolar Motors (LGPD, art. 18). Valores em centavos.",
     gerado_em: new Date().toISOString(),
     conta: { email },
     cadastro: cadastro.data,

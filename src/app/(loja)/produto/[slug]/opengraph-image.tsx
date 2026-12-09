@@ -72,7 +72,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const [photo, ownerPhoto, logo] = await Promise.all([
     cover ? pngDataUri(publicImageUrl(cover.storage_path), 900, 900, "inside") : null,
     p?.binho_pick && owner?.owner_photo_path ? pngDataUri(bannerImageUrl(owner.owner_photo_path), 240, 240, "cover") : null,
-    // logo Intell Solar & Motors (se não carregar, cai no nome escrito)
+    // logo Intellsolar Motors (se não carregar, cai no nome escrito)
     pngDataUri(new URL(LOGO.src, siteUrl()).toString(), 460, 190, "inside"),
   ]);
   const ownerName = owner?.owner_name || "Binho";

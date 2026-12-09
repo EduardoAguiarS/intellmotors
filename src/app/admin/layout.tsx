@@ -9,6 +9,7 @@ import { AdminAreaProvider, AdminAreaSwitch, AdminSideNav, type AdminNavItem } f
 import { ADMIN_AREA_COOKIE, type AdminArea } from "@/lib/admin-area";
 import { BrandLogo } from "@/components/brand";
 import { AdminMobileNav } from "@/components/admin/mobile-nav";
+import { ScrollKeeper } from "@/components/admin/scroll-keeper";
 import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
@@ -63,6 +64,7 @@ const nav: Item[] = [
   { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "geral" },
   { href: "/admin/metas", label: "Metas do mês", short: "Metas", icon: "🎯", module: "stores", area: "geral" },
   { href: "/admin/desempenho", label: "Desempenho", short: "Desempenho", icon: "🏆", module: null, area: "geral" },
+  { href: "/admin/visao-lojas", label: "Visão das lojas", short: "Lojas", icon: "🗺️", module: "staff", area: "geral" },
   { href: "/admin/erros", label: "Erros do site", short: "Erros", icon: "🧯", module: "settings", area: "geral" },
   { href: "/admin/seguranca", label: "Duas etapas", short: "2 etapas", icon: "🔐", module: null, area: "geral" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
@@ -149,8 +151,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="theme-admin min-h-screen bg-bg lg:grid lg:grid-cols-[256px_1fr]">
       {/* desktop */}
       <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
-        <Link href="/admin" aria-label="Painel Intell Solar & Motors" className="px-2.5 pb-5">
-          <BrandLogo size="sm" />
+        <Link href="/admin" aria-label="Painel Intellsolar Motors" className="px-2.5 pb-5">
+          <BrandLogo size="sm" dark />
         </Link>
         {scope.multi && (
           <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} />
@@ -184,8 +186,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Cor #14161A = a mesma do fundo atrás da barra de status do iPhone e do theme-color: sem faixa de dois tons. */}
       <header className="sticky top-0 z-40 bg-[#14161A] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-3 px-4">
-          <Link href="/admin" aria-label="Painel Intell Solar & Motors">
-            <BrandLogo size="xs" priority />
+          <Link href="/admin" aria-label="Painel Intellsolar Motors">
+            <BrandLogo size="xs" priority dark />
           </Link>
           {scope.multi ? (
             <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} compact />
@@ -198,7 +200,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           )}
         </div>
         {/* celular: chave da área embaixo do logo */}
-        <AdminAreaSwitch variant="top" className="mx-4 mb-2.5" />
+        <AdminAreaSwitch variant="top" className="mx-4 mb-4" />
       </header>
 
       {/* espaço embaixo no celular: a barra de menu fica por cima do fim da página */}
@@ -207,6 +209,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
 
       <AdminMobileNav name={staff.display_name ?? "Operador"} role={staff.role.name} />
+      <ScrollKeeper />
       <InstallApp />
       {/* notificações deste aparelho acompanham quem está logado (trocar de conta no mesmo celular) */}
       <PushOwnerSync userId={staff.user_id} />

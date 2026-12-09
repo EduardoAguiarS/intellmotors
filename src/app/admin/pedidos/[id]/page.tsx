@@ -301,28 +301,39 @@ export default async function PedidoAdminPage({
           <Card className="p-6">
             <Section first title="Histórico">
               <ol className="mt-3 space-y-2 border-l-2 border-line-2 pl-4 text-sm">
-                {o.channel !== "manual" && (
-                  <li><span className="text-muted">{fmt(o.created_at)}</span> · Pedido criado pelo cliente no site</li>
-                )}
-                {(history ?? []).map((h) => {
-                  const d = (h.data ?? {}) as { to?: string; to_id?: string; from_id?: string; note?: string; reason?: string; refund_needed?: boolean };
-                  const isSeller = h.action === "order.seller"; // troca de vendedor: nomes clicáveis (07/12/2026)
-                  return (
-                    <li key={h.id}>
-                      <span className="text-muted">{fmt(h.created_at as string)}</span>
-                      {h.actor && <> · <PersonLink id={h.actor as string} name={historyNames.get(h.actor as string) ?? "usuário removido"} className="font-semibold" /></>} · {AUDIT_LABEL[h.action] ?? h.action}
-                      {d.to && (
-                        <> → <b>{isSeller ? <PersonLink id={d.to_id ?? (sellerNames.has(d.to) ? d.to : null)} name={sellerNames.get(d.to) ?? d.to} /> : ORDER_STATUS[d.to]?.label ?? d.to}</b></>
-                      )}
-                      {d.note && (isSeller && d.from_id ? <> (antes: <PersonLink id={d.from_id} name={sellerNames.get(d.from_id) ?? d.note.replace(/^antes: /, "")} />)</> : <> ({d.note})</>)}
-                      {d.reason && <> · motivo: {d.reason}</>}
-                      {d.refund_needed && <span className="font-semibold text-red"> · estornar no Mercado Pago</span>}
+                {/* tudo em ordem de data e hora (09/12/2026): criação, alterações e pagamento do site */}
+                {[
+                  ...(o.channel !== "manual" ? [{ at: o.created_at, key: "criado", node: <> · Pedido criado pelo cliente no site</> }] : []),
+                  ...(history ?? []).map((h) => {
+                    const d = (h.data ?? {}) as { to?: string; to_id?: string; from_id?: string; note?: string; reason?: string; refund_needed?: boolean };
+                    const isSeller = h.action === "order.seller"; // troca de vendedor: nomes clicáveis (07/12/2026)
+                    return {
+                      at: h.created_at as string,
+                      key: String(h.id),
+                      node: (
+                        <>
+                          {h.actor && <> · <PersonLink id={h.actor as string} name={historyNames.get(h.actor as string) ?? "usuário removido"} className="font-semibold" /></>} · {AUDIT_LABEL[h.action] ?? h.action}
+                          {d.to && (
+                            <> → <b>{isSeller ? <PersonLink id={d.to_id ?? (sellerNames.has(d.to) ? d.to : null)} name={sellerNames.get(d.to) ?? d.to} /> : ORDER_STATUS[d.to]?.label ?? d.to}</b></>
+                          )}
+                          {d.note && (isSeller && d.from_id ? <> (antes: <PersonLink id={d.from_id} name={sellerNames.get(d.from_id) ?? d.note.replace(/^antes: /, "")} />)</> : <> ({d.note})</>)}
+                          {d.reason && <> · motivo: {d.reason}</>}
+                          {d.refund_needed && <span className="font-semibold text-red"> · estornar no Mercado Pago</span>}
+                        </>
+                      ),
+                    };
+                  }),
+                  ...(o.paid_at && o.channel !== "manual" && !(history ?? []).some((h) => h.action === "order.manual_payment" || h.action === "payment.reconciled")
+                    ? [{ at: o.paid_at, key: "mp", node: <> · Pagamento aprovado pelo Mercado Pago</> }]
+                    : []),
+                ]
+                  .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+                  .map((e) => (
+                    <li key={e.key}>
+                      <span className="text-muted">{fmt(e.at)}</span>
+                      {e.node}
                     </li>
-                  );
-                })}
-                {o.paid_at && o.channel !== "manual" && !(history ?? []).some((h) => h.action === "order.manual_payment" || h.action === "payment.reconciled") && (
-                  <li><span className="text-muted">{fmt(o.paid_at)}</span> · Pagamento aprovado pelo Mercado Pago</li>
-                )}
+                  ))}
               </ol>
               <Authorship table="orders" id={o.id} className="mt-4 border-t border-line-2 pt-3" />
             </Section>

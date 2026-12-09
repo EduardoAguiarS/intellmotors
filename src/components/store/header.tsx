@@ -14,10 +14,10 @@ import { NotificationsBell } from "./notifications-bell";
 import { StoreMenu } from "./store-menu";
 import { LoginLink } from "./login-link";
 
-/** Logo Intell Solar & Motors. */
+/** Logo Intellsolar Motors. */
 export function Logo({ className = "", home = "/" }: { className?: string; home?: string }) {
   return (
-    <Link href={home} aria-label="Intell Solar & Motors, página inicial" className={`shrink-0 ${className}`}>
+    <Link href={home} aria-label="Intellsolar Motors, página inicial" className={`shrink-0 ${className}`}>
       <BrandLogo priority />
     </Link>
   );
