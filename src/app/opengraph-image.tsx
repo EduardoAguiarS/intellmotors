@@ -12,7 +12,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OgImage() {
-  const logo = await readFile(join(process.cwd(), "public/brand/intellsolar.png"));
+  const logo = await readFile(join(process.cwd(), "public/brand/logo-escuro.png"));
   // tamanho do PNG (cabeçalho IHDR) para manter a proporção do logo
   const w = logo.readUInt32BE(16);
   const h = logo.readUInt32BE(20);

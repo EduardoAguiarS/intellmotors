@@ -23,7 +23,7 @@ export function ProposalPaper({ p }: { p: Proposal }) {
       <header className="flex items-start justify-between gap-6 border-b border-[#e5e5ea] pb-5">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element -- impressão: imagem simples */}
-          <img src="/brand/intellsolar.png" alt="Intellsolar Motors" className="h-14 w-auto" />
+          <img src="/brand/logo-claro.png" alt="Intellsolar Motors" className="h-14 w-auto" />
           <p className="mt-2 text-[11.5px] text-[#6e6e73]">
             {p.store.legalName}
             {p.store.cnpj ? ` · CNPJ ${p.store.cnpj}` : ""}

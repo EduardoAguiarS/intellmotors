@@ -9,6 +9,7 @@ import { AdminAreaProvider, AdminAreaSwitch, AdminSideNav, type AdminNavItem } f
 import { ADMIN_AREA_COOKIE, type AdminArea } from "@/lib/admin-area";
 import { BrandLogo } from "@/components/brand";
 import { AdminMobileNav } from "@/components/admin/mobile-nav";
+import { ScrollKeeper } from "@/components/admin/scroll-keeper";
 import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
@@ -151,7 +152,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* desktop */}
       <aside className="sticky top-0 hidden h-screen flex-col overflow-auto bg-ink px-3.5 py-4 text-[#c9cdd6] lg:flex">
         <Link href="/admin" aria-label="Painel Intellsolar Motors" className="px-2.5 pb-5">
-          <BrandLogo size="sm" />
+          <BrandLogo size="sm" dark />
         </Link>
         {scope.multi && (
           <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} />
@@ -186,7 +187,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-40 bg-[#14161A] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-3 px-4">
           <Link href="/admin" aria-label="Painel Intellsolar Motors">
-            <BrandLogo size="xs" priority />
+            <BrandLogo size="xs" priority dark />
           </Link>
           {scope.multi ? (
             <StoreSwitcher key={storeId ?? "todas"} stores={scope.stores} currentId={storeId} canAll={scope.canAll} next={pathname || "/admin"} compact />
@@ -199,7 +200,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           )}
         </div>
         {/* celular: chave da área embaixo do logo */}
-        <AdminAreaSwitch variant="top" className="mx-4 mb-2.5" />
+        <AdminAreaSwitch variant="top" className="mx-4 mb-4" />
       </header>
 
       {/* espaço embaixo no celular: a barra de menu fica por cima do fim da página */}
@@ -208,6 +209,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
 
       <AdminMobileNav name={staff.display_name ?? "Operador"} role={staff.role.name} />
+      <ScrollKeeper />
       <InstallApp />
       {/* notificações deste aparelho acompanham quem está logado (trocar de conta no mesmo celular) */}
       <PushOwnerSync userId={staff.user_id} />

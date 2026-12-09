@@ -34,7 +34,7 @@ type Order = {
   store_id: string;
   max_installments: number | null;
   customer: { name?: string; cpf?: string } | null;
-  items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number }[];
+  items: { id: string; product_name: string; variant_name: string; unit_price_cents: number; quantity: number; variant: { product: { slug: string } | null } | null }[];
   payments: { status: string; provider_data: { pix?: { qr_code: string; qr_code_base64: string | null; ticket_url: string | null } | null } | null; created_at: string }[];
 };
 
@@ -50,7 +50,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, store_id, max_installments, customer, items:order_items(id, product_name, variant_name, unit_price_cents, quantity), payments(status, provider_data, created_at)"
+      "id, number, status, delivery, payment_method, address, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, reserved_until, created_at, paid_at, store_id, max_installments, customer, items:order_items(id, product_name, variant_name, unit_price_cents, quantity, variant:product_variants(product:products(slug))), payments(status, provider_data, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -176,7 +176,14 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
                 {o.items.map((i) => (
                   <tr key={i.id} className="border-b border-line-2 last:border-0">
                     <td className="py-3">
-                      <b>{i.product_name}</b>
+                      {/* item leva à página do produto (09/12/2026) */}
+                      {i.variant?.product?.slug ? (
+                        <Link href={`/produto/${i.variant.product.slug}`} className="font-bold hover:text-brand-700 hover:underline">
+                          {i.product_name}
+                        </Link>
+                      ) : (
+                        <b>{i.product_name}</b>
+                      )}
                       <span className="block text-xs text-muted">
                         {i.quantity}x {brl(i.unit_price_cents)}
                         {i.variant_name !== "Padrão" && ` · ${i.variant_name}`}

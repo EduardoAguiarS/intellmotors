@@ -359,6 +359,16 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 09/12/2026: logo nova, ícones, histórico em ordem e salvar sem pular para o topo
+
+- **Logo nova** (INTELLSOLAR · Energia Solar Fotovoltaica): `logo-claro.png` (subtítulo escuro) no site, login, recibo e
+proposta; `logo-escuro.png` (subtítulo branco) no painel e na prévia do WhatsApp. **Ícone** da aba e do iPhone = sol.
+- **Recibo** com o logo no topo.
+- **Histórico do pedido** em ordem de data e hora (criação, alterações e pagamento do site juntos).
+- **Meu pedido (cliente):** cada item leva à página do produto.
+- **Painel:** ao salvar, a página volta para o mesmo ponto (sem pular para o topo) e o aviso aparece flutuando; o de
+sucesso some sozinho. Celular: mais espaço embaixo da chave Solar · Mobilidade · Geral.
+
 ### 08/12/2026: nome Intellsolar Motors e endereço oficial
 
 - O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o

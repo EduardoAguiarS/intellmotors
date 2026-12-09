@@ -36,6 +36,8 @@ export function ReceiptPaper({ d }: { d: ReceiptData }) {
   const qty = d.items.reduce((n, i) => n + i.qty, 0);
   return (
     <div className="mx-auto w-[80mm] bg-white px-[4mm] py-[5mm] font-mono text-[12px] leading-[1.4] text-black shadow print:shadow-none">
+      {/* eslint-disable-next-line @next/next/no-img-element -- impressão: imagem simples */}
+      <img src="/brand/logo-claro.png" alt="Intellsolar Motors" className="mx-auto mb-2 h-[15mm] w-auto" />
       <p className="text-center text-[14px] font-bold">{d.store.legalName}</p>
       {(d.store.cnpj || d.store.ie) && (
         <p className="text-center">{[d.store.cnpj && `CNPJ ${d.store.cnpj}`, d.store.ie && `IE ${d.store.ie}`].filter(Boolean).join("  ")}</p>

@@ -112,15 +112,20 @@ export function Chip({ tone = "neutral", children }: { tone?: Tone; children: Re
   );
 }
 
+/** Aviso depois de salvar (09/12/2026): flutua no topo, sem empurrar a página; o de sucesso some sozinho. */
 export function Flash({ ok, erro }: { ok?: string; erro?: string }) {
   if (!ok && !erro) return null;
   return (
-    <div
-      role="status"
-      className={`mb-5 flex gap-2.5 rounded-2xl px-4 py-3 text-sm ${erro ? "bg-red/10 text-[#7a1f23]" : "bg-green/10 text-[#0f5132]"}`}
-    >
-      <span aria-hidden>{erro ? "⚠️" : "✔"}</span>
-      <span>{erro ?? ok}</span>
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-[90] flex justify-center px-4 pt-[env(safe-area-inset-top)]">
+      <style>{"@keyframes flashOut{0%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px);visibility:hidden}}"}</style>
+      <div
+        className={`pointer-events-auto flex max-w-xl gap-2.5 rounded-2xl px-4 py-3 text-sm shadow-lg ring-1 ${
+          erro ? "bg-[#fdecec] text-[#7a1f23] ring-red/20" : "bg-[#e9f7ef] text-[#0f5132] ring-green/20 motion-safe:animate-[flashOut_6s_ease_forwards]"
+        }`}
+      >
+        <span aria-hidden>{erro ? "⚠️" : "✔"}</span>
+        <span>{erro ?? ok}</span>
+      </div>
     </div>
   );
 }

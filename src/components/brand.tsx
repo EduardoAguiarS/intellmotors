@@ -8,7 +8,10 @@ import type { CSSProperties } from "react";
  * Arquivo em public/brand/intellsolar.png (PNG com fundo transparente). Se trocar o arquivo,
  * ajuste aqui o caminho e as medidas (largura × altura em pixels do arquivo).
  */
-export const LOGO = { src: "/brand/intellsolar.png", width: 1944, height: 809, alt: "Intellsolar Motors" };
+// 09/12/2026: logo nova (INTELLSOLAR · Energia Solar Fotovoltaica). logo-claro = subtítulo escuro, para fundo claro;
+// logo-escuro = subtítulo branco, para fundo escuro (painel). Medidas do arquivo: 2119 × 742.
+export const LOGO = { src: "/brand/logo-claro.png", width: 2119, height: 742, alt: "Intellsolar Motors" };
+export const LOGO_DARK = { ...LOGO, src: "/brand/logo-escuro.png" };
 
 /** Mesmo `sizes` em todo lugar: o navegador baixa a mesma versão reduzida e reaproveita do cache (o loading abre na hora). */
 const LOGO_SIZES = "(max-width: 640px) 200px, 280px";
@@ -27,10 +30,10 @@ const HEIGHT: Record<Size, string> = {
  * Logo Intellsolar Motors.
  * Funciona em fundo claro e escuro: o azul e o laranja da logo têm bom contraste nos dois.
  */
-export function BrandLogo({ size = "md", priority = false }: { size?: Size; priority?: boolean }) {
+export function BrandLogo({ size = "md", priority = false, dark = false }: { size?: Size; priority?: boolean; dark?: boolean }) {
   return (
     <Image
-      src={LOGO.src}
+      src={dark ? LOGO_DARK.src : LOGO.src}
       width={LOGO.width}
       height={LOGO.height}
       alt={LOGO.alt}
