@@ -359,6 +359,37 @@ Comparado ao PRD (documento de requisitos):
 
 ## 12. Histórico de mudanças
 
+### 09/12/2026: tour guiado (no lugar do quadro de boas-vindas)
+
+- **Driver.js** (pacote novo): o tour escurece a tela, destaca o elemento real e mostra um balão com Próximo/Voltar; passo
+sem elemento visível é pulado (o mesmo roteiro serve para computador e celular).
+- **Equipe:** no 1º acesso ao Painel começa sozinho (loja, áreas, as telas do menu dela, Mais no celular). Ao terminar ou
+sair, não volta (staff_users.onboarded_at). De novo: **Geral → 🧭 Ver o tour** (/admin?tour=1).
+- **Dono:** o tour termina no checklist "Configure a sua loja"; cada item abre a tela com `?guia=1`, que mostra o guia
+daquela tela (lojas, áreas, categorias, produtos, estoque, equipe, perguntas, banners, metas).
+- **Cliente:** na 1ª visita à home (depois de escolher a loja): áreas, loja, categorias, busca, conta, sacola, atendimento;
+termina no "Como comprar". De novo: rodapé → **Fazer o tour** (/?tour=1).
+- Saíram o quadro de boas-vindas da equipe e a faixa "Primeira vez aqui?" da home. Ficam o checklist e o "Como comprar".
+- Arquivos: components/tour/run-tour.ts, components/admin/admin-tour.tsx e admin-tour-gate.tsx, components/store/store-tour.tsx.
+
+### 09/12/2026: onboarding (migration 0077)
+
+- **Equipe:** no Painel, quadro de **boas-vindas** com 4 passos conforme o cargo (painel no celular, avisos, duas etapas
+e onde fica o trabalho). Some no "Entendi" (staff_users.onboarded_at, em qualquer aparelho).
+- **Dono (Superadmin):** quadro **"Configure a sua loja"** com 10 itens que se marcam sozinhos (lojas, áreas, categorias,
+produtos com foto, kits, estoque, equipe, perguntas solares, banners, metas), cada um com atalho; some quando completo.
+- **Cliente:** página **/como-comprar** (Mobilidade e Energia solar em 3 passos, pagamento, garantia, ajuda), link no
+rodapé e faixa **"Primeira vez aqui?"** na home, que some depois de fechada.
+- Arquivos: supabase/migrations/0077_onboarding.sql, components/admin/staff-welcome.tsx, setup-checklist.tsx,
+app/admin/onboarding/actions.ts, app/(loja)/como-comprar, components/store/first-visit.tsx.
+
+### 09/12/2026: produto em outra loja na venda manual e GO-LIVE atualizado
+
+- **Venda manual:** cada produto mostra também o saldo das outras lojas ("disp. 0 · outras lojas: Bataguassu: 2"); se
+a quantidade passa do disponível, o aviso diz onde tem e como resolver (transferir ou lançar pela outra loja).
+- **docs/GO-LIVE.md:** decisões de 09/12 (domínio intellsolarmotors.com.br e servidores da Vercel, contas e custos,
+Resend, Turnstile, banco novo com 0001–0076, ordem da virada, cadastro do zero e testes antes de divulgar).
+
 ### 09/12/2026: logo nova, ícones, histórico em ordem e salvar sem pular para o topo
 
 - **Logo nova** (INTELLSOLAR · Energia Solar Fotovoltaica): `logo-claro.png` (subtítulo escuro) no site, login, recibo e

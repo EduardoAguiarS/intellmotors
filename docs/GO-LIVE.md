@@ -1,5 +1,44 @@
 # Go-live — colocar a loja em produção
 
+## ⭐ Decisões de 09/12/2026 (valem sobre o resto deste roteiro)
+
+**Domínio:** `intellsolarmotors.com.br` (e `www`). Registrado no **Registro.br**, titular **INTELLSOLAR MOTORS LTDA**
+(CNPJ 57.487.049/0001-38), contato técnico **Fernando Alves Pereira Gois**, **vence em 09/01/2027** (ligar a renovação
+automática). Hoje o DNS está na **Cloudflare**; na virada o Fernando troca os servidores **no Registro.br** para
+`ns1.vercel-dns.com` e `ns2.vercel-dns.com`, **só depois** de o domínio estar adicionado no projeto da Vercel. O e-mail
+antigo do domínio nunca foi usado (pode ser descartado). `intellsolar.com.br` não está configurado (ver se a loja quer
+registrar e redirecionar).
+
+**Contas (dono = empresa; senhas no cofre de senhas da loja):**
+
+| Conta | Como | Custo |
+|---|---|---|
+| **Vercel** | Time **Intell Solar** na conta do Eduardo (o GitHub dele publica os commits; a Vercel Pro só publica commit de membro). Pro com o **cartão da loja**, **1 assento**. E-mail da loja como **Viewer** e como e-mail de cobrança; razão social e CNPJ nas faturas. Desligar "adicionar automaticamente quem faz commit"; aviso de gasto em US$ 50 | US$ 20/mês |
+| **Supabase** | Organização da loja (e-mail da empresa), **Pro**, projeto em **São Paulo**, Eduardo como Owner | US$ 25/mês |
+| **Resend** | E-mails do sistema (cadastro, senha, pedidos, comprovante). Registros no DNS da Vercel (`send.`, DKIM, DMARC) | grátis até 3.000/mês (100/dia) |
+| **Mercado Pago** | Conta da loja em produção; chaves de produção e webhook no dia | só taxa por venda |
+| **Cloudflare (Turnstile)** | Proteção contra robôs no cadastro, login e "esqueci a senha"; Site Key e Secret no Supabase Auth | grátis |
+
+Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual.
+
+**Banco novo:** começa vazio (nenhum dado atual é real). `supabase db push --dry-run` e depois `db push` com as migrations
+**0001 a 0076**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
+**Authentication**: política de senha (8+, letras e números), proteção contra senhas vazadas, MFA (TOTP) ligado.
+**Security Advisor** sem alertas.
+
+**Ordem da virada:**
+1. Contas: Supabase da loja → migrations → Edge Functions e segredos.
+2. Vercel: importar o `intellmotors` no time Intell Solar, variáveis de produção, primeiro deploy.
+3. Domínio no projeto da Vercel → Fernando troca os servidores no Registro.br (pode levar algumas horas).
+4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile. Mercado Pago (chaves + webhook). Push (VAPID).
+5. Primeiro acesso: o Superadmin ativa as **duas etapas** (obrigatórias em produção).
+6. **Cadastro do zero:** lojas (razão social, CNPJ, IE, endereço do CNPJ: Av. Tiradentes, 646, Sala 01, Centro) →
+áreas e frete → configurações → categorias → produtos e fotos → kits e peças → estoque inicial (com NF) → equipe
+(convites, cargos, comissão e metas) → perguntas do formulário solar → banners.
+7. **Testes em produção antes de divulgar:** compra real pequena (Pix e cartão) e estorno; cadastro e "esqueci a senha"
+chegando por e-mail; aviso no celular; recibo e comprovante pelo QR; proposta solar; login com Google (se usar).
+8. Divulgar.
+
 > **Produção nasce em contas NOVAS, da própria loja:** Supabase, Mercado Pago, Vercel, Google e domínio.
 > O código continua no mesmo repositório do GitHub (no e-mail do Eduardo).
 >

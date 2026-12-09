@@ -7,7 +7,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const fixed = ["", "/energia-solar", "/energia-solar/orcamento", "/catalogo", "/lojas", "/garantia", "/trocas-e-devolucoes", "/privacidade", "/termos"].map(
+  const fixed = ["", "/energia-solar", "/energia-solar/orcamento", "/catalogo", "/lojas", "/como-comprar", "/garantia", "/trocas-e-devolucoes", "/privacidade", "/termos"].map(
     (p) => ({ url: `${base}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 })
   );
   const { data } = await createServiceClient()

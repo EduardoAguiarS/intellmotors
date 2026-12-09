@@ -1,5 +1,6 @@
 import { StoreHeader } from "@/components/store/header";
 import { StoreFooter } from "@/components/store/footer";
+import { StoreTour } from "@/components/store/store-tour";
 import { WhatsAppFloat } from "@/components/store/whatsapp-float";
 import { SiteContactProvider } from "@/components/store/site-contact";
 import { getOwner } from "@/lib/settings";
@@ -18,6 +19,7 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
       <StoreHeader />
       <main className="min-h-[60vh]">{children}</main>
       <StoreFooter />
+      <StoreTour />
       <WhatsAppFloat storeName={(await getSiteStore())?.name ?? "Intellsolar Motors"} whatsapp={await areaWhatsapp(contact.whatsapp)} hours={contact.hours} />
     </SiteContactProvider>
   );

@@ -10,6 +10,8 @@ import { ADMIN_AREA_COOKIE, type AdminArea } from "@/lib/admin-area";
 import { BrandLogo } from "@/components/brand";
 import { AdminMobileNav } from "@/components/admin/mobile-nav";
 import { ScrollKeeper } from "@/components/admin/scroll-keeper";
+import { AdminTourGate } from "@/components/admin/admin-tour-gate";
+import { SetupChecklist } from "@/components/admin/setup-checklist";
 import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
@@ -67,6 +69,7 @@ const nav: Item[] = [
   { href: "/admin/visao-lojas", label: "Visão das lojas", short: "Lojas", icon: "🗺️", module: "staff", area: "geral" },
   { href: "/admin/erros", label: "Erros do site", short: "Erros", icon: "🧯", module: "settings", area: "geral" },
   { href: "/admin/seguranca", label: "Duas etapas", short: "2 etapas", icon: "🔐", module: null, area: "geral" },
+  { href: "/admin?tour=1", label: "Ver o tour", short: "Tour", icon: "🧭", module: null, area: "geral" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
   { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support", area: "geral" },
   { href: "/admin/lojas", label: "Lojas", short: "Lojas", icon: "🏬", module: "stores", area: "geral" },
@@ -205,11 +208,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       {/* espaço embaixo no celular: a barra de menu fica por cima do fim da página */}
       <main className="min-w-0 p-4 pb-[calc(96px+env(safe-area-inset-bottom))] sm:p-7 sm:pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-7">
+            {/* onboarding (09/12/2026): boas-vindas da equipe e checklist do Superadmin, no Painel */}
+            {pathname === "/admin" && (
+              <>
+                <SetupChecklist staff={staff} />
+              </>
+            )}
         {children}
       </main>
 
       <AdminMobileNav name={staff.display_name ?? "Operador"} role={staff.role.name} />
       <ScrollKeeper />
+      <AdminTourGate staff={staff} pathname={pathname} />
       <InstallApp />
       {/* notificações deste aparelho acompanham quem está logado (trocar de conta no mesmo celular) */}
       <PushOwnerSync userId={staff.user_id} />

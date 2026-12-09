@@ -31,6 +31,8 @@ export async function StoreFooter() {
           </div>
           <div>
             <h4 className="mb-2.5 font-semibold text-ink">Sua conta</h4>
+            <Link href="/como-comprar" className="block py-1 hover:text-ink hover:underline">Como comprar</Link>
+            <Link href="/?tour=1" className="block py-1 hover:text-ink hover:underline">Fazer o tour</Link>
             <Link href="/conta" className="block py-1 hover:text-ink hover:underline">Meus pedidos</Link>
             <Link href="/conta#dados" className="block py-1 hover:text-ink hover:underline">Meus dados</Link>
             <Link href="/carrinho" className="block py-1 hover:text-ink hover:underline">Sacola</Link>

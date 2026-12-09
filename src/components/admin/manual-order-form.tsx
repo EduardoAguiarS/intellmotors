@@ -8,7 +8,8 @@ import { formatCep } from "@/lib/cep";
 import { maskCpf, maskPhone } from "@/lib/validators";
 import { btn, inputCls } from "./ui";
 
-export type VariantOption = { id: string; label: string; priceCents: number; available: number };
+/** elsewhere: saldo nas outras lojas, ex.: "Bataguassu: 2 · Epitácio: 1" (09/12/2026). */
+export type VariantOption = { id: string; label: string; priceCents: number; available: number; elsewhere?: string };
 type Line = { key: number; variantId: string; quantity: string; price: string };
 
 const lbl = "mb-1.5 mt-3.5 block text-[13px] font-semibold text-ink-2";
@@ -86,7 +87,7 @@ export function ManualOrderForm({
                     <option value="">Escolha…</option>
                     {variants.map((o) => (
                       <option key={o.id} value={o.id} disabled={o.available <= 0}>
-                        {o.label} — disp. {o.available}
+                        {o.label} — disp. {o.available}{o.elsewhere ? ` · outras lojas: ${o.elsewhere}` : ""}
                       </option>
                     ))}
                   </select>
@@ -107,7 +108,12 @@ export function ManualOrderForm({
                 >
                   ✕
                 </button>
-                {over && <p className="col-span-3 text-xs text-red sm:col-span-4">Só há {v.available} disponível.</p>}
+                {over && (
+              <p className="col-span-3 text-xs text-red sm:col-span-4">
+                Só há {v.available} disponível.
+                {v.elsewhere && <> Tem em {v.elsewhere}: transfira em Estoque → Transferir, ou lance a venda por essa loja.</>}
+              </p>
+            )}
               </div>
             );
           })}
