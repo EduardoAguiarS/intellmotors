@@ -43,7 +43,7 @@ não tem conta recebe um link de convite.
 ## Estrutura
 
 ```
-supabase/migrations        0001–0079 (cada arquivo começa com um comentário explicando o que faz)
+supabase/migrations        0001–0080 (cada arquivo começa com um comentário explicando o que faz)
 supabase/functions         mp-create-payment · mp-webhook · mp-reconcile · _shared/mp.ts
 supabase/seed.sql          cargos, permissões, categorias, áreas atendidas
 src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, pedido, conta, suporte
@@ -84,6 +84,7 @@ npm run db:types
 npx supabase functions deploy mp-create-payment
 npx supabase functions deploy mp-webhook --no-verify-jwt
 npx supabase functions deploy mp-reconcile --no-verify-jwt
+npx supabase functions deploy pagamento-status
 npx supabase secrets set MP_ACCESS_TOKEN=... MP_WEBHOOK_SECRET=... MP_RECONCILE_SECRET=...
 ```
 

@@ -77,9 +77,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     state: p?.state ?? "",
   };
 
+  // formas de pagamento ligadas em Configurações → Pagamentos (0080); "combinar com o vendedor" sempre existe
+  const online = { pix: settings.online_pix_enabled, card: settings.online_card_enabled };
+  const firstPayment = online.pix ? "mercadopago_pix" : online.card ? "mercadopago_card" : "seller_direct";
+
   const initialQuote = await quoteCheckout({
     delivery: "delivery",
-    payment: "mercadopago_pix",
+    payment: firstPayment,
     cep: profile.cep || null,
     coupon: null,
     token: release?.valid ? release.token : null,
@@ -105,6 +109,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
         release={release}
         initialQuote={initialQuote}
         sellerDirectHours={settings.seller_direct_hours}
+        online={online}
         storeAddress={store.address}
         storeName={onlineStores.length > 1 ? store.name : null}
       />

@@ -137,7 +137,7 @@ dela permite.
 | **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
 | **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
 | **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
-| **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). |
+| **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). Botão **💳 Pagamentos** (só o Superadmin altera): escolhe a empresa de pagamento (gateway; hoje Mercado Pago, Asaas "em breve"), liga e desliga **Pix online** e **cartão online**, e mostra se a conexão e as chaves estão ok. "Combinar com o vendedor" fica sempre ligado. |
 
 O menu mostra contadores vermelhos para o que precisa de atenção: liberações pendentes, pedidos
 "combinar com o vendedor" aguardando e chamados abertos.
@@ -221,6 +221,15 @@ num **registro de auditoria**: quem fez, o quê e quando.
 ---
 
 ## 6. Pagamentos
+
+**Ligar e desligar o pagamento online** (Configurações → Pagamentos, 17/12/2026). Pix e cartão online só aparecem
+no site quando estão ligados. Desligados, o checkout oferece só "Combinar com o vendedor" (o pedido é reservado e a
+loja chama o cliente no WhatsApp), e o site para de mostrar preço no Pix e parcelas (no produto, nos cartões, na home,
+no rodapé e em "Como comprar"). Para **ligar**, o sistema testa a conexão antes: se faltar a chave secreta, o aviso
+automático ou (para cartão) a chave pública, ele explica o que falta e não liga. Na loja de verdade, também não liga
+com o Mercado Pago em modo de teste. Desligar é sempre aceito; pedidos já feitos com Pix ou cartão podem ser pagos
+até o fim da reserva. O banco também confere: um pedido com forma desligada é recusado, mesmo que a página do cliente
+estivesse aberta antes da mudança. **Instalação nova nasce com o pagamento online desligado.**
 
 **Pix e cartão (Mercado Pago).** O pedido nasce "aguardando pagamento" e só vira "pago" quando o
 Mercado Pago confirma. A tela que o cliente vê depois de pagar **não** confirma nada sozinha.
@@ -346,8 +355,8 @@ Regras do convite:
 > relatórios, números de gestão, telas do painel no celular, conferência do B3 e uma varredura completa com testes de
 > tela. Detalhes e decisões no topo do [`ROADMAP.md`](ROADMAP.md).
 >
-> ⚠️ **Antes da virada:** o checkout ainda oferece Pix e cartão pelo Mercado Pago, sem chave para desligar. Sem conta no
-> Mercado Pago (a da loja está em análise), isso dá erro para o cliente. A área de pagamentos resolve.
+> ✅ **Resolvido em 17/12:** o pagamento online agora liga e desliga em Configurações → Pagamentos. A loja pode entrar no
+> ar só com "Combinar com o vendedor" enquanto a conta do Mercado Pago está em análise.
 
 Comparado ao PRD (documento de requisitos):
 
@@ -355,7 +364,7 @@ Comparado ao PRD (documento de requisitos):
 |---|---|
 | E-mails automáticos (confirmação de pedido, link de liberação, avise-me) | **Aguardando domínio próprio.** Sem domínio, os serviços de e-mail não entregam para clientes. Hoje os links seguem pelo WhatsApp. |
 | Avise-me por e-mail | Quem tem conta já recebe pelo sininho. Quem deixou só o e-mail (sem conta) fica guardado esperando o envio por e-mail. |
-| Pagamento online desligável (só "Combinar com o vendedor") | **Não existe ainda** (decidido em 05/12, não construído). Entra na área de pagamentos, antes da virada. Depois: segundo gateway (ex.: Asaas). |
+| Pagamento online desligável (só "Combinar com o vendedor") | **Pronto** (17/12): Configurações → Pagamentos. Falta o segundo gateway (ex.: Asaas): a tela já tem o lugar, mas o adaptador de pagamento ainda não existe. |
 | Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Pronto** (17/12): preço a definir, filtro Pendentes e tela Revisar preços e estoque. |
 | Ligar e desligar módulos do painel (gerenciador de menu) | **Planejado** (17/12). |
 | Avise-me quando o **produto inteiro** é reativado | O aviso dispara quando a variação volta a ter estoque ou é reativada. Se o produto todo estava desativado e foi reativado, o aviso só sai na próxima mudança de estoque daquela variação. |
@@ -373,6 +382,28 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: área de pagamentos (migration 0080)
+
+- **Configurações → Pagamentos** (só o Superadmin altera; os outros cargos com acesso a Configurações só veem): escolha do gateway (Mercado Pago; Asaas aparece como "em breve"), Pix online e
+cartão online ligam e desligam, quadro de conexão com a conta e as chaves (só "tem / não tem", nunca o valor).
+- Para ligar, testa a conexão (nova Edge Function `pagamento-status`); com chave faltando ou recusada, explica e não
+liga. Na produção da Vercel, também recusa o modo de teste do Mercado Pago.
+- **Banco (0080):** colunas `payment_gateway`, `online_pix_enabled`, `online_card_enabled` em `store_settings`
+(começam desligadas), função `payment_method_enabled` e gatilho em `orders` que recusa pedido do site com forma
+desligada (`payment_unavailable`). Venda manual não é afetada.
+- **Site:** o checkout mostra só as formas ligadas (sem nenhuma, explica que o pagamento é combinado com a loja e o
+botão vira "Reservar pedido"). Preço no Pix e parcelas somem quando a forma está desligada: página do produto,
+cartões, home, rodapé e "Como comprar". O aviso de CPF deixou de citar o Mercado Pago.
+- No banco de desenvolvimento, Pix e cartão ficaram **ligados** (Mercado Pago de teste), como antes.
+- Testado no navegador (computador e celular): ligar pela tela (passou no teste de conexão), checkout com as três
+formas, checkout só com o vendedor, e a corrida "cliente com Pix escolhido e a loja desliga" (recusado, sem pedido).
+- Arquivos: `supabase/migrations/0080_formas_de_pagamento.sql`, `supabase/functions/pagamento-status/`,
+`src/app/admin/config/pagamentos/`, `src/lib/payment-gateway.ts`, `src/lib/payment-status.ts`, `src/lib/payment.ts`,
+`src/lib/settings.ts`, `src/lib/orders.ts`, `src/components/store/checkout-form.tsx`, `product-card.tsx`, `footer.tsx`,
+`signup-form.tsx`, `src/app/(loja)/checkout/page.tsx`, `page.tsx`, `produto/[slug]/page.tsx`, `como-comprar/page.tsx`,
+`src/app/admin/config/page.tsx`. Testes: `tests/db/formas-de-pagamento.test.ts`, `tests/db/setup.ts` (liga o pagamento
+online antes dos testes de banco), `tests/unit/formas-de-pagamento.test.ts`.
 
 ### 17/12/2026: cadastro com preço e estoque a definir (migrations 0078 e 0079)
 
@@ -1225,6 +1256,7 @@ npm run db:types              # atualiza os tipos do TypeScript a partir do banc
 npx supabase functions deploy mp-create-payment
 npx supabase functions deploy mp-webhook --no-verify-jwt
 npx supabase functions deploy mp-reconcile --no-verify-jwt
+npx supabase functions deploy pagamento-status   # botão de conexão em Configurações → Pagamentos
 ```
 
 ### Verificação automática de pagamentos (fazer uma vez por ambiente)
@@ -1359,6 +1391,8 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
 - [ ] No painel do Mercado Pago (Suas integrações → Webhooks, modo **produção**): URL
       `https://bhmorbmeiedtaltiabyy.supabase.co/functions/v1/mp-webhook`, evento **Order**. Copiar a
       assinatura secreta e salvar: `npx supabase secrets set MP_WEBHOOK_SECRET=...`.
+- [ ] **Painel → Configurações → Pagamentos:** conferir "Conectado" com a conta da loja (não TESTUSER) e todas as
+      chaves com ✓; ligar Pix e/ou cartão online. Até lá o site vende só com "Combinar com o vendedor".
 - [ ] Fazer uma **compra real de valor baixo** (Pix) e conferir: pedido vira "Pago", estoque baixa, push chega.
       Depois cancelar/estornar.
 

@@ -12,6 +12,9 @@ export type StoreSettings = {
   reserve_minutes: number;
   seller_direct_hours: number;
   release_link_hours: number;
+  /** Pix e cartão online ligados em Configurações → Pagamentos (0080). Desligado: some do site e do checkout. */
+  online_pix_enabled: boolean;
+  online_card_enabled: boolean;
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -23,6 +26,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   reserve_minutes: 30,
   seller_direct_hours: 24,
   release_link_hours: 48,
+  online_pix_enabled: false,
+  online_card_enabled: false,
 };
 
 /** Colunas de exceção no produto (null = padrão da loja). */
@@ -41,15 +46,30 @@ export type PaymentRules = {
   minInstallmentCents: number;
 };
 
-/** Regras efetivas de um produto: exceção do produto, se houver; senão o padrão da loja. */
+/**
+ * Regras efetivas de um produto: exceção do produto, se houver; senão o padrão da loja.
+ * Pix online desligado = sem preço no Pix; cartão online desligado = sem parcelamento (o site não promete
+ * o que o checkout não oferece).
+ */
 export function rulesFor(s: StoreSettings, p?: ProductPaymentOverrides | null): PaymentRules {
-  const max = p?.max_installments ?? s.max_installments;
+  const card = s.online_card_enabled !== false;
+  const max = card ? p?.max_installments ?? s.max_installments : 1;
   return {
-    pixPct: Number(p?.pix_discount_pct ?? s.pix_discount_pct),
+    pixPct: s.online_pix_enabled !== false ? Number(p?.pix_discount_pct ?? s.pix_discount_pct) : 0,
     maxInstallments: max,
     interestFree: Math.min(p?.interest_free_installments ?? s.interest_free_installments, max),
     minInstallmentCents: s.min_installment_cents,
   };
+}
+
+/** Formas de pagamento do site numa frase (rodapé, home, "Como comprar"), conforme Configurações → Pagamentos. */
+export function paymentMethodsText(s: StoreSettings): string {
+  const r = rulesFor(s);
+  const pix = s.online_pix_enabled ? `Pix${r.pixPct > 0 ? " com desconto" : ""}` : null;
+  const card = s.online_card_enabled ? `cartão em até ${r.maxInstallments}x` : null;
+  const online = [pix, card].filter(Boolean).join(", ");
+  if (!online) return "Combinado com o vendedor: maquininha, transferência ou financiamento";
+  return `${online.charAt(0).toUpperCase()}${online.slice(1)} ou combinado com o vendedor`;
 }
 
 export const pixPrice = (cents: number, pct: number) => Math.round(cents * (1 - pct / 100));

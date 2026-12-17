@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_SETTINGS,
+  DEFAULT_SETTINGS as PADRAO_DE_FABRICA,
   cartPayment,
   interestFreeOffer,
   maxInstallmentsFor,
@@ -10,6 +10,8 @@ import {
 } from "@/lib/payment";
 
 // Regras de pagamento (src/lib/payment.ts): Pix, parcelas e carrinho com produtos de regras diferentes.
+// Com Pix e cartão online ligados (0080); desligados está em formas-de-pagamento.test.ts.
+const DEFAULT_SETTINGS = { ...PADRAO_DE_FABRICA, online_pix_enabled: true, online_card_enabled: true };
 const padrao = rulesFor(DEFAULT_SETTINGS); // 5% Pix, 12x, 12x sem juros, parcela mínima R$ 50,00
 
 describe("rulesFor: exceção do produto ou padrão da loja", () => {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getSettings } from "@/lib/settings";
+import { paymentMethodsText } from "@/lib/payment";
 
 export const metadata = {
   title: "Como comprar",
@@ -21,7 +23,11 @@ function Steps({ items }: { items: { title: string; text: ReactNode }[] }) {
 }
 
 /** Como comprar (09/12/2026): o passo a passo de Mobilidade e de Energia solar, para quem chega pela primeira vez. */
-export default function ComoComprarPage() {
+export default async function ComoComprarPage() {
+  // formas de pagamento conforme Configurações → Pagamentos (0080)
+  const settings = await getSettings();
+  const payText = paymentMethodsText(settings);
+  const online = settings.online_pix_enabled || settings.online_card_enabled;
   return (
     <main className="mx-auto max-w-[1080px] px-5 py-12">
       <h1 className="font-display text-3xl font-bold tracking-tight">Como comprar</h1>
@@ -32,7 +38,9 @@ export default function ComoComprarPage() {
         <Steps
           items={[
             { title: "Escolha a loja e o produto", text: <>A loja mais perto de você aparece no topo do site (dá para trocar). Veja a ficha técnica, as cores e o preço.</> },
-            { title: "Compre ou combine com o vendedor", text: <>Pague no site com Pix (com desconto) ou cartão parcelado, ou escolha combinar com o vendedor pelo WhatsApp.</> },
+            { title: "Compre ou combine com o vendedor", text: online
+              ? <>Pague no site ({payText.replace(" ou combinado com o vendedor", "")}) ou escolha combinar com o vendedor pelo WhatsApp.</>
+              : <>Finalize o pedido no site e combine o pagamento com o vendedor pelo WhatsApp (maquininha, transferência ou financiamento).</> },
             { title: "Receba ou retire", text: <>A loja entrega na sua cidade, se ela for atendida, ou você retira na loja. Acompanhe tudo em <Link href="/conta" className="font-semibold underline">Meus pedidos</Link>.</> },
           ]}
         />
@@ -52,7 +60,7 @@ export default function ComoComprarPage() {
       <section className="mt-12 grid gap-3 md:grid-cols-3">
         <div className="rounded-2xl bg-white p-5 ring-1 ring-line">
           <h3 className="font-semibold">💳 Pagamento</h3>
-          <p className="mt-1 text-[14px] text-ink-2">Pix com desconto, cartão de crédito parcelado ou combinado com o vendedor (inclusive financiamento).</p>
+          <p className="mt-1 text-[14px] text-ink-2">{payText}{online ? " (inclusive financiamento)" : ""}.</p>
         </div>
         <div className="rounded-2xl bg-white p-5 ring-1 ring-line">
           <h3 className="font-semibold">🛡️ Garantia e trocas</h3>

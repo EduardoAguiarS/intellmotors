@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     include: ["tests/db/**/*.test.ts"],
+    setupFiles: ["tests/db/setup.ts"], // liga o pagamento online (0080) antes de cada arquivo
     environment: "node",
     env: loadEnv("test", process.cwd(), "SUPABASE_TEST_"),
     fileParallelism: false, // um arquivo por vez: os testes mexem no mesmo banco

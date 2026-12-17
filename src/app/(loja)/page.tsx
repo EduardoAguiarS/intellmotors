@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_SELECT, getCategories, metersOf, specScaleOf, toCards, type ProductCardData } from "@/lib/catalog";
 import { getOwner, getSettings } from "@/lib/settings";
+import { paymentMethodsText, rulesFor } from "@/lib/payment";
 import { brl } from "@/lib/format";
 import { waLink } from "@/lib/store";
 import { OwnerSeal } from "@/components/store/owner-seal";
@@ -105,8 +106,10 @@ export default async function Home() {
   all.forEach((p) => p.categorySlug && p.cover && !catCover.has(p.categorySlug) && catCover.set(p.categorySlug, p.cover));
   const uses = categories.filter((c) => catCover.has(c.slug)).slice(0, 6);
 
-  const pix = settings.pix_discount_pct;
-  const parcelas = settings.interest_free_installments;
+  // valores efetivos: Pix ou cartão online desligado (Configurações → Pagamentos) não aparecem como vantagem
+  const effective = rulesFor(settings);
+  const pix = effective.pixPct;
+  const parcelas = effective.interestFree;
 
   return (
     <>
@@ -250,7 +253,7 @@ export default async function Home() {
               [
                 <CardIcon key="i" />,
                 parcelas >= 2 ? `Até ${parcelas}x sem juros` : "Pague como preferir",
-                pix > 0 ? `Ou ${pix.toLocaleString("pt-BR")}% de desconto no Pix, aprovado na hora.` : "Pix aprovado na hora ou cartão de crédito.",
+                pix > 0 ? `${parcelas >= 2 ? "Ou " : ""}${pix.toLocaleString("pt-BR")}% de desconto no Pix, aprovado na hora.` : `${paymentMethodsText(settings)}.`,
               ],
               [<WrenchIcon key="i" />, "Assistência na loja", "Revisão, peças originais e 12 meses de garantia, aqui na cidade."],
               [<ChatIcon key="i" />, "Atendimento de gente", "Tire dúvidas antes e depois da compra com quem entende do produto."],
