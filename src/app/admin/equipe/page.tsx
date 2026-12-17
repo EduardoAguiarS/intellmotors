@@ -145,7 +145,7 @@ export default async function EquipePage({
                         <form action={revokeInvite.bind(null, i.id)}>
                           <SubmitButton
                             pendingText="…"
-                            className="text-[12.5px] font-medium text-red hover:underline"
+                            className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline"
                             confirm={{
                               title: `Cancelar o convite de ${i.display_name}?`,
                               message: "O link para de funcionar na hora.",
@@ -228,7 +228,7 @@ export default async function EquipePage({
                     <form action={removeMember.bind(null, m.user_id)} className="mt-2">
                       <SubmitButton
                         pendingText="…"
-                        className="text-[12.5px] font-medium text-red hover:underline"
+                        className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline"
                         confirm={{
                           title: `Tirar ${m.display_name ?? "esta pessoa"} da equipe?`,
                           message: "Ela perde o acesso ao painel na hora. A conta de cliente continua existindo.",
@@ -289,7 +289,7 @@ export default async function EquipePage({
               const areas = MODULES.filter((m) => levelOf(r.role_permissions, m.id) !== "none");
               return (
                 <li key={r.id} className={`${i > 0 ? "border-t border-line-2" : ""} ${editing !== "novo" && editing?.id === r.id ? "bg-brand-50" : ""}`}>
-                  <Link href={`/admin/equipe?cargo=${r.id}#cargos`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-bg/60">
+                  <Link href={`/admin/equipe?cargo=${r.id}#formulario`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-bg/60">
                     <div className="min-w-0 flex-1">
                       <b>{r.name}</b>
                       <span className="block truncate text-xs text-muted">
@@ -306,14 +306,15 @@ export default async function EquipePage({
           </ul>
           {canWrite && (
             <div className="border-t border-line-2 p-4">
-              <Link href="/admin/equipe?cargo=novo#cargos" className={btn("soft", "sm")}>+ Novo cargo</Link>
+              <Link href="/admin/equipe?cargo=novo#formulario" className={btn("soft", "sm")}>+ Novo cargo</Link>
             </div>
           )}
         </Card>
 
-        <Card className="p-6">
+        {/* #formulario: no celular o editor fica abaixo da lista; tocar no cargo rola até ele */}
+        <Card id="formulario" className={`scroll-mt-24 p-6 ${editing ? "" : "hidden xl:block"}`}>
           {!editing ? (
-            <p className="py-10 text-center text-sm text-muted">Escolha um cargo ao lado para ver ou editar as permissões.</p>
+            <p className="py-10 text-center text-sm text-muted">Escolha um cargo na lista para ver ou editar as permissões.</p>
           ) : editing !== "novo" && editing.is_superadmin ? (
             <Section first title={editing.name} desc="Acesso total a todas as áreas, inclusive equipe e configurações. Não pode ser editado nem excluído.">
               <p className="mt-4 rounded-xl bg-bg px-4 py-3 text-sm text-muted">🔒 Dê esse cargo só para quem administra a loja.</p>
@@ -332,7 +333,8 @@ export default async function EquipePage({
                       const cur = editing === "novo" ? "none" : levelOf(editing.role_permissions, m.id);
                       return (
                         <div key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                          <div className="min-w-0 flex-1">
+                          {/* largura mínima: no celular o seletor de nível desce para a linha de baixo em vez de espremer o texto */}
+                          <div className="min-w-[12rem] flex-1">
                             <b className="text-[14px]">{m.label}</b>
                             <span className="block text-xs text-muted">{m.hint}</span>
                             {SPECIAL_PERMS.filter((sp) => sp.module === m.id).map((sp) => (

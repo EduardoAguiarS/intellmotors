@@ -27,9 +27,9 @@ export function btn(variant: keyof typeof variants = "default", size: "sm" | "md
   return `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${s} ${variants[variant]}`;
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <div className={`rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,17,21,.04)] ${className}`}>{children}</div>
+    <div id={id} className={`rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,17,21,.04)] ${className}`}>{children}</div>
   );
 }
 

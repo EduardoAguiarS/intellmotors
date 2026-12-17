@@ -118,7 +118,7 @@ export function OwnerPhotoInput({ current, name }: { current: string | null; nam
                 setPath("");
                 setMsg({ ok: true, text: "Foto removida. Clique em “Salvar configurações” para aplicar." });
               }}
-              className="text-[12.5px] font-medium text-red hover:underline"
+              className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline"
             >
               Remover foto
             </button>

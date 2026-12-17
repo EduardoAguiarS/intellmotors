@@ -119,7 +119,7 @@ export function PopupMediaInput({ current, currentType }: { current: string | nu
               setType("");
               setMsg({ ok: true, text: "Arquivo removido. Clique em “Salvar janela” para aplicar." });
             }}
-            className="mt-2 text-[12.5px] font-medium text-red hover:underline"
+            className="-mb-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline"
           >
             Remover arquivo
           </button>

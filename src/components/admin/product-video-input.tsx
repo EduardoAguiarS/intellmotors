@@ -70,7 +70,7 @@ export function ProductVideoInput({ productId, current }: { productId: string; c
             preload="metadata"
             className="aspect-[9/16] w-28 rounded-xl bg-[#14161A] object-cover"
           />
-          <button type="button" onClick={remove} disabled={!!busy} className="text-[12.5px] font-medium text-red hover:underline">
+          <button type="button" onClick={remove} disabled={!!busy} className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline">
             Remover vídeo
           </button>
         </div>

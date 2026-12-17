@@ -78,10 +78,10 @@ export function AppointmentForm({
       <div className="mt-4">
         <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Equipe escalada</span>
         {people.length ? (
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
+          <div className="flex flex-wrap gap-2 text-[14px]">
             {people.map((p) => (
-              <label key={p.user_id} className="flex items-center gap-1.5">
-                <input type="checkbox" name="staff" value={p.user_id} defaultChecked={defaults.staff?.includes(p.user_id)} /> {p.name}
+              <label key={p.user_id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-50">
+                <input type="checkbox" name="staff" value={p.user_id} defaultChecked={defaults.staff?.includes(p.user_id)} className="h-4 w-4" /> {p.name}
               </label>
             ))}
           </div>

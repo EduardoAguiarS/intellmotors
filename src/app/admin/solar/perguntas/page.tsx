@@ -33,18 +33,18 @@ function QuestionForm({ q, writable }: { q: SolarQuestion | null; writable: bool
       </div>
       <div className="sm:col-span-2 mt-3">
         <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Para quem aparece</span>
-        <div className="flex flex-wrap gap-3 text-[14px]">
+        <div className="flex flex-wrap gap-2 text-[14px]">
           {SOLAR_CUSTOMER_TYPES.map((t) => (
-            <label key={t.id} className="flex items-center gap-1.5">
-              <input type="checkbox" name="audience" value={t.id} defaultChecked={q?.audience.includes(t.id) ?? false} /> {t.icon} {t.label}
+            <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-50">
+              <input type="checkbox" name="audience" value={t.id} defaultChecked={q?.audience.includes(t.id) ?? false} className="h-4 w-4" /> {t.icon} {t.label}
             </label>
           ))}
         </div>
         <p className="mt-1 text-[12px] text-muted">Nenhum marcado = aparece para todos.</p>
       </div>
-      <div className="sm:col-span-2 mt-3 flex flex-wrap gap-5 text-[14px]">
-        <label className="flex items-center gap-1.5"><input type="checkbox" name="required" defaultChecked={q?.required ?? false} /> Obrigatória</label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" name="active" defaultChecked={q?.active ?? true} /> Aparece no formulário</label>
+      <div className="sm:col-span-2 mt-3 flex flex-wrap gap-2 text-[14px]">
+        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-50"><input type="checkbox" name="required" defaultChecked={q?.required ?? false} className="h-4 w-4" /> Obrigatória</label>
+        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-50"><input type="checkbox" name="active" defaultChecked={q?.active ?? true} className="h-4 w-4" /> Aparece no formulário</label>
       </div>
       {writable && (
         <div className="sm:col-span-2">

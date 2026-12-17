@@ -93,7 +93,7 @@ export function BannerImageInput({
         )}
       </label>
       {removable && path && !busy && (
-        <button type="button" onClick={() => setPath("")} className="mt-1.5 text-[12.5px] font-medium text-red hover:underline">
+        <button type="button" onClick={() => setPath("")} className="-mb-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline">
           Remover
         </button>
       )}
