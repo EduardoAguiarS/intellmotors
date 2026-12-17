@@ -8,6 +8,8 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 const legalFiles = ["./docs/legal/**/*"];
 
 const nextConfig: NextConfig = {
+  // testes de tela no Mac usam outra pasta, para rodar junto com o `npm run dev` (playwright.config.ts)
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     remotePatterns: [
       { protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" },

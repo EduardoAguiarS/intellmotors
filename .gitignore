@@ -13,3 +13,9 @@ supabase/.temp
 
 # registros e capturas do navegador de testes (Playwright MCP)
 .playwright-mcp/
+
+# testes de tela (Playwright): servidor próprio, resultados e dados de cada execução
+.next-e2e/
+test-results/
+playwright-report/
+tests/e2e/.dados.json
