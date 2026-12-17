@@ -5,15 +5,19 @@ import { BrandLogo } from "@/components/brand";
 import { CookieBar, CookieSettingsLink } from "@/components/store/cookie-bar";
 import { getOnlineStores, getSiteContact, getSiteStore } from "@/lib/site-store";
 import { getSiteArea } from "@/lib/site-area";
+import { getSettings } from "@/lib/settings";
+import { paymentMethodsText } from "@/lib/payment";
 
 export async function StoreFooter() {
   // contato e endereço da loja que o site está mostrando (multiloja, etapa 4a); link para a página dela (fase 3)
-  const [categories, contact, store, stores] = await Promise.all([getCategories(await getSiteArea()), getSiteContact(), getSiteStore(), getOnlineStores()]);
+  const [categories, contact, store, stores, settings] = await Promise.all([
+    getCategories(await getSiteArea()), getSiteContact(), getSiteStore(), getOnlineStores(), getSettings(),
+  ]);
   return (
     <footer className="mt-24 bg-bg text-[12px] text-muted">
       <div className="mx-auto max-w-[1200px] px-5">
         <p className="border-b border-line py-4 leading-relaxed">
-          Preços e condições válidos para compras no site. Parcelamento sem juros conforme o valor e o produto. Entrega pela equipe da
+          Preços e condições válidos para compras no site.{settings.online_card_enabled ? " Parcelamento sem juros conforme o valor e o produto." : ""} Entrega pela equipe da
           loja nas áreas atendidas; fora delas, consulte pelo WhatsApp.
         </p>
 
@@ -53,7 +57,7 @@ export async function StoreFooter() {
             <h4 className="mb-2.5 font-semibold text-ink">Visite a loja</h4>
             <p className="py-1">{contact.address}</p>
             <p className="py-1">{contact.hours}</p>
-            <p className="py-1">Pix, cartão em até 12x e Mercado Pago</p>
+            <p className="py-1">{paymentMethodsText(settings)}</p>
             {store && (
               <Link href={`/lojas/${store.slug}`} className="block py-1 font-medium text-ink hover:underline">Como chegar e horários →</Link>
             )}

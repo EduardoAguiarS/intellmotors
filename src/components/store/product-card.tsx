@@ -91,7 +91,13 @@ export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale
               )}
             </span>
             <span className="block text-[12.5px] text-muted">
-              {p.quoteOnly ? "Orçamento pelo WhatsApp" : p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `${brl(p.pixPrice)} no Pix`}
+              {p.quoteOnly
+                ? "Orçamento pelo WhatsApp"
+                : p.offer
+                  ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros`
+                  : p.pixPrice < p.price
+                    ? `${brl(p.pixPrice)} no Pix`
+                    : "\u00a0" /* sem Pix nem parcelamento online (0080): linha vazia mantém a altura do cartão */}
             </span>
           </div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-[18px] text-white transition group-hover:bg-brand">

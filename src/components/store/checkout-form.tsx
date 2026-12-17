@@ -26,7 +26,7 @@ const profileOk = (f: CheckoutProfile) =>
   f.full_name.trim().split(/\s+/).length >= 2 && isValidPhone(f.whatsapp) && isValidCpf(f.cpf) && !!parseBirth(f.birth);
 
 export function CheckoutForm({
-  profile, email, lines, release, initialQuote, sellerDirectHours, storeAddress, storeName = null,
+  profile, email, lines, release, initialQuote, sellerDirectHours, online, storeAddress, storeName = null,
 }: {
   profile: CheckoutProfile;
   email: string | null;
@@ -34,6 +34,8 @@ export function CheckoutForm({
   release: ReleaseInfo | null;
   initialQuote: Quote | null;
   sellerDirectHours: number;
+  /** Pix e cartão online ligados em Configurações → Pagamentos (0080) */
+  online: { pix: boolean; card: boolean };
   /** endereço da loja do carrinho (retirada) */
   storeAddress: string;
   /** multiloja: nome da loja do carrinho (só quando há mais de uma loja no site) */
@@ -47,7 +49,9 @@ export function CheckoutForm({
   });
   const [editProfile, setEditProfile] = useState(!profileOk(profile));
   const [delivery, setDelivery] = useState<DeliveryMethod>("delivery");
-  const [payment, setPayment] = useState<PaymentMethod>("mercadopago_pix");
+  const [payment, setPayment] = useState<PaymentMethod>(
+    online.pix ? "mercadopago_pix" : online.card ? "mercadopago_card" : "seller_direct",
+  );
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -171,7 +175,7 @@ export function CheckoutForm({
         <Card title="Seus dados" step={1} action={!editProfile && <TextButton onClick={() => setEditProfile(true)}>Editar</TextButton>}>
           {editProfile ? (
             <>
-              <Notice tone="info">ℹ️ CPF e data de nascimento são exigidos pelo Mercado Pago e para emitir a garantia.</Notice>
+              <Notice tone="info">ℹ️ CPF e data de nascimento são exigidos para o pagamento e para emitir a garantia.</Notice>
               <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
                 <Input label="Nome completo" value={f.full_name} onChange={(v) => set("full_name", v)} autoComplete="name" />
                 <div>
@@ -289,21 +293,30 @@ export function CheckoutForm({
         {/* 3. pagamento */}
         {canPay && quote && (
           <Card title="Pagamento" step={3}>
+            {!online.pix && !online.card && (
+              <p className="mb-3 text-[13px] text-muted">
+                Por enquanto, o pagamento é combinado direto com a loja. Reservamos os produtos e chamamos você no WhatsApp.
+              </p>
+            )}
             <div className="space-y-3">
-              <RadioCard
-                on={payment === "mercadopago_pix"}
-                onClick={() => setPayment("mercadopago_pix")}
-                title="Pix"
-                chip={quote.pix_potential > 0 ? { tone: "ok", text: `economize ${brl(quote.pix_potential)}` } : undefined}
-                sub="Aprovação imediata · QR Code na próxima tela"
-              />
-              <RadioCard
-                on={payment === "mercadopago_card"}
-                onClick={() => setPayment("mercadopago_card")}
-                title="Cartão de crédito"
-                chip={offer ? { tone: "info", text: `${offer.n}x de ${brl(offer.each)} sem juros` } : undefined}
-                sub={`Visa, Master, Elo, Amex · Mercado Pago${maxInst > (offer?.n ?? 1) ? ` · até ${maxInst}x` : ""}`}
-              />
+              {online.pix && (
+                <RadioCard
+                  on={payment === "mercadopago_pix"}
+                  onClick={() => setPayment("mercadopago_pix")}
+                  title="Pix"
+                  chip={quote.pix_potential > 0 ? { tone: "ok", text: `economize ${brl(quote.pix_potential)}` } : undefined}
+                  sub="Aprovação imediata · QR Code na próxima tela"
+                />
+              )}
+              {online.card && (
+                <RadioCard
+                  on={payment === "mercadopago_card"}
+                  onClick={() => setPayment("mercadopago_card")}
+                  title="Cartão de crédito"
+                  chip={offer ? { tone: "info", text: `${offer.n}x de ${brl(offer.each)} sem juros` } : undefined}
+                  sub={`Visa, Master, Elo, Amex · Mercado Pago${maxInst > (offer?.n ?? 1) ? ` · até ${maxInst}x` : ""}`}
+                />
+              )}
               <RadioCard
                 on={payment === "seller_direct"}
                 onClick={() => setPayment("seller_direct")}

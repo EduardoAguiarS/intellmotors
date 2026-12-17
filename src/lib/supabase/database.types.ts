@@ -2614,9 +2614,12 @@ export type Database = {
           interest_free_installments: number
           max_installments: number
           min_installment_cents: number
+          online_card_enabled: boolean
+          online_pix_enabled: boolean
           owner_instagram: string
           owner_name: string
           owner_photo_path: string | null
+          payment_gateway: string
           pix_discount_pct: number
           pix_stacks_with_coupon: boolean
           release_link_hours: number
@@ -2636,9 +2639,12 @@ export type Database = {
           interest_free_installments?: number
           max_installments?: number
           min_installment_cents?: number
+          online_card_enabled?: boolean
+          online_pix_enabled?: boolean
           owner_instagram?: string
           owner_name?: string
           owner_photo_path?: string | null
+          payment_gateway?: string
           pix_discount_pct?: number
           pix_stacks_with_coupon?: boolean
           release_link_hours?: number
@@ -2657,9 +2663,12 @@ export type Database = {
           interest_free_installments?: number
           max_installments?: number
           min_installment_cents?: number
+          online_card_enabled?: boolean
+          online_pix_enabled?: boolean
           owner_instagram?: string
           owner_name?: string
           owner_photo_path?: string | null
+          payment_gateway?: string
           pix_discount_pct?: number
           pix_stacks_with_coupon?: boolean
           release_link_hours?: number
@@ -3318,6 +3327,10 @@ export type Database = {
           p_users: string[]
         }
         Returns: undefined
+      }
+      payment_method_enabled: {
+        Args: { p: Database["public"]["Enums"]["payment_method"] }
+        Returns: boolean
       }
       product_hidden: { Args: { p_product: string }; Returns: boolean }
       release_order_stock: {

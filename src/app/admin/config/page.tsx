@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { can, requirePermission } from "@/lib/auth";
 import { getDefaultWarranty, getOwner, getSettings } from "@/lib/settings";
 import { OwnerPhotoInput } from "@/components/admin/owner-photo-input";
@@ -24,14 +25,18 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Configurações" desc="Regras de pagamento e do checkout. Produtos podem ter exceções no próprio cadastro." />
+      <PageHeader
+        title="Configurações"
+        desc="Regras de pagamento e do checkout. Produtos podem ter exceções no próprio cadastro."
+        actions={<Link href="/admin/config/pagamentos" className={btn("dark", "sm")}>💳 Pagamentos</Link>}
+      />
       <Flash ok={ok} erro={erro} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
         <Card className="p-6">
           <form action={updateSettings}>
             <fieldset disabled={!canWrite}>
-              <Section first title="Pix e parcelamento" desc="Padrão para todos os produtos.">
+              <Section first title="Pix e parcelamento" desc="Padrão para todos os produtos. Pix e cartão online são ligados em Pagamentos.">
                 <div className="grid gap-x-4 sm:grid-cols-2">
                   <Field label="Desconto no Pix (%)" hint="0 = sem desconto. Aceita decimais (ex.: 2,5).">
                     <input name="pix_discount_pct" inputMode="decimal" defaultValue={s.pix_discount_pct.toLocaleString("pt-BR")} className={inputCls} />
@@ -42,7 +47,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                   <Field label="Parcelas máximas no cartão">
                     <input name="max_installments" inputMode="numeric" defaultValue={s.max_installments} className={inputCls} />
                   </Field>
-                  <Field label="Sem juros até" hint="Acima disso o cliente paga os juros do Mercado Pago.">
+                  <Field label="Sem juros até" hint="Acima disso o cliente paga os juros do gateway de pagamento.">
                     <input name="interest_free_installments" inputMode="numeric" defaultValue={s.interest_free_installments} className={inputCls} />
                   </Field>
                 </div>
@@ -106,6 +111,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
         <div className="space-y-5 xl:sticky xl:top-6">
           <Card className="p-6">
             <Section first title="Como aparece na loja" desc="Com as regras salvas agora.">
+              {!s.online_pix_enabled && !s.online_card_enabled && (
+                <p className="mt-3 rounded-xl bg-amber/10 px-3 py-2 text-[13px] text-[#6b4300]">
+                  Pagamento online desligado: o site não mostra preço no Pix nem parcelas.{" "}
+                  <Link href="/admin/config/pagamentos" className="font-semibold underline">Ver Pagamentos</Link>
+                </p>
+              )}
               <div className="mt-4 space-y-3">
                 {examples.map((e) => (
                   <div key={e.price} className="rounded-xl border border-line-2 bg-bg/60 p-3.5 text-sm">

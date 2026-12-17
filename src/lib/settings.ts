@@ -9,7 +9,7 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
   const { data } = await supabase
     .from("store_settings")
     .select(
-      "pix_discount_pct, max_installments, interest_free_installments, min_installment_cents, pix_stacks_with_coupon, reserve_minutes, seller_direct_hours, release_link_hours"
+      "pix_discount_pct, max_installments, interest_free_installments, min_installment_cents, pix_stacks_with_coupon, reserve_minutes, seller_direct_hours, release_link_hours, online_pix_enabled, online_card_enabled"
     )
     .eq("id", 1)
     .maybeSingle();

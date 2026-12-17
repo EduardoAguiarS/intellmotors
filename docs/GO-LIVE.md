@@ -16,13 +16,13 @@ registrar e redirecionar).
 | **Vercel** ✅ Pro contratado (16/12) | Time **Intell Solar** na conta do Eduardo (o GitHub dele publica os commits; a Vercel Pro só publica commit de membro). Pro com o **cartão da loja**, **1 assento**. E-mail da loja como **Viewer** e como e-mail de cobrança; razão social e CNPJ nas faturas. Desligar "adicionar automaticamente quem faz commit"; aviso de gasto em US$ 50 | US$ 20/mês |
 | **Supabase** ✅ Pro contratado (16/12) | Organização da loja (e-mail da empresa), **Pro**, projeto em **São Paulo**, Eduardo como Owner | US$ 25/mês |
 | **Resend** | E-mails do sistema (cadastro, senha, pedidos, comprovante). Registros no DNS da Vercel (`send.`, DKIM, DMARC) | grátis até 3.000/mês (100/dia) |
-| **Mercado Pago** | ⏸ **Fica para depois da virada** (17/12: conta da loja em análise de documentos do CNPJ). A loja entra no ar com o pagamento online **desligado** (Configurações → Pagamentos, a construir) e vende por "Combinar com o vendedor". Quando a conta sair: chaves de produção e webhook (seções 4 e 5) | só taxa por venda |
+| **Mercado Pago** | ⏸ **Fica para depois da virada** (17/12: conta da loja em análise de documentos do CNPJ). A loja entra no ar com o pagamento online **desligado** (Configurações → Pagamentos, pronto em 17/12; banco novo já nasce desligado) e vende por "Combinar com o vendedor". Quando a conta sair: chaves de produção e webhook (seções 4 e 5) | só taxa por venda |
 | **Cloudflare (Turnstile)** | Proteção contra robôs no login (loja e painel), cadastro, "esqueci a senha" e convite (pronta no código em 16/12). Site Key na Vercel, Secret no Supabase Auth; ordem na seção 7 | grátis |
 
 Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual.
 
 **Banco novo:** começa vazio (nenhum dado atual é real). `supabase db push --dry-run` e depois `db push` com as migrations
-**0001 a 0079**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
+**0001 a 0080**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
 **Authentication**: política de senha (8+, letras e números), proteção contra senhas vazadas, MFA (TOTP) ligado.
 **Security Advisor** sem alertas.
 
@@ -158,6 +158,7 @@ Ainda ligado em produção:
 npx supabase functions deploy mp-create-payment
 npx supabase functions deploy mp-webhook --no-verify-jwt
 npx supabase functions deploy mp-reconcile --no-verify-jwt
+npx supabase functions deploy pagamento-status   # quadro "Conexão" e teste antes de ligar, em Configurações → Pagamentos
 
 npx supabase secrets set MP_ACCESS_TOKEN=APP_USR-...        # Access Token de PRODUÇÃO (seção 5)
 npx supabase secrets set MP_WEBHOOK_SECRET=...              # assinatura do webhook (seção 5)
@@ -190,6 +191,10 @@ select vault.create_secret('MESMO_VALOR_DO_MP_RECONCILE_SECRET', 'mp_reconcile_s
    Access Token → `MP_ACCESS_TOKEN` (seção 4).
 4. **Webhooks (modo produção):** URL `https://REF_PROD.supabase.co/functions/v1/mp-webhook`, evento **Order**.
    Copiar a assinatura secreta → `MP_WEBHOOK_SECRET` (seção 4).
+5. **Ligar no painel:** Configurações → **Pagamentos** (com o Superadmin). O quadro "Conexão" precisa mostrar
+   "Conectado" com a conta **da loja** (não `TESTUSER…`) e todas as chaves com ✓. Ligar Pix e/ou cartão e salvar:
+   o sistema testa a conexão de novo e só liga se estiver tudo certo (e recusa o modo de teste na produção).
+6. Compra real de valor baixo no Pix para conferir (seção 10).
 
 ---
 

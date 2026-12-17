@@ -256,7 +256,9 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
                 <PinIcon className="text-[16px] text-blue" /> Retirada grátis na loja{multiStore ? ` de ${contact.city}` : ""}
               </li>
             )}
-            {!quote && <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>}
+            {!quote && (settings.online_pix_enabled || settings.online_card_enabled) && (
+              <li className="flex items-center gap-2"><CardIcon className="text-[16px] text-blue" /> Pagamento seguro via Mercado Pago</li>
+            )}
             <li className="flex items-center gap-2">
               <WrenchIcon className="text-[16px] text-blue" />
               <span>

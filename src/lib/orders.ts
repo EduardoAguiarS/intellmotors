@@ -77,6 +77,8 @@ export function checkoutError(code: string): { field: ErrorField; text: string }
     // multiloja (0043)
     coupon_store: { field: "coupon", text: "Este cupom não vale na loja escolhida." },
     pickup_unavailable: { field: "address", text: "Esta loja não tem retirada. Escolha a entrega." },
+    // formas de pagamento (0080): a loja desligou o Pix ou o cartão enquanto o cliente estava no checkout
+    payment_unavailable: { field: null, text: "Essa forma de pagamento não está disponível agora. Atualize a página e escolha outra." },
   };
   return map[code] ?? { field: null, text: "Não foi possível concluir. Tente de novo em instantes." };
 }

@@ -72,7 +72,7 @@ export function SignupForm({ next }: { next: string }) {
         <input type="checkbox" checked={f.marketing} onChange={(e) => set("marketing", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand" />
         <span>Quero receber ofertas e novidades por WhatsApp e e-mail <span className="text-muted">(opcional)</span>.</span>
       </label>
-      <p className="text-xs text-muted">CPF e nascimento são exigidos pelo Mercado Pago e para emitir a garantia. Usamos o telefone só para falar sobre seus pedidos.</p>
+      <p className="text-xs text-muted">CPF e nascimento são exigidos para o pagamento e para emitir a garantia. Usamos o telefone só para falar sobre seus pedidos.</p>
       <Captcha onToken={setCaptcha} />
       {err && <p className="rounded-xl bg-red/10 px-4 py-3 text-sm text-red">{err.text}</p>}
       <button disabled={pending} className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">

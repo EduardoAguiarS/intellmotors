@@ -6,18 +6,18 @@
 > Mercado Pago da loja está parada na análise de documentos do CNPJ, por isso a virada acontece **sem pagamento online**.
 > O cadastro dos produtos começa já: o Eduardo fotografa na loja e cadastra, **sem saber ainda preço nem estoque**.
 
-### Achado de 17/12 (bloqueia a virada)
+### Achado de 17/12 (bloqueava a virada) ✅ resolvido no mesmo dia
 
-A decisão de 05/12 ("Mercado Pago desligado, pronto para ligar") **não foi implementada**: o checkout ainda oferece Pix e
-cartão pelo Mercado Pago, sem chave para desligar. Em produção, sem conta no Mercado Pago, o cliente que escolhe Pix
-recebe erro. Resolve com o item 2 abaixo (área de pagamentos).
+A decisão de 05/12 ("Mercado Pago desligado, pronto para ligar") não tinha sido implementada: o checkout sempre oferecia
+Pix e cartão pelo Mercado Pago. Resolvido pelo item 2 (0080): o pagamento online liga e desliga em Configurações →
+Pagamentos, e instalação nova nasce desligada.
 
 ### O que entra antes da virada (na ordem de construção)
 
 | Ordem | Item | Decisão |
 |---|---|---|
 | 1 | **Cadastro com preço e estoque a definir** ✅ 17/12 (0078, 0079) | Preço passa a ser opcional. Produto sem preço fica "Preço a definir", **fora do site** e fora da venda manual; para ativar, o sistema pede o preço. Estoque inicial e custo continuam opcionais. Lista de produtos ganha o filtro **Pendentes** (sem preço, sem estoque, sem custo, sem foto). Nova tela **Revisar preços e estoque**: uma linha por produto, preço, quantidade e custo editáveis direto na tabela, para fechar tudo com a loja de uma vez |
-| 2 | **Área de pagamentos (gateway) em Configurações** 📐 | Tela só do Superadmin: escolher o pagamento online **Desligado / Mercado Pago** (e, no futuro, outro gateway, ex.: **Asaas**). Desligado: o checkout mostra só "Combinar com o vendedor" (WhatsApp, reserva de 24 h). Mostra se as chaves do gateway estão configuradas e se está em modo teste. Desconto do Pix e parcelas passam para esta área. O código separa "o que é do Mercado Pago" num adaptador, para um segundo gateway entrar sem mexer no checkout. **A decidir quando construir:** chaves digitadas na tela (guardadas no cofre do Supabase, nunca exibidas de volta) ou mantidas só nos segredos do servidor |
+| 2 | **Área de pagamentos (gateway) em Configurações** ✅ 17/12 (0080) | Configurações → **Pagamentos**: escolher o gateway (Mercado Pago; **Asaas** aparece "em breve") e ligar/desligar **Pix online** e **cartão online**; "Combinar com o vendedor" sempre ligado. Só o Superadmin altera. Para ligar, testa a conexão (Edge Function `pagamento-status`) e recusa se faltar chave, se a chave for recusada ou se for modo de teste na produção. O banco recusa pedido com forma desligada. Desligado, o site para de mostrar preço no Pix e parcelas. **Decidido:** chaves ficam nos segredos do servidor (a tela só mostra se existem). Desconto do Pix e parcelas continuam em Configurações. Para o Asaas: comentário no topo de `src/lib/payment-gateway.ts` |
 | 3 | **Banners da home solar** sem os destaques da Mobilidade (sobra do A4) | Cada área mostra só o que é dela |
 | 4 | **Avise-me quando o produto inteiro é reativado** | Reativar o produto dispara o aviso das variações com estoque |
 | 5 | **Gerenciador de menu (ligar e desligar módulos)** 📐 | Configurações, só Superadmin: lista do menu por área (Solar, Mobilidade, Geral) com liga/desliga. Desligado some do menu de todos e a tela mostra "módulo desligado"; nada é apagado. Diferente do cargo: o cargo diz **quem** vê; o gerenciador diz **o que a loja usa** |
