@@ -3,6 +3,7 @@
  * e as opções de material com o estoque da loja do pedido. Só servidor (chave de serviço): chame depois de conferir o cargo.
  */
 import { effectivePrice } from "@/lib/products";
+import { estimateCost, mergeNeeds } from "@/lib/solar-cost";
 import { createServiceClient } from "@/lib/supabase/server";
 
 type Var = {
@@ -21,7 +22,8 @@ export type MaterialItem = { variant_id: string; label: string; quantity: number
 const labelOf = (v: Var | undefined) =>
   v ? `${v.product?.name ?? "?"}${v.name !== "Padrão" ? ` · ${v.name}` : ""}` : "Material removido do cadastro";
 
-export async function loadSolarMaterials(quoteId: string, storeId: string, kitId: string | null) {
+/** `withCost`: só para quem tem "Custo e margem" (costs/read). Inclui o custo estimado pelo custo médio da loja. */
+export async function loadSolarMaterials(quoteId: string, storeId: string, kitId: string | null, withCost = false) {
   const sb = createServiceClient();
   const [{ data: itemRows }, { data: varRows }, { data: kitRows }, { data: stockRows }] = await Promise.all([
     sb.from("solar_quote_items").select("variant_id, quantity, unit_price_cents").eq("quote_id", quoteId).order("created_at"),
@@ -45,5 +47,25 @@ export async function loadSolarMaterials(quoteId: string, storeId: string, kitId
     .filter((v) => v.active !== false && v.product?.active !== false && v.product?.category?.area === "solar" && v.product.category.site_visible === false && !kitIds.has(v.product_id))
     .map((v) => ({ id: v.id, label: labelOf(v), priceCents: effectivePrice(v), available: avail.get(v.id) ?? 0 }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
-  return { items, options, kitPriceCents, suggestedCents };
+
+  let cost: { costCents: number; missing: number } | null = null;
+  if (withCost) {
+    // mesma regra da reserva (0067): cada peça do kit usa a primeira variação (ativa primeiro, depois pelo id)
+    const rank = (v: Var) => (v.active === true ? 0 : v.active === false ? 1 : 2);
+    const firstVariant = (productId: string) =>
+      variants.filter((v) => v.product_id === productId).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1))[0]?.id;
+    const [{ data: parts }, { data: costs }] = await Promise.all([
+      kitId ? sb.from("kit_items").select("part_id, quantity").eq("kit_id", kitId) : Promise.resolve({ data: [] as { part_id: string; quantity: number }[] }),
+      sb.from("store_stock_cost").select("variant_id, avg_cost_cents").eq("store_id", storeId),
+    ]);
+    const needs = mergeNeeds([
+      ...(parts ?? []).flatMap((k) => {
+        const v = firstVariant(k.part_id);
+        return v ? [{ variant_id: v, quantity: Number(k.quantity) }] : [];
+      }),
+      ...items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
+    ]);
+    cost = needs.size ? estimateCost(needs, new Map((costs ?? []).map((c) => [c.variant_id, c.avg_cost_cents]))) : null;
+  }
+  return { items, options, kitPriceCents, suggestedCents, cost };
 }

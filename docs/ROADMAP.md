@@ -24,7 +24,7 @@ Pagamentos, e instalação nova nasce desligada.
 | 6 | **C2 exportar relatórios** ✅ 17/12 (0083) | Permissão especial **"Exportar"** no cargo, por área: relatórios de vendas, relatórios solares e planilha de clientes. Sem ela, somem imprimir/PDF e planilha. Cargos existentes vieram com ela marcada |
 | 7 | **Números de gestão que faltam** ✅ 17/12 (0084) | Em Relatórios: tempo até o 1º atendimento solar (conta a partir de 17/12), estoque parado (60 dias) e valor pelo custo, movimentações do período, cupons, instalações (concluídas, atrasadas, fechamento → instalação), suporte por tipo e vendas por pessoa da equipe |
 | 8 | **Telas de detalhe e cadastro no celular** ✅ 17/12 | Todas as telas do painel revisadas num iPhone simulado; corrigidos fotos do produto, banners da home, números do cliente, editor de cargo, áreas de toque pequenas e links "Editar" que não desciam ao formulário |
-| 9 | **Conferir o B3** | O B3 parece entregue (peças fora do site 0058, materiais no orçamento 0067, proposta em PDF, reserva no Fechado e "o que comprar" 0068, baixa na instalação). Confirmar na varredura e fechar o item |
+| 9 | **Conferir o B3** ✅ 17/12 | Conferido de ponta a ponta (peças fora do site, materiais no orçamento, proposta em PDF, reserva no Fechado, "o que comprar", baixa do kit e dos materiais na instalação, com teste novo). Acrescentado: custo estimado do material e margem da proposta no orçamento, para quem tem "Custo e margem" |
 | 10 | **Varredura completa** | Cenários e critérios de aceite por área em `docs/CENARIOS.md`; os principais viram **testes de tela automáticos (Playwright)** que rodam a cada mudança (item G, passo 5); passada em todas as telas no computador e no celular, com cada cargo; corrigir o que aparecer |
 | 11 | **Virada** | Roteiro em `docs/GO-LIVE.md` |
 
@@ -326,11 +326,11 @@ depois (checkout pelo WhatsApp).
 - **Kit = conjunto de itens do estoque** (painéis, inversor, estrutura…). Vender/instalar um kit **baixa cada peça**
   do estoque; a disponibilidade do kit = quantos dá para montar com as peças da loja.
 
-### B3. Materiais de instalação (não vendidos no site) 🚧 (parece entregue em 07 e 08/12; confirmar na varredura de 17/12)
+### B3. Materiais de instalação (não vendidos no site) ✅ (entregue em 07 e 08/12; conferido em 17/12, com custo e margem no orçamento)
 - Cadastro de materiais com estoque e custo, que **não aparecem no site**.
 - **Orçamento final montado no painel:** kit + materiais + mão de obra + margem → **gera PDF** com a marca para
   mandar no WhatsApp.
-- A detalhar: a instalação fechada baixa os materiais do estoque; modelo do PDF.
+- Feito: a instalação concluída baixa os materiais do estoque (0067); PDF da proposta (08/12); custo estimado e margem no orçamento (17/12).
 
 ### B4. Agenda de instalação ✅
 - **Feito em 23/11/2026:** Painel → Agenda (semana, mês e lista no celular; "Só os meus"); compromissos de visita técnica,
@@ -339,7 +339,7 @@ depois (checkout pelo WhatsApp).
   concluído / cancelado (o instalador escalado também muda, mas não a data); remarcar conta quantas vezes; avisos no celular
   para quem é escalado, remarcado e cancelado; lembrete da véspera às 18h (pg_cron); "Avisar o cliente no WhatsApp" com
   a mensagem pronta. Área "Agenda" nos cargos. Migration 0057.
-- **Feito em 25/11/2026:** baixa das peças do kit ao concluir a instalação (0064), com reserva no Fechado. **Falta (com B3):** baixa dos materiais.
+- **Feito em 25/11/2026:** baixa das peças do kit ao concluir a instalação (0064), com reserva no Fechado. Baixa dos materiais avulsos: feita com o 0067 (conferida em 17/12).
 - **Registrado em 23/11/2026:** quando o lead vira "Fechado", aparece "Agendar instalação". Calendário no painel (semana e mês),
   por loja e equipe: data, horário, endereço, responsáveis, status (agendada → em andamento → concluída / remarcada), aviso
   no celular e lembrete no dia anterior. Visita técnica antes do orçamento também pode entrar.

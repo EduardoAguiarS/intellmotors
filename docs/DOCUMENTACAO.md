@@ -137,6 +137,7 @@ dela permite.
 | **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
 | **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
 | **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
+| **Energia solar (orçamentos)** | Cada pedido de orçamento: kit, **materiais do orçamento** (peças e materiais do estoque, que não aparecem no site), **valor sugerido** (kit + materiais; a mão de obra entra ao digitar o valor da Proposta) e, para quem tem "Custo e margem", o **custo estimado do material** e a **margem** da proposta (ou do valor fechado). **📄 Proposta (PDF)** com a marca, para imprimir ou mandar no WhatsApp. Fechado **reserva** kit + materiais; o quadro 🛒 mostra o que comprar; a instalação concluída na Agenda **dá baixa** no estoque e mostra o custo real e a margem. |
 | **Relatórios** | Números do período escolhido (este mês, mês anterior, 30/90 dias, este ano ou datas), da loja do seletor e da área. Vendas, lucro e margem, solar (vendido, kWp, conversão). **Números de gestão** (17/12): cupons usados; valor do estoque pelo custo, estoque parado (com saldo e sem venda há mais de 60 dias) e movimentações de estoque do período; tempo até o 1º atendimento dos pedidos solares do site, instalações concluídas e atrasadas e tempo do fechamento à instalação; chamados de suporte por tipo e tempo para resolver; vendas por pessoa da equipe (só na área Geral, para quem vê a equipe). Imprimir/salvar PDF e planilha só para quem tem a permissão "Exportar". |
 | **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). Botão **🧭 Menu do painel** (só o Superadmin): esconde do painel, para toda a equipe, o que a loja não usa (liga/desliga cada item de Solar, Mobilidade e Geral); a tela desligada mostra "Módulo desligado" a quem abrir pelo endereço; nada é apagado e o site não muda. Botão **💳 Pagamentos** (só o Superadmin altera): escolhe a empresa de pagamento (gateway; hoje Mercado Pago, Asaas "em breve"), liga e desliga **Pix online** e **cartão online**, e mostra se a conexão e as chaves estão ok. "Combinar com o vendedor" fica sempre ligado. |
 
@@ -384,7 +385,7 @@ Comparado ao PRD (documento de requisitos):
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
-| Venda de energia solar | **Pronto**: orçamento pelo site, kits com peças, materiais do orçamento, proposta em PDF, reserva e baixa na instalação, agenda. Faltam a calculadora "qual kit serve" e as perguntas por tipo de kit (ROADMAP B2). |
+| Venda de energia solar | **Pronto**: orçamento pelo site, kits com peças, materiais do orçamento com custo e margem, proposta em PDF, reserva e baixa na instalação, agenda (B3 conferido em 17/12). Faltam a calculadora "qual kit serve" e as perguntas por tipo de kit (ROADMAP B2). |
 | **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Proteção contra robôs (Turnstile) | **Pronta no código** (16/12). Falta ligar em produção: chave na Vercel, publicar e depois ligar no Supabase (seção 14). |
@@ -394,6 +395,17 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: conferência do B3 (materiais de instalação) e margem no orçamento solar
+
+- Conferido de ponta a ponta: peças e materiais ficam fora do site (nem busca, nem link direto, nem sitemap); o orçamento
+junta kit + materiais e sugere o valor; a Proposta em PDF sai com a marca; o Fechado reserva tudo; a instalação concluída
+dá baixa no kit **e nos materiais avulsos** e trava a reserva (teste novo).
+- **Novo:** no quadro Materiais do orçamento, quem tem "Custo e margem" vê o **custo estimado do material** (pelo custo
+médio da loja do pedido) e a **margem** sobre a Proposta, ou sobre o valor fechado quando já fechou. Item sem custo no
+estoque aparece em aviso (o custo real será maior). Depois da instalação vale o custo real, em Valores da venda.
+- Arquivos: lib/solar-cost.ts (novo), lib/solar-materials.ts, admin/solar/[id]/page.tsx. Testes:
+tests/unit/solar-cost.test.ts e um caso novo em tests/db/kit-reserva.test.ts. Sem migration.
 
 ### 17/12/2026: telas de detalhe e cadastro no celular
 
