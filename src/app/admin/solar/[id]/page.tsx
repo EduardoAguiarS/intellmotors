@@ -9,6 +9,7 @@ import { waLink } from "@/lib/store";
 import { SOLAR_CUSTOMER_TYPES, SOLAR_STATUS, answerText, type SolarAnswer, type SolarQuoteStatus } from "@/lib/solar";
 import { Card, Chip, Flash, PageHeader, btn, inputCls, type Tone } from "@/components/admin/ui";
 import { MoneyInput } from "@/components/admin/money-input";
+import { proposalMargin } from "@/lib/solar-cost";
 import { loadSolarMaterials } from "@/lib/solar-materials";
 import { AttachmentsBlock } from "@/components/admin/attachments-block";
 import { loadAttachments } from "@/lib/attachments";
@@ -63,7 +64,7 @@ export default async function SolarDetailPage({
     .filter((k) => k.category?.area === "solar" && k.category.site_visible !== false && (k.active !== false || k.id === q.product_id));
   const kitName = kits.find((k) => k.id === q.product_id)?.name ?? null;
   // materiais do orçamento (0067): kit + peças avulsas, valor sugerido e opções com o estoque da loja do pedido
-  const materials = await loadSolarMaterials(q.id, q.store_id, q.product_id);
+  const materials = await loadSolarMaterials(q.id, q.store_id, q.product_id, canCost);
   const installed = kitParts.some((p) => p.status === "baixado");
   const attachments = await loadAttachments("quote", q.id); // anexos da venda (0072)
   let partsCost: number | null = null;
@@ -224,6 +225,26 @@ export default async function SolarDetailPage({
                 </form>
               )}
             </div>
+            {materials.cost && !installed && (() => {
+              // pedido com valor fechado: a margem é sobre o fechado; antes disso, sobre a proposta
+              const closed = q.closed_cents != null && q.closed_cents > 0;
+              const margin = proposalMargin(closed ? q.closed_cents : q.proposal_cents, materials.cost.costCents);
+              return (
+                <p className="mt-2 text-[12.5px] text-muted">
+                  Custo estimado do material: <b className="text-ink">{brl(materials.cost.costCents)}</b> (custo médio na loja do pedido)
+                  {margin && (
+                    <>
+                      {" "}· margem {closed ? "do valor fechado" : "da proposta"}: <b className={margin.cents < 0 ? "text-red" : "text-green"}>{brl(margin.cents)}</b> ({margin.pct}%)
+                    </>
+                  )}
+                  {materials.cost.missing > 0 && (
+                    <span className="block text-amber-800">
+                      {materials.cost.missing} item(ns) sem custo informado no estoque: o custo real será maior.
+                    </span>
+                  )}
+                </p>
+              );
+            })()}
             {writable && !installed && (
               <form action={addSolarItem.bind(null, q.id)} className="mt-3 grid gap-2 sm:grid-cols-[1fr_90px_140px_auto]">
                 <select name="variant_id" required defaultValue="" className={inputCls} aria-label="Peça ou material">

@@ -76,6 +76,25 @@ describe("peças do kit", () => {
     expect((await db.from("appointments").select("status").eq("id", ap).single()).data?.status).not.toBe("concluido");
   });
 
+  it("kit + material avulso (B3): concluir a instalação dá baixa nos dois e trava a reserva", async () => {
+    const { peca, quote } = await cenario(2, 2);
+    const material = await novaVariacao();
+    expect(await movimentar(material, loja, 10, "entry")).toBeNull();
+    const item = await db.from("solar_quote_items").insert({ quote_id: quote, variant_id: material, quantity: 4, unit_price_cents: 1500 });
+    expect(item.error).toBeNull();
+    await fechar(quote);
+    expect(await saldo(material)).toMatchObject({ stock: 10, reserved: 4 });
+    const ap = await instalacao(quote);
+    expect((await db.from("appointments").update({ status: "concluido" }).eq("id", ap)).error).toBeNull();
+    expect(await saldo(peca)).toMatchObject({ stock: 0, reserved: 0 });
+    expect(await saldo(material)).toMatchObject({ stock: 6, reserved: 0 });
+    const { data: partes } = await db.from("solar_quote_parts").select("status").eq("quote_id", quote);
+    expect((partes ?? []).map((p) => p.status)).toEqual(["baixado", "baixado"]);
+    // depois da baixa, "Verificar estoque e reservar" não mexe mais
+    expect((await db.rpc("solar_quote_refresh_parts", { p_quote: quote })).data).toBe("installed");
+    await db.from("solar_quote_items").delete().eq("quote_id", quote);
+  });
+
   it("sair de Fechado devolve a reserva", async () => {
     const { peca, quote } = await cenario(2, 4);
     await fechar(quote);
