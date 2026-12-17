@@ -80,7 +80,7 @@ export function ManualOrderForm({
                     value={l.variantId}
                     onChange={(e) => {
                       const nv = byId.get(e.target.value);
-                      setLine(l.key, { variantId: e.target.value, price: nv ? centsToInput(nv.priceCents) : "" });
+                      setLine(l.key, { variantId: e.target.value, price: nv && nv.priceCents > 0 ? centsToInput(nv.priceCents) : "" });
                     }}
                     className={inputCls}
                   >

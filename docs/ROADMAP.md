@@ -1,9 +1,47 @@
 # Roadmap — o que falta para uma loja profissional
 
+## Decisões de 17/12/2026 e plano até a virada
+
+> **Até a virada, esta seção vale no lugar das anteriores.** Vercel Pro e Supabase Pro contratados (16/12); a conta do
+> Mercado Pago da loja está parada na análise de documentos do CNPJ, por isso a virada acontece **sem pagamento online**.
+> O cadastro dos produtos começa já: o Eduardo fotografa na loja e cadastra, **sem saber ainda preço nem estoque**.
+
+### Achado de 17/12 (bloqueia a virada)
+
+A decisão de 05/12 ("Mercado Pago desligado, pronto para ligar") **não foi implementada**: o checkout ainda oferece Pix e
+cartão pelo Mercado Pago, sem chave para desligar. Em produção, sem conta no Mercado Pago, o cliente que escolhe Pix
+recebe erro. Resolve com o item 2 abaixo (área de pagamentos).
+
+### O que entra antes da virada (na ordem de construção)
+
+| Ordem | Item | Decisão |
+|---|---|---|
+| 1 | **Cadastro com preço e estoque a definir** ✅ 17/12 (0078, 0079) | Preço passa a ser opcional. Produto sem preço fica "Preço a definir", **fora do site** e fora da venda manual; para ativar, o sistema pede o preço. Estoque inicial e custo continuam opcionais. Lista de produtos ganha o filtro **Pendentes** (sem preço, sem estoque, sem custo, sem foto). Nova tela **Revisar preços e estoque**: uma linha por produto, preço, quantidade e custo editáveis direto na tabela, para fechar tudo com a loja de uma vez |
+| 2 | **Área de pagamentos (gateway) em Configurações** 📐 | Tela só do Superadmin: escolher o pagamento online **Desligado / Mercado Pago** (e, no futuro, outro gateway, ex.: **Asaas**). Desligado: o checkout mostra só "Combinar com o vendedor" (WhatsApp, reserva de 24 h). Mostra se as chaves do gateway estão configuradas e se está em modo teste. Desconto do Pix e parcelas passam para esta área. O código separa "o que é do Mercado Pago" num adaptador, para um segundo gateway entrar sem mexer no checkout. **A decidir quando construir:** chaves digitadas na tela (guardadas no cofre do Supabase, nunca exibidas de volta) ou mantidas só nos segredos do servidor |
+| 3 | **Banners da home solar** sem os destaques da Mobilidade (sobra do A4) | Cada área mostra só o que é dela |
+| 4 | **Avise-me quando o produto inteiro é reativado** | Reativar o produto dispara o aviso das variações com estoque |
+| 5 | **Gerenciador de menu (ligar e desligar módulos)** 📐 | Configurações, só Superadmin: lista do menu por área (Solar, Mobilidade, Geral) com liga/desliga. Desligado some do menu de todos e a tela mostra "módulo desligado"; nada é apagado. Diferente do cargo: o cargo diz **quem** vê; o gerenciador diz **o que a loja usa** |
+| 6 | **C2 exportar relatórios** | Permissão nova no cargo, **"Exportar relatórios"** (hoje quem vê o relatório baixa a planilha) |
+| 7 | **Números de gestão que faltam** | Tempo até o primeiro atendimento, estoque parado, cupons, instalações, suporte e equipe |
+| 8 | **Telas de detalhe e cadastro no celular** | Detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações: revisão uma a uma |
+| 9 | **Conferir o B3** | O B3 parece entregue (peças fora do site 0058, materiais no orçamento 0067, proposta em PDF, reserva no Fechado e "o que comprar" 0068, baixa na instalação). Confirmar na varredura e fechar o item |
+| 10 | **Varredura completa** | Cenários e critérios de aceite por área em `docs/CENARIOS.md`; os principais viram **testes de tela automáticos (Playwright)** que rodam a cada mudança (item G, passo 5); passada em todas as telas no computador e no celular, com cada cargo; corrigir o que aparecer |
+| 11 | **Virada** | Roteiro em `docs/GO-LIVE.md` |
+
+### Depois da virada
+
+- **E-mails automáticos** (confirmação de pedido, link de liberação, avise-me sem conta, resumo diário): primeira semana.
+  Só dá para testar de verdade com o domínio verificado no Resend. Os e-mails de cadastro e "esqueci a senha" não
+  precisam de código (SMTP do Resend no Supabase, feito na virada).
+- **Mercado Pago de produção**, quando a conta da loja for aprovada: ligar na área de pagamentos (item 2).
+- **Segundo gateway (Asaas)**, se a loja quiser comparar taxas: novo adaptador na área de pagamentos.
+- **M3 (código aleatório nos pedidos):** os pedidos já usam número sorteado de 6 dígitos; se isso basta, fechar o item.
+
 ## Decisões de 05/12/2026 e plano até o go-live (10/12)
 
 > Projeto apresentado e vendido à Intell. Decisões tomadas por enquete em 05/12, a partir das anotações do Eduardo e do
-> pedido do cliente. **Até o go-live, esta seção vale no lugar da "Nova ordem de construção (25/11/2026)".**
+> pedido do cliente. Substituída pela seção de 17/12 acima (o go-live de 10/12 não aconteceu; as decisões de negócio
+> daqui continuam valendo).
 
 ### O que mudou no entendimento do negócio
 
@@ -287,7 +325,7 @@ depois (checkout pelo WhatsApp).
 - **Kit = conjunto de itens do estoque** (painéis, inversor, estrutura…). Vender/instalar um kit **baixa cada peça**
   do estoque; a disponibilidade do kit = quantos dá para montar com as peças da loja.
 
-### B3. Materiais de instalação (não vendidos no site) 📐
+### B3. Materiais de instalação (não vendidos no site) 🚧 (parece entregue em 07 e 08/12; confirmar na varredura de 17/12)
 - Cadastro de materiais com estoque e custo, que **não aparecem no site**.
 - **Orçamento final montado no painel:** kit + materiais + mão de obra + margem → **gera PDF** com a marca para
   mandar no WhatsApp.

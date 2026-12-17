@@ -9,7 +9,9 @@ import {
 } from "@/lib/products";
 import { Card, Chip, Flash, PageHeader, btn, inputCls } from "@/components/admin/ui";
 import { OptimizePhotos } from "@/components/admin/optimize-photos";
-import { getStoreScope, stockForScope } from "@/lib/admin-store";
+import { getStoreScope, stockForScope, storeFilterIds } from "@/lib/admin-store";
+import { pendingLabel, pendingOf, type PendingReason } from "@/lib/pending";
+import { pendingContext } from "@/lib/pending-server";
 
 export const metadata = { title: "Produtos" };
 
@@ -20,6 +22,7 @@ type Row = {
   brand: string | null;
   active: boolean | null;
   binho_pick: boolean | null;
+  quote_only: boolean | null;
   category: { name: string } | null;
   variants: VariantRow[];
   images: { storage_path: string; sort_order: number | null; variant_id: string | null }[];
@@ -70,7 +73,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
   let query = supabase
     .from("products")
     .select(
-      "id, code, name, brand, active, binho_pick, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
+      "id, code, name, brand, active, binho_pick, quote_only, category:categories(name), variants:product_variants(id, name, sku, price_cents, promo_price_cents, stock, reserved, min_stock, active), images:product_images(storage_path, sort_order, variant_id), featured:featured_products(product_id)"
     )
     .order("created_at", { ascending: false });
   // busca por nome ou pelo código do produto ("1042", "#1042" ou "cód 1042")
@@ -114,6 +117,26 @@ export default async function ProdutosPage({ searchParams }: Props) {
         }
       : p
   );
+  // pendências do cadastro (17/12/2026): preço a definir, sem foto, estoque nunca lançado, sem custo
+  const canSeeCost = can(staff, "costs", "read");
+  const ctx = await pendingContext(
+    products.flatMap((p) => p.variants.map((v) => v.id)),
+    storeFilterIds(scope),
+    canSeeCost
+  );
+  const pendingMap = new Map<string, PendingReason[]>(
+    products.map((p) => [
+      p.id,
+      pendingOf({
+        quoteOnly: !!p.quote_only,
+        hasPhoto: p.images.length > 0,
+        variants: p.variants,
+        neverStocked: ctx.neverStocked,
+        costMissing: ctx.costMissing,
+      }),
+    ])
+  );
+  const shown = status === "pendentes" ? products.filter((p) => (pendingMap.get(p.id) ?? []).length > 0) : products;
   const filtering = !!(q || cat || vitrine || status !== "ativos");
   // lista vazia conforme o que se está vendo: Produtos (mobilidade), Kits ou Peças e materiais (ROADMAP B2)
   const noun =
@@ -129,7 +152,8 @@ export default async function ProdutosPage({ searchParams }: Props) {
         title={area === "solar" ? (tipo === "pecas" ? "Peças e materiais" : "Kits") : "Produtos"}
         desc={
           <>
-            Cadastre com foto, preço e estoque por variação.{" "}
+            Cadastre com foto, preço e estoque por variação. Ainda sem preço ou estoque? Cadastre assim mesmo: o produto fica
+            fora do site e aparece em “Pendentes”.{" "}
             <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
               <Link href="/admin/produtos?vitrine=binho" className="whitespace-nowrap font-medium text-[#8C5508] hover:underline">
                 ⭐ {binhoCount ?? 0} com o selo Escolha do {owner.name}
@@ -144,6 +168,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           canWrite && (
             <div className="flex flex-wrap items-start gap-2">
               <OptimizePhotos />
+              <Link href="/admin/produtos/revisar" className={btn("default", "sm")}>Revisar preços e estoque</Link>
               <Link href="/admin/produtos/novo" className={btn("primary", "sm")}>{tipo === "pecas" ? "+ Nova peça" : "+ Novo produto"}</Link>
             </div>
           )
@@ -152,17 +177,18 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <Flash ok={ok} erro={erro ?? error?.message} />
 
       <Card>
-        {/* no celular: busca na linha toda e os filtros dois a dois */}
+        {/* no celular: busca e categoria na linha toda (nomes longos); os outros filtros dois a dois */}
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
           {tipo && <input type="hidden" name="tipo" value={tipo} />}
           <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
-          <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
+          <select name="cat" defaultValue={cat} className={`${inputCls} w-full sm:w-auto`}>
             <option value="">Todas as categorias</option>
             {categories?.filter(inArea).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select name="status" defaultValue={status} className={`${inputCls} min-w-[120px] flex-1 sm:w-auto sm:flex-none`}>
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
+            <option value="pendentes">Pendentes</option>
             <option value="todos">Todos</option>
           </select>
           <select name="vitrine" defaultValue={vitrine} className={`${inputCls} min-w-[180px] flex-1 sm:w-auto sm:flex-none`}>
@@ -174,7 +200,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           {filtering && <Link href="/admin/produtos" className={btn("ghost", "sm")}>Limpar</Link>}
         </form>
 
-        {products.length === 0 ? (
+        {shown.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <div className="text-4xl">{noun.icon}</div>
             <p className="mt-3 font-semibold">{filtering ? noun.filtered : noun.none}</p>
@@ -208,7 +234,8 @@ export default async function ProdutosPage({ searchParams }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {products.map((p) => {
+                {shown.map((p) => {
+                  const pending = pendingMap.get(p.id) ?? [];
                   const cover = sortImages(p.images.filter((im) => !im.variant_id))[0] ?? sortImages(p.images)[0];
                   const cheap = cheapestVariant(p.variants);
                   const multiPrice = new Set(p.variants.filter((v) => v.active !== false).map(effectivePrice)).size > 1;
@@ -233,7 +260,9 @@ export default async function ProdutosPage({ searchParams }: Props) {
                       </td>
                       <td data-label="Categoria" className="px-4 py-3">{p.category?.name ?? "—"}</td>
                       <td data-label="Preço" className="px-4 py-3 whitespace-nowrap">
-                        {cheap ? (
+                        {cheap && effectivePrice(cheap) === 0 ? (
+                          <Chip tone={p.quote_only ? "neutral" : "warn"}>{p.quote_only ? "Sob consulta" : "Preço a definir"}</Chip>
+                        ) : cheap ? (
                           <>
                             {multiPrice && <span className="text-xs text-muted">a partir de </span>}
                             <b>{brl(effectivePrice(cheap))}</b>
@@ -258,6 +287,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                           <Chip tone={p.active ? "ok" : "neutral"}>{p.active ? "Ativo" : "Inativo"}</Chip>
                           {isFeatured(p.featured) && <Chip tone="dark">Destaque</Chip>}
                           {p.binho_pick && <BinhoChip name={owner.name} />}
+                          {pending.length > 0 && <Chip tone="warn">{pendingLabel(pending)}</Chip>}
                         </div>
                       </td>
                       <td data-actions className="px-4 py-3 text-right">

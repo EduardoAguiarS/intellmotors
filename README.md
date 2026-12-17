@@ -1,18 +1,21 @@
-# Intell Motors — e-commerce + CMS
+# Intellsolar Motors — loja online + painel
 
-Loja online e painel administrativo da Intell Motors (mobilidade elétrica, Presidente Venceslau/SP).
-Next.js 15 (App Router) + Supabase (Postgres, Auth, Storage, Edge Functions) + Mercado Pago.
+Loja online e painel de gestão da **Intellsolar Motors** (energia solar e mobilidade elétrica, várias lojas; sede em
+Presidente Venceslau/SP). Next.js 15 (App Router) + Supabase (Postgres, Auth, Storage, Edge Functions) + Mercado Pago.
 
 📘 **Documentação completa, em linguagem simples:** [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md)
 (o que existe, regras de negócio, rotinas automáticas, pendências e histórico de mudanças).
 
-## Situação (27/10/2026)
+## Situação (17/12/2026)
 
-As fases 1 a 3 do PRD estão construídas: loja completa, checkout com CEP e Mercado Pago, painel com
-pedidos, liberação de vendas, cupons, clientes, produtos, estoque, home, áreas, suporte, equipe e
-configurações. Mais recentes: verificação automática de pagamentos no Mercado Pago, convite de
-equipe por link e Avise-me pelo sininho. Pendente principal: e-mails transacionais (aguardando domínio). Detalhes na seção
-"O que ainda falta" da documentação.
+Construído: loja de mobilidade (catálogo, sacola, checkout com CEP, Mercado Pago ou "combinar com o vendedor"), área
+solar (orçamento pelo site, kits com peças, materiais, proposta em PDF, agenda de instalação), multiloja, painel por área
+(Solar, Mobilidade, Geral) com pedidos, venda manual, recibo, estoque com custo e "o que comprar", metas e comissão,
+relatórios, equipe com permissões finas, notificações no celular, textos legais (LGPD), duas etapas no login da equipe e
+proteção contra robôs.
+
+**Próximo:** o plano até a virada para a produção (contas da loja) está no topo de [`docs/ROADMAP.md`](docs/ROADMAP.md);
+o roteiro da virada, em [`docs/GO-LIVE.md`](docs/GO-LIVE.md). Pendências na seção "O que ainda falta" da documentação.
 
 ## Rodar localmente
 
@@ -40,7 +43,7 @@ não tem conta recebe um link de convite.
 ## Estrutura
 
 ```
-supabase/migrations        0001–0028 (cada arquivo começa com um comentário explicando o que faz)
+supabase/migrations        0001–0079 (cada arquivo começa com um comentário explicando o que faz)
 supabase/functions         mp-create-payment · mp-webhook · mp-reconcile · _shared/mp.ts
 supabase/seed.sql          cargos, permissões, categorias, áreas atendidas
 src/app/(loja)             loja: home, catálogo, produto, sacola, checkout, pedido, conta, suporte
@@ -50,11 +53,17 @@ src/app/entrar, auth       login, cadastro, recuperação de senha, callback OAu
 src/app/convite/[token]    aceitar convite de equipe
 src/app/pwa/app-icon       ícones do app do painel (gerados da logo)
 src/lib                    regras compartilhadas (auth, carrinho, pagamento, pedidos, convites…)
-src/components             componentes da loja (store/) e do painel (admin/); brand.tsx = logo Intell Solar & Motors
-public/brand               arquivo da logo (intellsolar.png)
+src/components             componentes da loja (store/) e do painel (admin/); brand.tsx = logo Intellsolar Motors
+public/brand               arquivos da logo (claro e escuro)
 public/painel.*            app do painel no celular: manifesto e service worker
+tests/unit, tests/db       testes de funções e de regras do banco (Vitest)
 docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
-docs/MULTILOJA.md          desenho do multiloja (em revisão)
+docs/ROADMAP.md            plano e decisões (o topo vale até a virada)
+docs/GO-LIVE.md            roteiro da produção nas contas da loja
+docs/AUDITORIA.md          quem fez e quando (carimbo e histórico das mudanças)
+docs/MULTILOJA.md          desenho do multiloja
+docs/CONTINUIDADE.md       como retomar o projeto numa conversa nova
+docs/legal/                textos legais (privacidade, termos, trocas, garantia)
 ```
 
 ## Publicar

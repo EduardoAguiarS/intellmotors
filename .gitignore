@@ -10,3 +10,6 @@ supabase/.branches
 supabase/.temp
 .env*
 .DS_Store
+
+# registros e capturas do navegador de testes (Playwright MCP)
+.playwright-mcp/

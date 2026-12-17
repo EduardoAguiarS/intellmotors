@@ -16,13 +16,13 @@ registrar e redirecionar).
 | **Vercel** ✅ Pro contratado (16/12) | Time **Intell Solar** na conta do Eduardo (o GitHub dele publica os commits; a Vercel Pro só publica commit de membro). Pro com o **cartão da loja**, **1 assento**. E-mail da loja como **Viewer** e como e-mail de cobrança; razão social e CNPJ nas faturas. Desligar "adicionar automaticamente quem faz commit"; aviso de gasto em US$ 50 | US$ 20/mês |
 | **Supabase** ✅ Pro contratado (16/12) | Organização da loja (e-mail da empresa), **Pro**, projeto em **São Paulo**, Eduardo como Owner | US$ 25/mês |
 | **Resend** | E-mails do sistema (cadastro, senha, pedidos, comprovante). Registros no DNS da Vercel (`send.`, DKIM, DMARC) | grátis até 3.000/mês (100/dia) |
-| **Mercado Pago** | Conta da loja em produção; chaves de produção e webhook no dia | só taxa por venda |
+| **Mercado Pago** | ⏸ **Fica para depois da virada** (17/12: conta da loja em análise de documentos do CNPJ). A loja entra no ar com o pagamento online **desligado** (Configurações → Pagamentos, a construir) e vende por "Combinar com o vendedor". Quando a conta sair: chaves de produção e webhook (seções 4 e 5) | só taxa por venda |
 | **Cloudflare (Turnstile)** | Proteção contra robôs no login (loja e painel), cadastro, "esqueci a senha" e convite (pronta no código em 16/12). Site Key na Vercel, Secret no Supabase Auth; ordem na seção 7 | grátis |
 
 Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual.
 
 **Banco novo:** começa vazio (nenhum dado atual é real). `supabase db push --dry-run` e depois `db push` com as migrations
-**0001 a 0077**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
+**0001 a 0079**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
 **Authentication**: política de senha (8+, letras e números), proteção contra senhas vazadas, MFA (TOTP) ligado.
 **Security Advisor** sem alertas.
 
@@ -30,7 +30,7 @@ Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual
 1. Contas: Supabase da loja → migrations → Edge Functions e segredos.
 2. Vercel: importar o `intellmotors` no time Intell Solar, variáveis de produção, primeiro deploy.
 3. Domínio no projeto da Vercel → Fernando troca os servidores no Registro.br (pode levar algumas horas).
-4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile (seção 7: Vercel primeiro, Supabase depois). Mercado Pago (chaves + webhook). Push (VAPID).
+4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile (seção 7: Vercel primeiro, Supabase depois). Push (VAPID). Pagamento online **desligado** em Configurações → Pagamentos (o Mercado Pago entra depois, seções 4 e 5).
 5. Primeiro acesso: o Superadmin ativa as **duas etapas** (obrigatórias em produção).
 6. **Cadastro do zero:** lojas (razão social, CNPJ, IE, endereço do CNPJ: Av. Tiradentes, 646, Sala 01, Centro) →
 áreas e frete → configurações → categorias → produtos e fotos → kits e peças → estoque inicial (com NF) → equipe
@@ -177,6 +177,9 @@ select vault.create_secret('MESMO_VALOR_DO_MP_RECONCILE_SECRET', 'mp_reconcile_s
 ---
 
 ## 5. Mercado Pago da loja
+
+> ⏸ **Depois da virada** (decisão de 17/12): enquanto a conta da loja não for aprovada, o pagamento online fica desligado
+> em Configurações → Pagamentos. As Edge Functions podem ser publicadas na virada mesmo assim (não fazem nada sem chave).
 
 > Situação em 21/11/2026: a aplicação "Intell Motors Site" (conta do Eduardo) **nunca teve o ambiente de produção
 > ativado**; o site de desenvolvimento usa as credenciais de teste dela. Produção usa a conta da loja.

@@ -3388,6 +3388,10 @@ export type Database = {
         }
         Returns: string
       }
+      variants_never_stocked: {
+        Args: { p_stores?: string[]; p_variants: string[] }
+        Returns: string[]
+      }
     }
     Enums: {
       appointment_kind: "visita" | "instalacao" | "manutencao" | "homologacao"

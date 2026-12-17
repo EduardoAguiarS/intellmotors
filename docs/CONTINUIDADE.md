@@ -55,24 +55,19 @@ conectado. Sem ele, o Claude não enxerga a pasta: aí cole os arquivos que ele 
 - Decisões de produto e negócio: por enquete, antes de construir, e registradas no roadmap.
 - Mudanças pequenas e testadas; mostrar no navegador antes do merge.
 
-## 5. Estado em 24/11/2026
+## 5. Estado em 17/12/2026
 
-- Na main (PRs até #15): loja de mobilidade completa, área solar só orçamento (formulário, painel de leads, código
-  SOL-XXXXXX), agenda de instalação com lembrete às 18h, chamadas cruzadas entre as áreas, painel separado por área
-  (Solar | Mobilidade | Geral), visual por área (Mobilidade azul, Solar laranja, troca em tela cheia).
-- Branch aberta **pecas-kit** (B2 parte 1):
-  - migration 0058 (categorias com "Aparece no site", peças fora do site, kit_items) aplicada no banco de testes e no de
-    desenvolvimento; 88 testes de banco verdes; 92 testes de funções verdes.
-  - telas aplicadas: Solar → Peças e materiais, ficha da peça por tipo, composição do kit com ficha calculada,
-    "Aparece no site" nas categorias.
-  - Testado no navegador em 24/11 (placa 620 W e inversor 3 kW de teste, cód. 1013 e 1014, e o "Kit teste B2 2,48 kWp
-    (teste)", inativo): ficha 2,48 kWp, 4 placas de 620 W, cerca de 10,8 m²; peças fora do site. Documentação feita;
-    falta só mesclar o PR da branch pecas-kit.
-- Próximos (ordem combinada): B2 parte 2 (página do kit: o que vem no kit, garantias, documentos), parte 3 (calculadora
-  "qual kit serve" + economia, faixas de consumo, sol da cidade do cliente por serviço público guardado por cidade,
-  tarifa da conta do cliente ou da loja), parte 4 (perguntas por tipo de kit); depois C (custos e relatórios por área e
-  geral), M3, W, S, go-live. Detalhes em docs/ROADMAP.md ("Decisões de 23 e 24/11/2026").
-- Pendências da loja: ver docs/APRESENTACAO.md, seção 4.
+- **Na main** (até o merge da branch `outra-loja-onboarding`, 16/12): loja de mobilidade e área solar completas,
+  multiloja, painel por área, venda manual com recibo, estoque com custo, metas e comissão, relatórios, permissões finas,
+  push, textos legais, duas etapas e proteção contra robôs (Turnstile). Migrations até a **0077**, todas no banco de
+  desenvolvimento.
+- **Contas da loja:** Vercel Pro e Supabase Pro contratados; projeto de produção ainda não criado; Mercado Pago da loja
+  em análise (a virada acontece com o pagamento online desligado).
+- **Branch aberta `cadastro-pendentes-e-ajustes`:** plano até a virada no topo do `docs/ROADMAP.md` (cadastro com preço e
+  estoque a definir, área de pagamentos, gerenciador de menu, relatórios, telas no celular, varredura completa).
+- **Ferramentas desta máquina:** o Claude Code roda direto na pasta (lê, edita, roda testes e git); o navegador de testes
+  é o Playwright MCP (capturas em `.playwright-mcp/`, fora do git). Não há `gh`: o merge é feito pelo git e a pipeline é
+  acompanhada pela API pública do GitHub.
 
 ## 6. Preferências do Eduardo
 

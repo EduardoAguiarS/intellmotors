@@ -168,6 +168,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
         actions={
           <>
             <Chip tone={product.active ? "ok" : "neutral"}>{product.active ? "Ativo" : "Inativo"}</Chip>
+            {product.variants.some((v) => v.active !== false && v.price_cents === 0) && <Chip tone="warn">Preço a definir</Chip>}
             {isFeatured(product.featured) && <Chip tone="dark">Destaque</Chip>}
             {product.active && (
               <Link href={`/produto/${product.slug}`} target="_blank" className={btn("default", "sm")}>Ver na loja ↗</Link>
@@ -398,8 +399,8 @@ function VariantRowForm({
         <Field compact label="SKU">
           <input name="sku" defaultValue={v.sku ?? ""} className={`${inputCls} uppercase`} />
         </Field>
-        <Field compact label="Preço de tabela">
-          <MoneyInput name="price" required defaultCents={v.price_cents} />
+        <Field compact label={v.price_cents > 0 ? "Preço de tabela" : "Preço de tabela ⚠️"}>
+          <MoneyInput name="price" defaultCents={v.price_cents || null} placeholder="a definir" />
         </Field>
         <Field compact label="Promocional">
           <MoneyInput name="promo_price" defaultCents={v.promo_price_cents} placeholder="—" />

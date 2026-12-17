@@ -79,9 +79,16 @@ export function ProductCard({ p, scale }: { p: ProductCardData; scale: SpecScale
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <div className="min-w-0">
             {p.oldPrice && <span className="block text-[12.5px] text-muted line-through">{brl(p.oldPrice)}</span>}
+            {/* preço 0 = "a definir" (0078): só acontece em kit só orçamento, que fica no site sem valor */}
             <span className="font-display block text-[20px] font-semibold leading-tight">
-              {(p.multiPrice || p.quoteOnly) && <span className="mr-1 font-sans text-[12px] font-normal text-muted">a partir de</span>}
-              {brl(p.price)}
+              {p.price > 0 ? (
+                <>
+                  {(p.multiPrice || p.quoteOnly) && <span className="mr-1 font-sans text-[12px] font-normal text-muted">a partir de</span>}
+                  {brl(p.price)}
+                </>
+              ) : (
+                "Sob consulta"
+              )}
             </span>
             <span className="block text-[12.5px] text-muted">
               {p.quoteOnly ? "Orçamento pelo WhatsApp" : p.offer ? `${p.offer.n}x de ${brl(p.offer.each)} sem juros` : `${brl(p.pixPrice)} no Pix`}

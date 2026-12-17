@@ -162,13 +162,16 @@ export function VariantFields({
       <Field label="SKU" hint={base?.skuPrefix ? `Sugestão: ${base.skuPrefix}-COR` : "Código interno, opcional."}>
         <input name="sku" defaultValue={base?.skuPrefix ? `${base.skuPrefix}-` : ""} placeholder="KG-G2P-PR" className={`${inputCls} uppercase`} />
       </Field>
-      <Field label="Preço de tabela" required hint={base ? "Veio da variação padrão. Mude se esta for diferente." : undefined}>
-        <MoneyInput name="price" required defaultCents={base?.priceCents} placeholder="4.990,00" />
+      <Field
+        label="Preço de tabela"
+        hint={base ? "Veio da variação padrão. Mude se esta for diferente." : "Ainda não sabe? Deixe em branco: o produto fica fora do site até ter preço."}
+      >
+        <MoneyInput name="price" defaultCents={base?.priceCents || null} placeholder="a definir" />
       </Field>
       <Field label="Preço promocional" hint='Se preencher, aparece "% OFF" e o de tabela riscado.'>
         <MoneyInput name="promo_price" defaultCents={base?.promoCents} placeholder="4.490,00" />
       </Field>
-      <Field label="Estoque inicial" hint="Quantas unidades você tem agora.">
+      <Field label="Estoque inicial" hint="Quantas unidades você tem agora. Pode deixar 0 e lançar depois.">
         <input name="initial_stock" inputMode="numeric" defaultValue="0" className={inputCls} />
       </Field>
       <Field label="Valor pago / un." hint="Custo de compra com frete e impostos. Opcional: vira o custo médio do estoque.">

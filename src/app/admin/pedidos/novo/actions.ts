@@ -42,6 +42,8 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ ok: 
   if (!items.length) return { ok: false, error: "Adicione pelo menos um produto." };
   if (items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1 || !Number.isInteger(i.unitPriceCents) || i.unitPriceCents < 0))
     return { ok: false, error: "Confira quantidades e preços dos itens." };
+  // preço a definir (0078): item sem valor não entra na venda; o vendedor digita o preço combinado
+  if (items.some((i) => i.unitPriceCents === 0)) return { ok: false, error: "Informe o preço de cada item (não pode ficar zerado)." };
   if (!Number.isInteger(input.feeCents) || input.feeCents < 0) return { ok: false, error: "Frete inválido." };
   const pay = readPayment(input.paidWith, input.installments);
   if ("error" in pay) return { ok: false, error: pay.error };

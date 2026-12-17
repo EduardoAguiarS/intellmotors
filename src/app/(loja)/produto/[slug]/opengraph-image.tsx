@@ -67,7 +67,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const p = data as unknown as Row | null;
 
   const v = p ? cheapestVariant(p.variants) : null;
-  const price = v ? effectivePrice(v) : null;
+  const price = v && effectivePrice(v) > 0 ? effectivePrice(v) : null; // preço 0 = "a definir" (0078): sem preço na prévia
   const cover = p ? sortImages(p.images.filter((i) => !i.variant_id))[0] ?? sortImages(p.images)[0] : null;
   const [photo, ownerPhoto, logo] = await Promise.all([
     cover ? pngDataUri(publicImageUrl(cover.storage_path), 900, 900, "inside") : null,
