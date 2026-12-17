@@ -6,6 +6,9 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/orders";
 import { SOLAR_CUSTOMER_TYPES } from "@/lib/solar";
+import { MOVEMENT_LABEL } from "@/lib/inventory";
+import { TICKET_TYPE } from "@/lib/support";
+import { durationLabel, median, staleStock, type StockAgeRow } from "@/lib/report-stats";
 import { getStoreScope, shortStoreName, storeFilterIds } from "@/lib/admin-store";
 import { getAdminAreaCookie } from "@/lib/admin-area-server";
 import { REPORT_PRESETS, reportRange } from "@/lib/report-period";
@@ -37,6 +40,9 @@ type Order = {
   channel: string;
   paid_at: string | null;
   created_at: string | null;
+  coupon_id: string | null;
+  coupon: { code: string } | null;
+  seller_id: string | null;
   items: {
     variant_id: string;
     quantity: number;
@@ -59,6 +65,7 @@ type Quote = {
   closed_at: string | null;
   system_kwp: number | null;
   lost_reason: string | null;
+  first_response_at: string | null;
 };
 
 const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
@@ -159,7 +166,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     let q = supabase
       .from("orders")
       .select(
-        "id, store_id, status, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, payment_method, channel, paid_at, created_at, items:order_items(variant_id, quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
+        "id, store_id, status, subtotal_cents, discount_cents, pix_discount_cents, delivery_fee_cents, total_cents, payment_method, channel, paid_at, created_at, coupon_id, seller_id, coupon:coupons(code), items:order_items(variant_id, quantity, unit_price_cents, product_name, variant:product_variants(product:products(category:categories(name))))"
       )
       .gte("created_at", new Date(r.from.getTime() - 90 * 86400000).toISOString())
       .lte("created_at", toIso)
@@ -241,7 +248,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   let pipeline: Quote[] = [];
   const names = new Map<string, string>();
   if (showSolar) {
-    const cols = "id, created_at, status, customer_type, store_id, handled_by, source, proposal_cents, closed_cents, closed_at, system_kwp, lost_reason";
+    const cols = "id, created_at, status, customer_type, store_id, handled_by, source, proposal_cents, closed_cents, closed_at, system_kwp, lost_reason, first_response_at";
     let a = supabase.from("solar_quotes").select(cols).gte("created_at", fromIso).lte("created_at", toIso).limit(5000);
     let b = supabase.from("solar_quotes").select(cols).eq("status", "won").gte("closed_at", fromIso).lte("closed_at", toIso).limit(5000);
     let c = supabase.from("solar_quotes").select(cols).eq("status", "sent").limit(5000);
@@ -286,6 +293,114 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     return t ? `${t.icon} ${t.label}` : id;
   };
   const sortV = <K,>(m: Map<K, { n: number; v: number }>) => [...m.entries()].sort((a, b) => b[1].v - a[1].v);
+
+  // ---------------- Números de gestão (17/12/2026, 0084) ----------------
+  const now = new Date();
+  const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
+  const storeParam = (ids ?? null) as unknown as string[]; // null = todas as lojas que a pessoa vê
+  const canInventory = can(staff, "inventory", "read");
+
+  // cupons usados nos pedidos pagos do período (desconto do cupom; o do Pix fica fora)
+  const byCoupon = new Map<string, { n: number; disc: number; v: number }>();
+  for (const o of orders) {
+    if (!o.coupon_id) continue;
+    const k = o.coupon?.code ?? "Cupom apagado";
+    const c = byCoupon.get(k) ?? { n: 0, disc: 0, v: 0 };
+    byCoupon.set(k, { n: c.n + 1, disc: c.disc + o.discount_cents, v: c.v + o.total_cents });
+  }
+
+  // estoque de Mobilidade: valor, parado há mais de 60 dias e movimentações do período
+  const STALE_DAYS = 60;
+  let stockRows: StockAgeRow[] = [];
+  let moves: { reason: string; moves: number; units_in: number; units_out: number; cost_in_cents: number }[] = [];
+  const variantName = new Map<string, string>();
+  if (showMob && canInventory) {
+    const [sa, ms2] = await Promise.all([
+      db.rpc("stock_age", { p_stores: storeParam, p_area: "mobilidade" }),
+      db.rpc("movement_summary", { p_stores: storeParam, p_from: fromIso, p_to: toIso, p_area: "mobilidade" }),
+    ]);
+    stockRows = (sa.data ?? []) as StockAgeRow[];
+    moves = (ms2.data ?? []) as typeof moves;
+  }
+  const stale = staleStock(stockRows, now, STALE_DAYS);
+  const staleShown = stale.slice(0, 20);
+  const staleIds = [...new Set(staleShown.map((r) => r.variant_id))];
+  if (staleIds.length) {
+    const { data } = await db.from("product_variants").select("id, name, product:products(name)").in("id", staleIds);
+    for (const v of (data ?? []) as unknown as { id: string; name: string; product: { name: string } | null }[])
+      variantName.set(v.id, `${v.product?.name ?? "Produto"}${v.name && v.name !== "Padrão" ? ` (${v.name})` : ""}`);
+  }
+  const costOf = (r: StockAgeRow) => (r.avg_cost_cents ?? 0) * r.available;
+  const stockValue = sum(stockRows, costOf);
+  const stockNoCost = stockRows.filter((r) => r.avg_cost_cents == null).length;
+  const staleValue = sum(stale, costOf);
+
+  // energia solar: tempo até o primeiro atendimento (pedidos do site) e instalações do período
+  const siteReceived = received.filter((q) => q.source === "site");
+  const firstResp = median(siteReceived.filter((q) => q.first_response_at).map((q) => ms(q.first_response_at) - ms(q.created_at)));
+  let waitingNew: { created_at: string }[] = [];
+  type Install = { status: string; ends_at: string; completed_at: string | null; quote: { closed_at: string | null } | null };
+  let installs: Install[] = [];
+  if (showSolar) {
+    let w = supabase.from("solar_quotes").select("created_at").eq("status", "new").order("created_at").limit(500);
+    let ap = db
+      .from("appointments")
+      .select("status, ends_at, completed_at, quote:solar_quotes(closed_at)")
+      .eq("kind", "instalacao")
+      .gte("starts_at", fromIso)
+      .lte("starts_at", toIso)
+      .limit(2000);
+    if (ids) {
+      w = w.in("store_id", ids);
+      ap = ap.in("store_id", ids);
+    }
+    const [rw, ra2] = await Promise.all([w, ap]);
+    waitingNew = (rw.data ?? []) as { created_at: string }[];
+    installs = (ra2.data ?? []) as unknown as Install[];
+  }
+  const instDone = installs.filter((i) => i.status === "concluido");
+  const instOpen = installs.filter((i) => i.status === "agendado" || i.status === "em_andamento");
+  const instLate = instOpen.filter((i) => ms(i.ends_at) < now.getTime());
+  const closeToInstall = median(instDone.filter((i) => i.completed_at && i.quote?.closed_at).map((i) => ms(i.completed_at) - ms(i.quote!.closed_at)));
+
+  // geral: suporte e vendas por pessoa da equipe
+  const showGeneral = area === "geral";
+  const canSupport = showGeneral && can(staff, "support", "read");
+  type Ticket = { type: string; status: string; created_at: string; resolved_at: string | null };
+  let ticketsOpened: Ticket[] = [];
+  let ticketsResolved: Ticket[] = [];
+  let ticketsOpenNow = 0;
+  if (canSupport) {
+    let a2 = supabase.from("support_tickets").select("type, status, created_at, resolved_at").gte("created_at", fromIso).lte("created_at", toIso).limit(5000);
+    let b2 = supabase.from("support_tickets").select("type, status, created_at, resolved_at").gte("resolved_at", fromIso).lte("resolved_at", toIso).limit(5000);
+    let c2 = supabase.from("support_tickets").select("*", { count: "exact", head: true }).neq("status", "resolved");
+    if (ids) {
+      a2 = a2.in("store_id", ids);
+      b2 = b2.in("store_id", ids);
+      c2 = c2.in("store_id", ids);
+    }
+    const [x, y, z] = await Promise.all([a2, b2, c2]);
+    ticketsOpened = (x.data ?? []) as Ticket[];
+    ticketsResolved = (y.data ?? []) as Ticket[];
+    ticketsOpenNow = z.count ?? 0;
+  }
+  const resolveTime = (t: Ticket) => ms(t.resolved_at) - ms(t.created_at);
+  const ticketTypes = [...new Set([...ticketsOpened, ...ticketsResolved].map((t) => t.type))];
+  // vendas por pessoa: só para quem vê a equipe toda (sigilo de vendas, 0066)
+  const showTeam = showGeneral && showMob && showSolar && can(staff, "staff", "team");
+  const byPerson = new Map<string, { mn: number; mv: number; sn: number; sv: number }>();
+  if (showTeam) {
+    for (const o of orders) {
+      const k = o.seller_id ?? "";
+      const c = byPerson.get(k) ?? { mn: 0, mv: 0, sn: 0, sv: 0 };
+      byPerson.set(k, { ...c, mn: c.mn + 1, mv: c.mv + o.total_cents });
+    }
+    for (const q of closed) {
+      const k = q.handled_by ?? "";
+      const c = byPerson.get(k) ?? { mn: 0, mv: 0, sn: 0, sv: 0 };
+      byPerson.set(k, { ...c, sn: c.sn + 1, sv: c.sv + (q.closed_cents ?? 0) });
+    }
+  }
 
   // receita dia a dia no período (visual novo, 08/12/2026): Mobilidade pelo pagamento, Solar pelo fechamento
   const dayOf = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : "");
@@ -377,7 +492,73 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <Table title="Por loja" bars={sortV(byStore).map(([, c]) => c.v)} heads={["Loja", "Pedidos", "Faturamento"]} rows={sortV(byStore).map(([k, c]) => [storeName.get(k) ?? "Loja", c.n, brl(c.v)])} />
             )}
             <Table title="Por forma de pagamento" bars={sortV(byPay).map(([, c]) => c.v)} heads={["Forma", "Pedidos", "Valor"]} rows={sortV(byPay).map(([k, c]) => [k, c.n, brl(c.v)])} />
+            <Table
+              title="Cupons usados"
+              heads={["Cupom", "Pedidos", "Desconto", "Faturamento"]}
+              bars={[...byCoupon.values()].map((c) => c.v).sort((a, b) => b - a)}
+              rows={[...byCoupon.entries()].sort((a, b) => b[1].v - a[1].v).map(([k, c]) => [k, c.n, brl(c.disc), brl(c.v)])}
+              empty="Nenhum pedido pago com cupom no período."
+            />
           </div>
+
+          {canInventory && (
+            <>
+              <h3 className="mb-3 mt-6 font-display text-base font-bold">📦 Estoque de Mobilidade</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {canCost && (
+                  <Kpi
+                    label="Valor do estoque (custo)"
+                    value={brl(stockValue)}
+                    sub={stockNoCost ? `${stockNoCost} item(ns) sem custo ficam fora` : "Disponível hoje, pelo custo médio"}
+                    tone={stockNoCost ? "text-amber" : ""}
+                  />
+                )}
+                <Kpi
+                  label={`Parado há mais de ${STALE_DAYS} dias`}
+                  value={stale.length}
+                  sub={canCost ? `${brl(staleValue)} em custo · ${stale.filter((x) => x.neverSold).length} nunca vendeu` : `${stale.filter((x) => x.neverSold).length} nunca vendeu`}
+                  tone={stale.length ? "text-amber" : ""}
+                />
+              </div>
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <Table
+                  title={`Estoque parado (sem venda há mais de ${STALE_DAYS} dias)`}
+                  heads={[
+                    "Produto",
+                    ...(scope.stores.length > 1 ? ["Loja"] : []),
+                    "Disponível",
+                    "Sem vender há",
+                    ...(canCost ? ["Custo parado"] : []),
+                  ]}
+                  rows={staleShown.map((x) => [
+                    variantName.get(x.variant_id) ?? "Produto",
+                    ...(scope.stores.length > 1 ? [storeName.get(x.store_id) ?? "Loja"] : []),
+                    x.available,
+                    `${x.idleDays} dias${x.neverSold ? " (nunca vendeu)" : ""}`,
+                    ...(canCost ? [x.avg_cost_cents == null ? "sem custo" : brl(costOf(x))] : []),
+                  ])}
+                  empty="Nada parado: tudo que está em estoque vendeu nos últimos 60 dias ou chegou há pouco."
+                />
+                <Table
+                  title="Movimentações de estoque no período"
+                  heads={canCost ? ["Tipo", "Lançamentos", "Entraram", "Saíram", "Custo das entradas"] : ["Tipo", "Lançamentos", "Entraram", "Saíram"]}
+                  rows={moves
+                    .sort((a, b) => b.moves - a.moves)
+                    .map((m) => [
+                      MOVEMENT_LABEL[m.reason]?.label.replace(/^./, (c) => c.toUpperCase()) ?? m.reason,
+                      m.moves,
+                      m.units_in || "—",
+                      m.units_out || "—",
+                      ...(canCost ? [m.cost_in_cents ? brl(m.cost_in_cents) : "—"] : []),
+                    ])}
+                  empty="Nenhuma movimentação no período."
+                />
+              </div>
+              {stale.length > staleShown.length && (
+                <p className="mt-2 text-xs text-muted">Mostrando os {staleShown.length} mais parados de {stale.length}.</p>
+              )}
+            </>
+          )}
         </>
       )}
 
@@ -393,6 +574,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <Kpi label="Em negociação" value={brl(pipelineTotal)} sub={`${pipeline.length} proposta(s) enviada(s)`} />
             <Kpi label="Não fecharam" value={received.filter((q) => q.status === "lost").length} sub="Dos recebidos no período" />
             {noValue > 0 && <Kpi label="Fechados sem valor" value={noValue} tone="text-amber" sub="Preencha em Valores da venda" />}
+            <Kpi
+              label="1º atendimento (mediana)"
+              value={durationLabel(firstResp)}
+              sub={`Pedidos do site · ${waitingNew.length} esperando agora${waitingNew[0] ? ` (o mais antigo há ${durationLabel(now.getTime() - ms(waitingNew[0].created_at))})` : ""}`}
+              tone={waitingNew.length ? "text-amber" : ""}
+            />
+            <Kpi label="Instalações concluídas" value={instDone.length} sub={`${instOpen.length} a fazer no período`} />
+            <Kpi label="Instalações atrasadas" value={instLate.length} tone={instLate.length ? "text-red" : ""} sub="Passaram do horário sem concluir" />
+            <Kpi label="Do fechamento à instalação" value={durationLabel(closeToInstall)} sub="Mediana das concluídas" />
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Table title="Vendas por vendedor" bars={sortV(bySeller).map(([, c]) => c.v)} color={DASH_COLORS.orange} heads={["Vendedor", "Vendas", "Valor"]} rows={sortV(bySeller).map(([k, c]) => [k ? names.get(k) ?? "Equipe" : "Sem responsável", c.n, brl(c.v)])} />
@@ -405,6 +595,49 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               rows={[...byType.entries()].sort((a, b) => b[1].rec - a[1].rec).map(([k, t]) => [typeLabel(k), t.rec, t.won, pct(t.rec ? t.won / t.rec : 0)])}
             />
             <Table title="Motivos de não fechar" heads={["Motivo", "Pedidos"]} rows={[...reasons.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n])} empty="Nenhum pedido perdido no período." />
+          </div>
+        </>
+      )}
+
+      {(canSupport || showTeam) && (
+        <>
+          <h2 className="mb-3 mt-8 font-display text-lg font-bold">⚙️ Atendimento e equipe</h2>
+          {canSupport && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Kpi label="Chamados abertos" value={ticketsOpened.length} sub="No período" />
+              <Kpi label="Chamados resolvidos" value={ticketsResolved.length} sub="No período" />
+              <Kpi label="Tempo para resolver" value={durationLabel(median(ticketsResolved.map(resolveTime)))} sub="Mediana dos resolvidos" />
+              <Kpi label="Em aberto agora" value={ticketsOpenNow} tone={ticketsOpenNow ? "text-amber" : ""} />
+            </div>
+          )}
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {canSupport && (
+              <Table
+                title="Suporte por tipo"
+                heads={["Tipo", "Abertos", "Resolvidos", "Tempo para resolver"]}
+                rows={ticketTypes.map((t) => {
+                  const res = ticketsResolved.filter((x) => x.type === t);
+                  const info = TICKET_TYPE[t as keyof typeof TICKET_TYPE];
+                  return [info ? `${info.icon} ${info.label}` : t, ticketsOpened.filter((x) => x.type === t).length, res.length, durationLabel(median(res.map(resolveTime)))];
+                })}
+                empty="Nenhum chamado no período."
+              />
+            )}
+            {showTeam && (
+              <Table
+                title="Vendas por pessoa da equipe"
+                heads={["Pessoa", "Mobilidade", "Solar", "Total"]}
+                bars={[...byPerson.values()].map((c) => c.mv + c.sv).sort((a, b) => b - a)}
+                rows={[...byPerson.entries()]
+                  .sort((a, b) => b[1].mv + b[1].sv - (a[1].mv + a[1].sv))
+                  .map(([k, c]) => [
+                    k ? names.get(k) ?? "Equipe" : "Sem vendedor (site)",
+                    c.mn ? `${c.mn} · ${brl(c.mv)}` : "—",
+                    c.sn ? `${c.sn} · ${brl(c.sv)}` : "—",
+                    brl(c.mv + c.sv),
+                  ])}
+              />
+            )}
           </div>
         </>
       )}

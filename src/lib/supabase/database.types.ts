@@ -2126,6 +2126,7 @@ export type Database = {
           created_by: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
           email: string | null
+          first_response_at: string | null
           handled_by: string | null
           id: string
           invoice_number: string | null
@@ -2166,6 +2167,7 @@ export type Database = {
           created_by?: string | null
           customer_type: Database["public"]["Enums"]["solar_customer_type"]
           email?: string | null
+          first_response_at?: string | null
           handled_by?: string | null
           id?: string
           invoice_number?: string | null
@@ -2205,6 +2207,7 @@ export type Database = {
           created_by?: string | null
           customer_type?: Database["public"]["Enums"]["solar_customer_type"]
           email?: string | null
+          first_response_at?: string | null
           handled_by?: string | null
           id?: string
           invoice_number?: string | null
@@ -3306,6 +3309,21 @@ export type Database = {
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_order_paid: { Args: { p_order: string }; Returns: undefined }
+      movement_summary: {
+        Args: {
+          p_area?: string
+          p_from: string
+          p_stores: string[]
+          p_to: string
+        }
+        Returns: {
+          cost_in_cents: number
+          moves: number
+          reason: string
+          units_in: number
+          units_out: number
+        }[]
+      }
       notify_staff: {
         Args: {
           p_body: string
@@ -3392,6 +3410,17 @@ export type Database = {
       solar_quote_unconsume_parts: {
         Args: { p_actor: string; p_quote: string }
         Returns: undefined
+      }
+      stock_age: {
+        Args: { p_area?: string; p_stores: string[] }
+        Returns: {
+          available: number
+          avg_cost_cents: number
+          first_in_at: string
+          last_sale_at: string
+          store_id: string
+          variant_id: string
+        }[]
       }
       transfer_stock: {
         Args: {
