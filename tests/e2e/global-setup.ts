@@ -1,5 +1,6 @@
 import { writeFileSync, rmSync } from "node:fs";
 import { LEGAL_VERSION } from "../../src/lib/legal-version";
+import { codigoNovo } from "./totp";
 import { RUN, db, limpar, limparEquipe, movimentar, novaEquipe, novaLoja, novaVariacaoAtiva, novoCliente } from "../db/helpers";
 
 /*
@@ -36,6 +37,11 @@ export default async function globalSetup() {
   const cliente = await novoCliente({ completo: true });
   await db.from("profiles").update({ legal_version: LEGAL_VERSION, legal_accepted_at: new Date().toISOString() }).eq("id", cliente.id).throwOnError();
   const superadmin = await novaEquipe("Superadmin", "todas");
+  // verificação em duas etapas: obrigatória para o Superadmin (lib/mfa.ts); ativa aqui, como no aplicativo autenticador
+  const { data: fator, error: fe } = await superadmin.client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Testes de tela" });
+  if (fe || !fator) throw fe ?? new Error("Não ativou a verificação em duas etapas");
+  const { error: ve } = await superadmin.client.auth.mfa.challengeAndVerify({ factorId: fator.id, code: await codigoNovo(fator.totp.secret) });
+  if (ve) throw ve;
   const vendedor = await novaEquipe("Vendedor", [lojaA]);
   const estoque = await novaEquipe("Estoque", [lojaA, lojaB]);
 
@@ -49,7 +55,7 @@ export default async function globalSetup() {
         variante,
         produto: { ...produto, name: nome },
         cliente: { id: cliente.id, email: cliente.email, password: cliente.password },
-        superadmin: { email: superadmin.email, password: superadmin.password },
+        superadmin: { email: superadmin.email, password: superadmin.password, totp: fator.totp.secret },
         vendedor: { email: vendedor.email, password: vendedor.password },
         estoque: { email: estoque.email, password: estoque.password },
       },

@@ -33,7 +33,8 @@ async function abrirTodoOMenu(page: Page) {
     for (const href of await menu(page)) {
       const r = await page.goto(href);
       expect(r?.status(), `${a} ${href}`).toBeLessThan(500);
-      expect(new URL(page.url()).pathname, `${a} ${href} não pode mandar para o login`).not.toContain("/entrar");
+      // chegou na tela pedida (e não no login, no início do painel ou na verificação em duas etapas)
+      expect(new URL(page.url()).pathname, `${a} ${href}`).toBe(href.split("?")[0]);
       await semErro(page);
       await semRolagemLateral(page);
       total++;
@@ -45,12 +46,13 @@ async function abrirTodoOMenu(page: Page) {
 test("Superadmin abre todas as telas do menu nas três áreas", async ({ page }) => {
   test.setTimeout(300_000);
   const d = dados();
-  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password);
+  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password, d.superadmin.totp);
   expect(await abrirTodoOMenu(page)).toBeGreaterThan(25);
   for (const [href, a] of FORA_DO_MENU) {
     await area(page, a);
     const r = await page.goto(href);
     expect(r?.status(), href).toBeLessThan(500);
+    expect(new URL(page.url()).pathname, href).toBe(href);
     await semErro(page);
     await semRolagemLateral(page);
   }
@@ -99,7 +101,7 @@ test("Estoque → Transferir move o disponível entre lojas", async ({ page }) =
     (await db.from("store_stock").select("stock").eq("store_id", loja).eq("variant_id", d.variante).maybeSingle()).data?.stock ?? 0;
   const [a0, b0] = [await antes(d.lojaA), await antes(d.lojaB)];
 
-  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password);
+  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password, d.superadmin.totp);
   await area(page, "mobilidade");
   await page.goto(`/admin/estoque?transferir=${d.variante}#formulario`);
   const form = page.locator("form").filter({ has: page.locator('select[name="to_store"]') });

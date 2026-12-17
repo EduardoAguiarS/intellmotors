@@ -390,11 +390,31 @@ Comparado ao PRD (documento de requisitos):
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Proteção contra robôs (Turnstile) | **Pronta no código** (16/12). Falta ligar em produção: chave na Vercel, publicar e depois ligar no Supabase (seção 14). |
 | Outras telas do painel no celular | **Pronto** (17/12): todas as telas de detalhe e de cadastro revisadas uma a uma no celular. |
+| Testes de tela automáticos (Playwright) | **Pronto** (17/12): site, compra, painel com três cargos e transferência, no computador e no celular, a cada push. Cenários em `docs/CENARIOS.md`. Próximos roteiros: venda manual, orçamento solar até a instalação, suporte. |
 | Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
 
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: varredura completa (cenários e testes de tela automáticos)
+
+- **`docs/CENARIOS.md`** (novo): o que cada área precisa fazer e como sabemos que funciona (teste de funções, de banco,
+de tela ou conferência manual), com o roteiro da conferência manual por cargo.
+- **Testes de tela automáticos (Playwright)**, no computador (1366 px) e no celular (390 px), a cada push no GitHub:
+  - site: home, busca, página do produto, checkout sem login pede para entrar, compra com retirada e "Combinar com o
+    vendedor" (o pedido fica na loja escolhida), nada passando da largura da tela;
+  - painel: o Superadmin (com a verificação em duas etapas, como em produção), o Vendedor e um cargo só de Estoque
+    abrem **todas as telas do próprio menu** nas três áreas, e o teste confere que cada uma abriu de fato;
+    Vendedor e Estoque não veem nem abrem pelo endereço o que o cargo não permite; o pedido do site aparece para o
+    vendedor da loja; Estoque → Transferir move o saldo de uma loja para a outra.
+- **Achado na varredura:** no modo de produção, o Superadmin cai sempre na tela "Verificação em duas etapas" até
+  ativá-la (é a regra de segurança S2, correta). A primeira versão do teste "abre todas as telas" passava sem abrir as
+  telas de verdade; agora o teste entra com o código de 6 números e confere a tela de chegada.
+- Cada execução cria os próprios dados no banco **só de testes** (lojas, produto, cliente e equipe com prefixo
+  `teste-`) e apaga tudo no fim. No Mac: `npm run test:e2e` (porta 3100, junto com o `npm run dev`).
+- Arquivos: docs/CENARIOS.md, playwright.config.ts, tests/e2e/ (global-setup, dados, totp, site.spec, painel.spec),
+.github/workflows/testes.yml (job "Telas"), next.config.ts (pasta própria do servidor de testes), README.
 
 ### 17/12/2026: conferência do B3 (materiais de instalação) e margem no orçamento solar
 

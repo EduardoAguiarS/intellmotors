@@ -59,6 +59,7 @@ export default defineConfig({
       SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_TEST_SERVICE_ROLE_KEY!,
       NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+      MFA_OBRIGATORIA: "on", // como em produção: Superadmin entra com o código de 6 números (lib/mfa.ts)
       NEXT_PUBLIC_GOOGLE_AUTH: "off",
       NEXT_PUBLIC_MP_PUBLIC_KEY: "",
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: "",

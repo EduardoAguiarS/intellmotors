@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { codigoNovo } from "./totp";
 
 /** Dados criados pelo global-setup desta execução. */
 export type Dados = {
@@ -10,7 +11,7 @@ export type Dados = {
   variante: string;
   produto: { id: string; name: string; slug: string };
   cliente: { id: string; email: string; password: string };
-  superadmin: { email: string; password: string };
+  superadmin: { email: string; password: string; totp: string };
   vendedor: { email: string; password: string };
   estoque: { email: string; password: string };
 };
@@ -37,13 +38,21 @@ export async function escolherLoja(page: Page, storeId: string) {
   ]);
 }
 
-/** Entra no painel com e-mail e senha. */
-export async function entrarNoPainel(page: Page, email: string, password: string) {
+/** Entra no painel com e-mail e senha (e o código de 6 números, para quem tem a verificação em duas etapas). */
+export async function entrarNoPainel(page: Page, email: string, password: string, totpSecret?: string) {
   await page.goto("/admin/entrar");
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.locator('input[name="password"]').press("Enter");
   await page.waitForURL((u) => !u.pathname.startsWith("/admin/entrar"), { timeout: 30_000 });
+  if (totpSecret) {
+    await page.waitForURL(/\/admin\/seguranca\?verificar=1/);
+    await page.getByLabel("Código de 6 números").fill(await codigoNovo(totpSecret));
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    await page.waitForURL((u) => u.pathname === "/admin");
+  }
+  // nenhuma tela do painel pode ficar presa pedindo a verificação em duas etapas
+  await expect(page).not.toHaveURL(/\/admin\/seguranca/);
 }
 
 /** Entra no site como cliente. */

@@ -50,7 +50,7 @@ Tudo que é F, B ou T roda sozinho no GitHub a cada mudança: se algo quebrar, o
 
 | # | Cenário | Critério de aceite | Como |
 |---|---|---|---|
-| P1 | Entrar no painel | Login da equipe abre o painel; cliente sem cargo não entra | T |
+| P1 | Entrar no painel | Login da equipe abre o painel; Superadmin confirma o código de 6 números (duas etapas); cliente sem cargo não entra | T |
 | P2 | Menu por cargo | Cada pessoa vê só as áreas do cargo; tela fora do cargo mostra "sem acesso" | T, B |
 | P3 | Lojas da pessoa | Cada pessoa só vê e mexe nas lojas dela; gerente só lê onde não é dono | B |
 | P4 | Sigilo entre vendedores | Vendedor vê só as próprias vendas e orçamentos (e os novos sem responsável) | B |
@@ -127,4 +127,6 @@ Dados criados para conferir levam **(teste)** ou **Teste Claude** no nome e são
 
 ## 10. Resultado da última varredura
 
-Ver o Histórico de `docs/DOCUMENTACAO.md` (entrada "varredura completa").
+**17/12/2026:** 20 testes de tela passando (no Mac, no modo de desenvolvimento e no de produção, e no GitHub). Achado:
+no modo de produção o Superadmin precisa da verificação em duas etapas para abrir qualquer tela do painel (correto);
+os testes passaram a entrar com o código. Detalhes no Histórico de `docs/DOCUMENTACAO.md`.
