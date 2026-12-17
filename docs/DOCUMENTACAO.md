@@ -6,7 +6,7 @@
 > **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
 > e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
 
-Última atualização: **16/12/2026**
+Última atualização: **17/12/2026**
 
 ---
 
@@ -341,18 +341,29 @@ Regras do convite:
 > Planos e ideias novas (energia solar, cursos, custos e lucro, onboarding, testes automatizados…) estão em
 > [`docs/ROADMAP.md`](ROADMAP.md), com as perguntas de cada um.
 
+> **Plano até a virada (17/12/2026):** cadastro com preço e estoque a definir, área de pagamentos (gateway) em
+> Configurações, banners da home solar, avise-me do produto reativado, gerenciador de menu, permissão de exportar
+> relatórios, números de gestão, telas do painel no celular, conferência do B3 e uma varredura completa com testes de
+> tela. Detalhes e decisões no topo do [`ROADMAP.md`](ROADMAP.md).
+>
+> ⚠️ **Antes da virada:** o checkout ainda oferece Pix e cartão pelo Mercado Pago, sem chave para desligar. Sem conta no
+> Mercado Pago (a da loja está em análise), isso dá erro para o cliente. A área de pagamentos resolve.
+
 Comparado ao PRD (documento de requisitos):
 
 | Item | Situação |
 |---|---|
 | E-mails automáticos (confirmação de pedido, link de liberação, avise-me) | **Aguardando domínio próprio.** Sem domínio, os serviços de e-mail não entregam para clientes. Hoje os links seguem pelo WhatsApp. |
 | Avise-me por e-mail | Quem tem conta já recebe pelo sininho. Quem deixou só o e-mail (sem conta) fica guardado esperando o envio por e-mail. |
+| Pagamento online desligável (só "Combinar com o vendedor") | **Não existe ainda** (decidido em 05/12, não construído). Entra na área de pagamentos, antes da virada. Depois: segundo gateway (ex.: Asaas). |
+| Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Planejado** (17/12): hoje o preço é obrigatório. |
+| Ligar e desligar módulos do painel (gerenciador de menu) | **Planejado** (17/12). |
 | Avise-me quando o **produto inteiro** é reativado | O aviso dispara quando a variação volta a ter estoque ou é reativada. Se o produto todo estava desativado e foi reativado, o aviso só sai na próxima mudança de estoque daquela variação. |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
 | Pagamento criado no Mercado Pago sem registro no nosso banco | Caso raro (falha no meio da criação): a verificação automática não enxerga, porque não sabe o código da cobrança. |
-| Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
+| Venda de energia solar | **Pronto**: orçamento pelo site, kits com peças, materiais do orçamento, proposta em PDF, reserva e baixa na instalação, agenda. Faltam a calculadora "qual kit serve" e as perguntas por tipo de kit (ROADMAP B2). |
 | **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Proteção contra robôs (Turnstile) | **Pronta no código** (16/12). Falta ligar em produção: chave na Vercel, publicar e depois ligar no Supabase (seção 14). |
@@ -362,6 +373,17 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: plano até a virada e documentos em dia
+
+- Plano registrado no topo do `docs/ROADMAP.md`: cadastro com preço e estoque a definir, área de pagamentos (gateway,
+com espaço para o Asaas no futuro), banners da home solar, avise-me do produto reativado, gerenciador de menu,
+permissão de exportar relatórios, números de gestão, telas no celular, conferência do B3 e varredura completa.
+- **Achado:** o checkout ainda oferece o Mercado Pago sem chave para desligar (a decisão de 05/12 não tinha sido
+construída). Anotado em "O que ainda falta" como bloqueio da virada.
+- README com a situação, a estrutura de pastas e o nome atuais; `.playwright-mcp/` (capturas do navegador de testes)
+no `.gitignore`.
+- Arquivos: `docs/ROADMAP.md`, `docs/DOCUMENTACAO.md`, `docs/GO-LIVE.md` (Mercado Pago depois da virada), `docs/CONTINUIDADE.md`, `README.md`, `.gitignore`.
 
 ### 16/12/2026: proteção contra robôs (Turnstile) e documentos em dia
 
