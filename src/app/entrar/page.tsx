@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signInWithEmail, signInWithGoogle } from "./actions";
 import { SignupForm } from "@/components/store/signup-form";
 import { BrandLogo } from "@/components/brand";
+import { Captcha } from "@/components/captcha";
 
 type Props = { searchParams: Promise<{ erro?: string; ok?: string; next?: string; modo?: string }> };
 
@@ -61,6 +62,7 @@ export default async function EntrarPage({ searchParams }: Props) {
           <div className="text-right">
             <Link href="/entrar/recuperar" className="text-[13px] font-semibold text-brand-700">Esqueci a senha</Link>
           </div>
+          <Captcha />
           <button className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-600">Entrar</button>
         </form>
       )}

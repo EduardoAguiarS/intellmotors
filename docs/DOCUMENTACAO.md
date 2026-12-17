@@ -6,7 +6,7 @@
 > **Regra deste documento:** a cada funcionalidade nova ou mudança, esta página é atualizada
 > e a mudança é anotada no [Histórico](#12-histórico-de-mudanças) no fim.
 
-Última atualização: **07/12/2026**
+Última atualização: **16/12/2026**
 
 ---
 
@@ -329,6 +329,10 @@ Regras do convite:
 - **Números de pedido e de chamado são sorteados** (6 dígitos), para não revelar quantas vendas a
   loja faz nem permitir adivinhar o pedido de outra pessoa.
 - **CPF e nascimento** são pedidos porque o Mercado Pago exige do pagador. RG não é coletado (LGPD).
+- **Proteção contra robôs.** Login (loja e painel), criar conta, "esqueci a senha" e aceite de convite mostram a
+  caixinha "Não sou um robô" da Cloudflare (Turnstile). Quase sempre ela se confirma sozinha em 1 ou 2 segundos; às
+  vezes pede um clique. Isso impede que programas fiquem testando senhas ou criando contas falsas. Só aparece quando a
+  chave está configurada (no site de produção); em desenvolvimento fica desligada.
 
 ---
 
@@ -351,13 +355,61 @@ Comparado ao PRD (documento de requisitos):
 | Venda de energia solar | **Planejado.** A marca já aparece no site; o catálogo e o fluxo de venda de solar ainda serão desenhados. |
 | **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
-| Ícone da aba do navegador | Ainda usa o raio antigo; pode passar a usar o sol da logo. |
+| Proteção contra robôs (Turnstile) | **Pronta no código** (16/12). Falta ligar em produção: chave na Vercel, publicar e depois ligar no Supabase (seção 14). |
 | Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
 | Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
 
 ---
 
 ## 12. Histórico de mudanças
+
+### 16/12/2026: proteção contra robôs (Turnstile) e documentos em dia
+
+- **Caixinha "Não sou um robô"** (Cloudflare Turnstile) no login da loja e do painel, em criar conta, em "esqueci a
+senha" e no aceite de convite da equipe. A prova vai junto com o formulário e o Supabase confere com a Cloudflare; sem
+ela, o servidor já recusa com uma mensagem clara. A cada envio a caixa gera uma prova nova, então errar a senha e
+tentar de novo funciona sem recarregar a página. Fica desligada enquanto `NEXT_PUBLIC_TURNSTILE_SITE_KEY` estiver vazia
+(desenvolvimento e testes).
+- **Convite da equipe:** a senha passou a seguir a mesma regra do resto do sistema (letras e números, nada óbvio, sem o
+e-mail); antes só exigia 8 caracteres. Se o login no fim do convite falhar, a pessoa vai para o login do painel com o
+e-mail preenchido e o aviso de que o acesso já foi criado.
+- **Documentos:** tirada a pendência do ícone da aba (já usa o sol) e a das páginas legais (já existem), entrada
+repetida do histórico removida, GO-LIVE com as migrations até a 0077 e com Vercel Pro e Supabase Pro contratados.
+- Arquivos: `src/lib/captcha.ts`, `src/components/captcha.tsx`, `src/app/entrar/actions.ts`, `src/app/entrar/page.tsx`,
+`src/app/entrar/recuperar/page.tsx`, `src/components/store/signup-form.tsx`, `src/app/admin/entrar/page.tsx`,
+`src/app/admin/sessao/route.ts`, `src/app/convite/[token]/actions.ts` e `page.tsx`, `tests/unit/captcha.test.ts`,
+`.env.example`, `docs/GO-LIVE.md`, `docs/ROADMAP.md`, `README.md`.
+
+### 09/12/2026: tour guiado (no lugar do quadro de boas-vindas)
+
+- **Driver.js** (pacote novo): o tour escurece a tela, destaca o elemento real e mostra um balão com Próximo/Voltar; passo
+sem elemento visível é pulado (o mesmo roteiro serve para computador e celular).
+- **Equipe:** no 1º acesso ao Painel começa sozinho (loja, áreas, as telas do menu dela, Mais no celular). Ao terminar ou
+sair, não volta (staff_users.onboarded_at). De novo: **Geral → 🧭 Ver o tour** (/admin?tour=1).
+- **Dono:** o tour termina no checklist "Configure a sua loja"; cada item abre a tela com `?guia=1`, que mostra o guia
+daquela tela (lojas, áreas, categorias, produtos, estoque, equipe, perguntas, banners, metas).
+- **Cliente:** na 1ª visita à home (depois de escolher a loja): áreas, loja, categorias, busca, conta, sacola, atendimento;
+termina no "Como comprar". De novo: rodapé → **Fazer o tour** (/?tour=1).
+- Saíram o quadro de boas-vindas da equipe e a faixa "Primeira vez aqui?" da home. Ficam o checklist e o "Como comprar".
+- Arquivos: components/tour/run-tour.ts, components/admin/admin-tour.tsx e admin-tour-gate.tsx, components/store/store-tour.tsx.
+
+### 09/12/2026: onboarding (migration 0077)
+
+- **Equipe:** no Painel, quadro de **boas-vindas** com 4 passos conforme o cargo (painel no celular, avisos, duas etapas
+e onde fica o trabalho). Some no "Entendi" (staff_users.onboarded_at, em qualquer aparelho).
+- **Dono (Superadmin):** quadro **"Configure a sua loja"** com 10 itens que se marcam sozinhos (lojas, áreas, categorias,
+produtos com foto, kits, estoque, equipe, perguntas solares, banners, metas), cada um com atalho; some quando completo.
+- **Cliente:** página **/como-comprar** (Mobilidade e Energia solar em 3 passos, pagamento, garantia, ajuda), link no
+rodapé e faixa **"Primeira vez aqui?"** na home, que some depois de fechada.
+- Arquivos: supabase/migrations/0077_onboarding.sql, components/admin/staff-welcome.tsx, setup-checklist.tsx,
+app/admin/onboarding/actions.ts, app/(loja)/como-comprar, components/store/first-visit.tsx.
+
+### 09/12/2026: produto em outra loja na venda manual e GO-LIVE atualizado
+
+- **Venda manual:** cada produto mostra também o saldo das outras lojas ("disp. 0 · outras lojas: Bataguassu: 2"); se
+a quantidade passa do disponível, o aviso diz onde tem e como resolver (transferir ou lançar pela outra loja).
+- **docs/GO-LIVE.md:** decisões de 09/12 (domínio intellsolarmotors.com.br e servidores da Vercel, contas e custos,
+Resend, Turnstile, banco novo com 0001–0076, ordem da virada, cadastro do zero e testes antes de divulgar).
 
 ### 09/12/2026: logo nova, ícones, histórico em ordem e salvar sem pular para o topo
 
@@ -368,12 +420,6 @@ proposta; `logo-escuro.png` (subtítulo branco) no painel e na prévia do WhatsA
 - **Meu pedido (cliente):** cada item leva à página do produto.
 - **Painel:** ao salvar, a página volta para o mesmo ponto (sem pular para o topo) e o aviso aparece flutuando; o de
 sucesso some sozinho. Celular: mais espaço embaixo da chave Solar · Mobilidade · Geral.
-
-### 08/12/2026: nome Intellsolar Motors e endereço oficial
-
-- O nome do site passou de "Intell Solar & Motors" para **Intellsolar Motors** (nome fantasia do CNPJ) em todo o
-site, painel, aplicativo, recibo, proposta e textos legais (0 trocas). Endereço da sede nos textos legais conforme o
-CNPJ: Av. Tiradentes, 646, Sala 01, Centro, Presidente Venceslau/SP, CEP 19400-097.
 
 ### 08/12/2026: nome Intellsolar Motors e endereço oficial
 
@@ -1171,7 +1217,8 @@ porque usa o login do operador.
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH` (`on` mostra o login com Google),
-`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (notificações push).
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (notificações push),
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` (proteção contra robôs; vazio = desligada. A chave secreta fica no Supabase).
 
 ### Logo
 
@@ -1286,7 +1333,10 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
       `expire-stale-orders`, `mp-reconcile` e `staff-push-retry`.
 - [ ] Compra de ponta a ponta no celular (CEP atendido, CEP fora da área com liberação, retirada).
 - [ ] Notificações chegando nos celulares da equipe (Mais → Notificações → Enviar teste).
-- [ ] Ícone da aba do navegador com o sol da logo (ainda é o raio antigo; ver "O que ainda falta").
+- [ ] **Proteção contra robôs (Turnstile)**, nesta ordem: (1) Cloudflare → Turnstile → criar o widget com o domínio
+      (e `www`); (2) Vercel: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = Site Key e publicar de novo; (3) conferir que a caixinha
+      aparece em `/entrar` e `/admin/entrar`; (4) só então Supabase → Authentication → Attack Protection → ligar o
+      captcha (Turnstile) com a Secret Key. Na ordem inversa, ninguém consegue entrar até a publicação terminar.
 - [ ] Plano do Supabase adequado (backups automáticos só nos planos pagos) e plano da Vercel.
-- [ ] Política de privacidade / termos (LGPD): o site coleta CPF, nascimento e endereço. Ainda não há página
-      com esses textos; providenciar com quem cuida da parte jurídica da loja.
+- [ ] Política de privacidade / termos (LGPD): as páginas já existem (`/privacidade`, `/termos`, `/trocas-e-devolucoes`,
+      `/garantia`, textos em `docs/legal/`). Falta a revisão de quem cuida da parte jurídica da loja.

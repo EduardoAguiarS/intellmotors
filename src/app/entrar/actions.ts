@@ -1,6 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { CAPTCHA_MSG, captchaFrom, captchaMissing, isCaptchaError } from "@/lib/captcha";
 import { passwordProblem } from "@/lib/password";
 import { acceptLegal, needsLegalAcceptance } from "@/lib/legal-consent";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -20,11 +21,15 @@ export async function signInWithEmail(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(formData.get("next"));
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const captchaToken = captchaFrom(formData);
+  if (captchaMissing(captchaToken)) redirect(`/entrar?erro=${encodeURIComponent(CAPTCHA_MSG)}&next=${encodeURIComponent(next)}`);
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
   if (error || !data.user) {
-    const msg = error?.message.includes("Email not confirmed")
-      ? "Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam)."
-      : "E-mail ou senha inválidos.";
+    const msg = isCaptchaError(error)
+      ? CAPTCHA_MSG
+      : error?.message.includes("Email not confirmed")
+        ? "Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam)."
+        : "E-mail ou senha inválidos.";
     redirect(`/entrar?erro=${encodeURIComponent(msg)}&next=${encodeURIComponent(next)}`);
   }
   await mergeAnonCart(data.user.id);
@@ -58,6 +63,8 @@ export type SignUpInput = {
   password: string;
   password2: string;
   next: string;
+  /** prova do "Não sou um robô" (src/lib/captcha.ts) */
+  captcha?: string;
 };
 
 export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: boolean; next: string } | { ok: false; error: string; field?: string }> {
@@ -80,12 +87,16 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
   const { count } = await createServiceClient().from("profiles").select("*", { count: "exact", head: true }).eq("cpf", digits(input.cpf));
   if (count) return { ok: false, field: "cpf", error: "Este CPF já tem cadastro. Entre com seu e-mail ou use “Esqueci a senha”." };
 
+  const captchaToken = input.captcha?.trim() || undefined;
+  if (captchaMissing(captchaToken)) return { ok: false, error: CAPTCHA_MSG };
+
   const next = safeNext(input.next);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password: input.password,
     options: {
+      captchaToken,
       // o trigger handle_new_user copia esses dados para o perfil
       data: {
         full_name: name,
@@ -98,6 +109,7 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
     },
   });
   if (error) {
+    if (isCaptchaError(error)) return { ok: false, error: CAPTCHA_MSG };
     const already = /already|registered|exists/i.test(error.message);
     return {
       ok: false,
@@ -125,11 +137,16 @@ export async function signUp(input: SignUpInput): Promise<{ ok: true; loggedIn: 
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect(`/entrar/recuperar?erro=${encodeURIComponent("Digite um e-mail válido.")}`);
+  const captchaToken = captchaFrom(formData);
+  if (captchaMissing(captchaToken)) redirect(`/entrar/recuperar?erro=${encodeURIComponent(CAPTCHA_MSG)}`);
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${await currentOrigin()}/auth/callback?next=${encodeURIComponent("/entrar/nova-senha")}`,
+    captchaToken,
   });
-  // mesma resposta exista ou não a conta: não revela quem é cliente
+  // a prova do robô falhou: o e-mail não saiu, então precisa avisar (não revela nada sobre a conta)
+  if (isCaptchaError(error)) redirect(`/entrar/recuperar?erro=${encodeURIComponent(CAPTCHA_MSG)}`);
+  // nos outros casos, mesma resposta exista ou não a conta: não revela quem é cliente
   redirect("/entrar/recuperar?enviado=1");
 }
 

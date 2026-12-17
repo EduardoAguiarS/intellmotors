@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requestPasswordReset } from "../actions";
+import { Captcha } from "@/components/captcha";
 
 export const metadata = { title: "Recuperar senha" };
 
@@ -27,6 +28,7 @@ export default async function RecuperarPage({ searchParams }: { searchParams: Pr
             placeholder="voce@email.com"
             className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15"
           />
+          <Captcha />
           <button className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-600">Enviar link</button>
         </form>
       )}

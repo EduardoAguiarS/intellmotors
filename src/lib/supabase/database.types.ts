@@ -2452,6 +2452,7 @@ export type Database = {
           created_via: string | null
           display_name: string | null
           invited_by: string | null
+          onboarded_at: string | null
           push_muted: string[]
           role_id: string
           updated_at: string | null
@@ -2468,6 +2469,7 @@ export type Database = {
           created_via?: string | null
           display_name?: string | null
           invited_by?: string | null
+          onboarded_at?: string | null
           push_muted?: string[]
           role_id: string
           updated_at?: string | null
@@ -2483,6 +2485,7 @@ export type Database = {
           created_via?: string | null
           display_name?: string | null
           invited_by?: string | null
+          onboarded_at?: string | null
           push_muted?: string[]
           role_id?: string
           updated_at?: string | null

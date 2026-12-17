@@ -61,7 +61,8 @@ docs/MULTILOJA.md          desenho do multiloja (em revisão)
 
 **Site (Vercel):** variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MP_PUBLIC_KEY`, `NEXT_PUBLIC_GOOGLE_AUTH`,
-`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (push: ver seção 13 da documentação).
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET` (push: ver seção 13 da documentação),
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` (proteção contra robôs no login; vazio = desligada; ver `docs/GO-LIVE.md`, seção 7).
 
 **Banco:**
 ```bash

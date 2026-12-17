@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { effectivePrice } from "@/lib/products";
-import { getStoreScope } from "@/lib/admin-store";
+import { getStoreScope, shortStoreName } from "@/lib/admin-store";
 import { Card, PageHeader, btn } from "@/components/admin/ui";
 import { ManualOrderForm, type VariantOption } from "@/components/admin/manual-order-form";
 import { sellersOf } from "@/lib/sellers";
@@ -56,6 +56,20 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
     supabase.from("store_stock").select("variant_id, stock, reserved").eq("store_id", store.id),
   ]);
   const availOf = new Map((stock ?? []).map((s) => [s.variant_id, Math.max(0, s.stock - s.reserved)]));
+  // produto em outra loja (09/12/2026): quanto tem nas outras lojas, para o vendedor saber onde buscar
+  const db = createServiceClient();
+  const [{ data: others }, { data: otherStock }] = await Promise.all([
+    db.from("stores").select("id, name").eq("active", true).neq("id", store.id),
+    db.from("store_stock").select("store_id, variant_id, stock, reserved").neq("store_id", store.id),
+  ]);
+  const otherName = new Map((others ?? []).map((s) => [s.id, shortStoreName(s.name)]));
+  const elsewhereOf = new Map<string, string[]>();
+  for (const r of otherStock ?? []) {
+    const name = otherName.get(r.store_id);
+    const avail = r.stock - r.reserved;
+    if (!name || avail <= 0) continue;
+    elsewhereOf.set(r.variant_id, [...(elsewhereOf.get(r.variant_id) ?? []), `${name}: ${avail}`]);
+  }
 
   const variants: VariantOption[] = ((data ?? []) as unknown as V[])
     .filter((v) => v.active !== false && v.product?.active !== false)
@@ -64,6 +78,7 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
       label: `${v.product?.name ?? "?"}${v.name !== "Padrão" ? ` · ${v.name}` : ""}`,
       priceCents: effectivePrice(v),
       available: availOf.get(v.id) ?? 0,
+      elsewhere: elsewhereOf.get(v.id)?.join(" · "),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 

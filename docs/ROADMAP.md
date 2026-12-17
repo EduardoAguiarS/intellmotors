@@ -356,13 +356,13 @@ Entram os três:
 | Item | Situação |
 |---|---|
 | Ensaio do banco do zero (todas as migrations num projeto vazio) | ✅ 22/11: 45 migrations ok; achou e corrigiu cargos ausentes (`0046`) |
-| Política de privacidade e termos de uso (LGPD), aceite no cadastro | 📐 desenhado (F1); texto com o jurídico |
-| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | 📐 desenhado (F1) |
+| Política de privacidade e termos de uso (LGPD), aceite no cadastro | ✅ 08/12: páginas e aceite prontos (versão 1); falta a revisão do jurídico |
+| Página de trocas, devoluções e garantia (7 dias de arrependimento em compra online) | ✅ 08/12 (`/trocas-e-devolucoes`, `/garantia`) |
 | E-mails transacionais (pedido, pagamento, entrega, liberação, avise-me sem conta) | 💭 dá para desenvolver antes do domínio |
-| `sitemap.xml`, `robots.txt`, prévia ao compartilhar (WhatsApp/Instagram) | 💭 |
-| Ícone da aba com o sol da logo | 💭 |
+| `sitemap.xml`, `robots.txt`, prévia ao compartilhar (WhatsApp/Instagram) | ✅ 08/12 |
+| Ícone da aba com o sol da logo | ✅ 09/12 |
 | Analytics (visitas, conversão, origem) e aviso de cookies | 💭 |
-| Alerta de erros (checkout que falha, função que cai) | 💭 |
+| Alerta de erros (checkout que falha, função que cai) | ✅ 08/12 (migration 0075) |
 | Telas de detalhe e cadastro do painel no celular | 💭 |
 | Push da equipe: só configuração (chaves novas) | ver `GO-LIVE.md` seção 6 |
 
@@ -548,7 +548,8 @@ servidor, cargos com permissões e registro de quem fez o quê (audit_log), depe
 - Vale também para as contas NOVAS da loja no go-live (docs/GO-LIVE.md).
 
 ### S2. Login e clientes
-- Proteção contra robôs (Cloudflare Turnstile, gratuito; o login do Supabase já aceita) no cadastro, login e "esqueci a senha".
+- ✅ **16/12/2026:** proteção contra robôs (Cloudflare Turnstile) no login da loja e do painel, cadastro, "esqueci a senha" e
+  convite. Ligar em produção pelo GO-LIVE (seção 7).
 - Verificação em duas etapas obrigatória para a equipe no painel (código de aplicativo autenticador, Supabase).
 - Senha mínima mais forte no cadastro.
 
