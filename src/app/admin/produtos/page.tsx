@@ -177,11 +177,11 @@ export default async function ProdutosPage({ searchParams }: Props) {
       <Flash ok={ok} erro={erro ?? error?.message} />
 
       <Card>
-        {/* no celular: busca na linha toda e os filtros dois a dois */}
+        {/* no celular: busca e categoria na linha toda (nomes longos); os outros filtros dois a dois */}
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
           {tipo && <input type="hidden" name="tipo" value={tipo} />}
           <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
-          <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
+          <select name="cat" defaultValue={cat} className={`${inputCls} w-full sm:w-auto`}>
             <option value="">Todas as categorias</option>
             {categories?.filter(inArea).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>

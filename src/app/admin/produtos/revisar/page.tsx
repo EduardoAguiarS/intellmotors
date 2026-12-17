@@ -126,15 +126,15 @@ export default async function RevisarPage({ searchParams }: Props) {
       <Card>
         <form className="flex flex-wrap gap-2 border-b border-line-2 p-4">
           <input name="q" defaultValue={q} placeholder="Buscar por nome ou código…" className={`${inputCls} sm:max-w-[260px]`} />
-          <select name="cat" defaultValue={cat} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
+          <select name="cat" defaultValue={cat} className={`${inputCls} w-full sm:w-auto`}>
             <option value="">Todas as categorias</option>
             {areaCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select name="ver" defaultValue={ver} className={`${inputCls} min-w-[140px] flex-1 sm:w-auto sm:flex-none`}>
+          <select name="ver" defaultValue={ver} className={`${inputCls} w-full sm:w-auto`}>
             <option value="pendentes">Só com pendência</option>
             <option value="todos">Todos</option>
           </select>
-          <button className={btn("dark", "sm")}>Filtrar</button>
+          <button className={`${btn("dark", "sm")} w-full sm:w-auto`}>Filtrar</button>
         </form>
 
         {rows.length === 0 ? (

@@ -389,6 +389,9 @@ escolhida, e "Ativo". Salva só o que foi mudado (uma venda feita com a tela abe
 quantidade numa loja entra como **estoque inicial** com o custo junto; depois, como ajuste por contagem. Cada coluna
 segue a permissão do cargo (produtos, estoque, custo). Uma linha com problema não impede as outras.
 - **Venda manual:** item com preço zerado é recusado (o vendedor digita o valor combinado).
+- No celular, os filtros de categoria (lista e revisão) ocupam a linha toda, para o nome não ficar cortado.
+- Testado no navegador (computador e celular): cadastro sem preço, Pendentes, revisão com estoque inicial + custo,
+recontagem (ajuste −1) e recusa de apagar o preço de produto no site sem perder o resto do que foi salvo.
 - Arquivos: `supabase/migrations/0078_preco_a_definir.sql`, `0079_pendencias_cadastro.sql`, `src/lib/pending.ts`,
 `src/lib/pending-server.ts`, `src/app/admin/produtos/actions.ts`, `page.tsx`, `[id]/page.tsx`, `revisar/`,
 `src/components/admin/product-fields.tsx`, `src/app/admin/pedidos/novo/actions.ts`, `src/components/admin/manual-order-form.tsx`,
