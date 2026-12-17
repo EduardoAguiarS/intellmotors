@@ -37,6 +37,7 @@ export default async function globalSetup() {
   await db.from("profiles").update({ legal_version: LEGAL_VERSION, legal_accepted_at: new Date().toISOString() }).eq("id", cliente.id).throwOnError();
   const superadmin = await novaEquipe("Superadmin", "todas");
   const vendedor = await novaEquipe("Vendedor", [lojaA]);
+  const estoque = await novaEquipe("Estoque", [lojaA, lojaB]);
 
   writeFileSync(
     DADOS,
@@ -50,6 +51,7 @@ export default async function globalSetup() {
         cliente: { id: cliente.id, email: cliente.email, password: cliente.password },
         superadmin: { email: superadmin.email, password: superadmin.password },
         vendedor: { email: vendedor.email, password: vendedor.password },
+        estoque: { email: estoque.email, password: estoque.password },
       },
       null,
       2,

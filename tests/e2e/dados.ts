@@ -12,6 +12,7 @@ export type Dados = {
   cliente: { id: string; email: string; password: string };
   superadmin: { email: string; password: string };
   vendedor: { email: string; password: string };
+  estoque: { email: string; password: string };
 };
 
 export const dados = (): Dados => JSON.parse(readFileSync("tests/e2e/.dados.json", "utf8"));

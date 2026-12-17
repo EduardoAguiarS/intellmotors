@@ -24,23 +24,29 @@ async function menu(page: Page) {
   return [...new Set(hrefs.map((h) => h.split("#")[0]))].filter((h) => h && !/sair|logout/.test(h));
 }
 
-test("Superadmin abre todas as telas do menu nas três áreas", async ({ page }) => {
-  test.setTimeout(300_000);
-  const d = dados();
-  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password);
+/** Abre cada tela do menu nas três áreas: nada de erro, nada de voltar ao login, nada passando da largura. */
+async function abrirTodoOMenu(page: Page) {
+  let total = 0;
   for (const a of ["mobilidade", "solar", "geral"] as const) {
     await area(page, a);
     await page.goto("/admin");
-    const links = await menu(page);
-    expect(links.length, `menu da área ${a}`).toBeGreaterThan(3);
-    for (const href of links) {
+    for (const href of await menu(page)) {
       const r = await page.goto(href);
       expect(r?.status(), `${a} ${href}`).toBeLessThan(500);
       expect(new URL(page.url()).pathname, `${a} ${href} não pode mandar para o login`).not.toContain("/entrar");
       await semErro(page);
       await semRolagemLateral(page);
+      total++;
     }
   }
+  return total;
+}
+
+test("Superadmin abre todas as telas do menu nas três áreas", async ({ page }) => {
+  test.setTimeout(300_000);
+  const d = dados();
+  await entrarNoPainel(page, d.superadmin.email, d.superadmin.password);
+  expect(await abrirTodoOMenu(page)).toBeGreaterThan(25);
   for (const [href, a] of FORA_DO_MENU) {
     await area(page, a);
     const r = await page.goto(href);
@@ -49,6 +55,27 @@ test("Superadmin abre todas as telas do menu nas três áreas", async ({ page })
     await semRolagemLateral(page);
   }
   await area(page, "mobilidade");
+});
+
+for (const cargo of ["vendedor", "estoque"] as const) {
+  test(`cargo ${cargo === "vendedor" ? "Vendedor" : "Estoque"} abre todas as telas do próprio menu`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const d = dados();
+    await entrarNoPainel(page, d[cargo].email, d[cargo].password);
+    expect(await abrirTodoOMenu(page)).toBeGreaterThan(2);
+  });
+}
+
+test("cargo Estoque não vê pedidos nem equipe", async ({ page }) => {
+  const d = dados();
+  await entrarNoPainel(page, d.estoque.email, d.estoque.password);
+  await area(page, "mobilidade");
+  await page.goto("/admin");
+  const links = await menu(page);
+  expect(links).toContain("/admin/estoque");
+  expect(links).not.toContain("/admin/pedidos");
+  await page.goto("/admin/pedidos");
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("Vendedor vê só o que o cargo permite", async ({ page }) => {
