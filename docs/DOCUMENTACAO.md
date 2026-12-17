@@ -367,7 +367,7 @@ Comparado ao PRD (documento de requisitos):
 | Pagamento online desligável (só "Combinar com o vendedor") | **Pronto** (17/12): Configurações → Pagamentos. Falta o segundo gateway (ex.: Asaas): a tela já tem o lugar, mas o adaptador de pagamento ainda não existe. |
 | Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Pronto** (17/12): preço a definir, filtro Pendentes e tela Revisar preços e estoque. |
 | Ligar e desligar módulos do painel (gerenciador de menu) | **Planejado** (17/12). |
-| Avise-me quando o **produto inteiro** é reativado | O aviso dispara quando a variação volta a ter estoque ou é reativada. Se o produto todo estava desativado e foi reativado, o aviso só sai na próxima mudança de estoque daquela variação. |
+| Avise-me quando o **produto inteiro** é reativado | **Pronto** (17/12, 0081): reativar o produto avisa na hora quem espera nas lojas que têm saldo. |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
@@ -382,6 +382,16 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: avise-me quando o produto inteiro volta (migration 0081)
+
+- Antes, o avise-me só saía quando o estoque de uma loja voltava ou quando uma **variação** era reativada. Se o
+**produto todo** estava fora do site e a loja o reativava, ninguém era avisado até a próxima mudança de estoque.
+- Agora, ao reativar o produto, quem pediu o aviso recebe "Voltou ao estoque!" no sininho, em cada loja que tem saldo
+daquela variação. Loja sem saldo continua esperando; variação desativada não avisa; desativar e reativar de novo não
+repete o aviso. Se o aviso falhar, a reativação do produto acontece mesmo assim.
+- Sem mudança de tela (o efeito é a notificação do cliente); conferido pelo teste de banco.
+- Arquivos: `supabase/migrations/0081_avise_me_produto_reativado.sql`. Teste: `tests/db/avise-me.test.ts`.
 
 ### 17/12/2026: cada área cuida da sua home (banners e destaques)
 
