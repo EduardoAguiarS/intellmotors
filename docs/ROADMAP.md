@@ -21,7 +21,7 @@ Pagamentos, e instalação nova nasce desligada.
 | 3 | **Banners da home solar** sem os destaques da Mobilidade (sobra do A4) ✅ 17/12 | Cada área mostra só o que é dela: Solar → "Home solar: banners e kits" com os kits em destaque; Mobilidade só os produtos dela; Geral tudo, com etiqueta. Setas trocam só com o vizinho da mesma tela |
 | 4 | **Avise-me quando o produto inteiro é reativado** ✅ 17/12 (0081) | Reativar o produto dispara o aviso das variações ativas nas lojas com saldo |
 | 5 | **Gerenciador de menu (ligar e desligar módulos)** ✅ 17/12 (0082) | Configurações, só Superadmin: lista do menu por área (Solar, Mobilidade, Geral) com liga/desliga. Desligado some do menu de todos e a tela mostra "módulo desligado"; nada é apagado. Diferente do cargo: o cargo diz **quem** vê; o gerenciador diz **o que a loja usa** |
-| 6 | **C2 exportar relatórios** | Permissão nova no cargo, **"Exportar relatórios"** (hoje quem vê o relatório baixa a planilha) |
+| 6 | **C2 exportar relatórios** ✅ 17/12 (0083) | Permissão especial **"Exportar"** no cargo, por área: relatórios de vendas, relatórios solares e planilha de clientes. Sem ela, somem imprimir/PDF e planilha. Cargos existentes vieram com ela marcada |
 | 7 | **Números de gestão que faltam** | Tempo até o primeiro atendimento, estoque parado, cupons, instalações, suporte e equipe |
 | 8 | **Telas de detalhe e cadastro no celular** | Detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações: revisão uma a uma |
 | 9 | **Conferir o B3** | O B3 parece entregue (peças fora do site 0058, materiais no orçamento 0067, proposta em PDF, reserva no Fechado e "o que comprar" 0068, baixa na instalação). Confirmar na varredura e fechar o item |
@@ -359,11 +359,13 @@ depois (checkout pelo WhatsApp).
 - Telas: valor do estoque hoje (por loja e total), lucro e margem por venda, produto, categoria e loja.
 - Confirmar com o contador: regime tributário (no Simples, em geral o ICMS da compra entra no custo).
 
-### C2. Exportar relatórios 📐
+### C2. Exportar relatórios 🚧 (permissão feita em 17/12, 0083)
 - **Tudo que for relatório pode ser exportado**, em **mais de um formato** (planilha Excel/CSV e PDF):
   vendas, lucro e margem, estoque e valor, movimentações (e os que surgirem).
 - Filtros: período e loja (respeitando as lojas de cada pessoa).
-- **Nova permissão no cargo: "Exportar relatórios"** (em Equipe e cargos).
+- ✅ **Nova permissão no cargo: "Exportar"** (em Equipe e cargos), por área (vendas, solar, planilha de clientes).
+- Hoje: Relatórios exporta planilha (CSV) e imprime/salva PDF; Clientes exporta planilha. **Falta:** exportar estoque e
+  valor, e movimentações (entram junto com os números de gestão, item 7).
 
 ---
 

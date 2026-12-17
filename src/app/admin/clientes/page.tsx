@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePermission } from "@/lib/auth";
+import { can, requirePermission } from "@/lib/auth";
 import { filterSortCustomers, fmtPhone, listCustomers, listStockAlerts } from "@/lib/customers";
 import { brl, fmtDate } from "@/lib/format";
 import { STORE, waTo } from "@/lib/store";
@@ -56,9 +56,12 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           )
         }
         actions={
-          <a href={`/admin/clientes/exportar${exportQs.size ? `?${exportQs}` : ""}`} className={btn("default", "sm")}>
-            ⬇ Exportar planilha
-          </a>
+          // permissão "Baixar a planilha de clientes" (0083)
+          can(staff, "customers", "export") ? (
+            <a href={`/admin/clientes/exportar${exportQs.size ? `?${exportQs}` : ""}`} className={btn("default", "sm")}>
+              ⬇ Exportar planilha
+            </a>
+          ) : undefined
         }
       />
 
