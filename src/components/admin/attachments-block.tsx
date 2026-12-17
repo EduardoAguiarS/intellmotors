@@ -29,7 +29,7 @@ export function AttachmentsBlock({
                 </div>
                 {canEdit && (
                   <form action={deleteAttachment.bind(null, target, id, a.id)}>
-                    <ConfirmSubmit message="Tirar este anexo? O arquivo é apagado." className="text-[12.5px] font-medium text-red hover:underline">
+                    <ConfirmSubmit message="Tirar este anexo? O arquivo é apagado." className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline">
                       Tirar
                     </ConfirmSubmit>
                   </form>

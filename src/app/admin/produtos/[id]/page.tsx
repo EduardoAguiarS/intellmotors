@@ -217,8 +217,9 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
         {/* Fotos */}
         <Card className="p-6 xl:sticky xl:top-6">
           <Section first title={`Fotos (${images.length}/${MAX_IMAGES})`} desc={variants.length > 1 ? "Capa do produto: 1ª foto de “Todas” (catálogo e home). Capa da cor: 1ª foto daquela variação." : "A primeira é a capa na loja."}>
+            {/* 2 colunas no celular: com 3, a etiqueta e os botões da foto não cabem */}
             {images.length > 0 && (
-              <div className="mt-4 grid grid-cols-3 gap-2.5">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {images.map((img) => (
                   <div key={img.id}>
                   <div className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-bg">
@@ -237,7 +238,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
                       <div className="absolute inset-x-1.5 bottom-1.5 flex justify-center gap-1 transition xl:opacity-0 xl:group-focus-within:opacity-100 xl:group-hover:opacity-100">
                         {!coverLabel(img) && (
                           <form action={makeCover.bind(null, product.id, img.id)}>
-                            <SubmitButton pendingText="…" className="rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow">
+                            <SubmitButton pendingText="…" className="rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-semibold shadow sm:px-2 sm:py-1 sm:text-[11px]">
                               {img.variant_id ? "Capa da cor" : "Capa"}
                             </SubmitButton>
                           </form>
@@ -246,7 +247,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
                           <SubmitButton
                             confirm="Remover esta foto?"
                             pendingText="…"
-                            className="rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold text-red shadow"
+                            className="rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-red shadow sm:px-2 sm:py-1 sm:text-[11px]"
                           >
                             Remover
                           </SubmitButton>
@@ -261,7 +262,7 @@ export default async function EditarProdutoPage({ params, searchParams }: Props)
                           name="variant_id"
                           defaultValue={img.variant_id ?? ""}
                           aria-label="Variação da foto"
-                          className="w-full rounded-lg border border-line bg-white px-1.5 py-1 text-[11px] outline-none focus:border-brand"
+                          className="w-full rounded-lg border border-line bg-white px-1.5 py-1.5 text-xs outline-none focus:border-brand sm:py-1 sm:text-[11px]"
                         >
                           <option value="">Todas</option>
                           {variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}

@@ -142,7 +142,7 @@ export default async function HomeAdminPage({
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <Card>
           {banners.length === 0 ? (
-            <p className="px-6 py-12 text-center text-sm text-muted">Nenhum banner ainda. Crie o primeiro ao lado.</p>
+            <p className="px-6 py-12 text-center text-sm text-muted">Nenhum banner ainda. Crie o primeiro no formulário de banner.</p>
           ) : (
             <ul>
               {banners.map((b, i) => (
@@ -168,13 +168,14 @@ export default async function HomeAdminPage({
                     alt=""
                     className={`aspect-[8/3] w-40 shrink-0 rounded-xl object-cover ${b.active ? "" : "opacity-50 grayscale"}`}
                   />
-                  <div className="min-w-0 flex-1">
-                    <b className="block truncate">{b.title ?? <span className="font-normal text-muted">Sem título (só a imagem)</span>}</b>
+                  {/* no celular o texto desce para a linha de baixo (não espreme o título ao lado da imagem) */}
+                  <div className="min-w-[10rem] flex-1">
+                    <b className="block break-words sm:truncate">{b.title ?? <span className="font-normal text-muted">Sem título (só a imagem)</span>}</b>
                     {b.subtitle && <span className="block truncate text-xs text-muted">{b.subtitle}</span>}
                     <span className="mt-0.5 block truncate text-xs text-muted">{b.link ? `→ ${b.link}` : "Sem link"}</span>
                   </div>
                   <Chip tone={b.active ? "ok" : "neutral"}>{b.active ? "Ativo" : "Inativo"}</Chip>
-                  <Link href={`/admin/home?editar=${b.id}`} className={btn("default", "sm")}>
+                  <Link href={`/admin/home?editar=${b.id}#formulario`} className={btn("default", "sm")}>
                     {canWrite ? "Editar" : "Ver"}
                   </Link>
                 </li>
@@ -183,7 +184,7 @@ export default async function HomeAdminPage({
           )}
         </Card>
 
-        <div className="space-y-5 xl:sticky xl:top-6">
+        <div id="formulario" className="scroll-mt-24 space-y-5 xl:sticky xl:top-6">
           <Card className="p-6">
             <form action={saveBanner.bind(null, editing?.id ?? null)} key={editing?.id ?? "novo"}>
               <fieldset disabled={!canWrite}>

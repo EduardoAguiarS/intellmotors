@@ -83,15 +83,16 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
         <div className="space-y-5">
           {/* resumo */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          {/* 3 lado a lado também no celular (cartões compactos) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {[
               { label: "Pedidos pagos", value: String(paid.length) },
               { label: "Total gasto", value: spent ? brl(spent) : "—" },
               { label: "Última compra", value: date(paid[0]?.created_at) },
             ].map((k) => (
-              <Card key={k.label} className="p-4">
-                <span className="text-xs text-muted">{k.label}</span>
-                <b className="font-display mt-1 block text-[22px] font-semibold">{k.value}</b>
+              <Card key={k.label} className="p-3 sm:p-4">
+                <span className="text-[11px] text-muted sm:text-xs">{k.label}</span>
+                <b className="font-display mt-1 block break-words text-base font-semibold sm:text-[22px]">{k.value}</b>
               </Card>
             ))}
           </div>
@@ -108,7 +109,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
                   return (
                     <li key={o.id} className="flex flex-wrap items-center gap-3 border-t border-line-2 px-5 py-3">
                       <Link href={`/admin/pedidos/${o.id}`} className="font-mono font-semibold hover:text-brand-700">#{o.number}</Link>
-                      <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
+                      <span className="min-w-[10rem] flex-1 text-[13px] text-ink-2 sm:min-w-0 sm:truncate">
                         {o.items.map((i) => `${i.quantity}× ${i.product_name}${i.variant_name !== "Padrão" ? ` (${i.variant_name})` : ""}`).join(", ")}
                       </span>
                       <span className="text-xs text-muted">

@@ -204,7 +204,7 @@ export default async function SolarDetailPage({
                     <b>{brl(i.quantity * i.unit_price_cents)}</b>
                     {writable && !installed && (
                       <form action={removeSolarItem.bind(null, q.id, i.variant_id)}>
-                        <button className="text-[12.5px] font-medium text-red hover:underline">Tirar</button>
+                        <button className="-my-2 inline-block py-2 text-[12.5px] font-medium text-red hover:underline">Tirar</button>
                       </form>
                     )}
                   </span>

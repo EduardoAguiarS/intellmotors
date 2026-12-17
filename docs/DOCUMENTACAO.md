@@ -157,6 +157,10 @@ O painel funciona no celular como um aplicativo:
   área de toque maior, filtros ocupando a largura da tela, e os botões "Editar"/"Entrada"/"Ajustar"
   levam direto ao formulário (que no celular fica abaixo da lista).
 - **Painel inicial no celular**: "Precisa de ação" aparece primeiro, e os números ficam dois por linha.
+- **Telas de detalhe e cadastro revisadas no celular** (17/12): todas as telas do painel foram abertas num iPhone
+  simulado, sem nada saindo da tela. Fotos do produto em duas colunas, banners da home com o título inteiro, números do
+  cliente lado a lado, editor de cargo e "Editar" do banner levando direto ao formulário, e botões pequenos ("Tirar",
+  "Remover foto"…) e caixinhas com área de toque maior.
 - **Instalar na tela inicial**: ao abrir o painel no celular, aparece o convite **"Instale o painel no
   celular"**. Depois de instalado, o painel ganha ícone próprio (o sol da logo) e abre em tela cheia,
   sem a barra do navegador.
@@ -384,12 +388,32 @@ Comparado ao PRD (documento de requisitos):
 | **Multiloja** (várias lojas em cidades diferentes, estoque e contato por loja) | **Pronto** (28/10). Para abrir uma loja nova: Painel → Lojas (cadastro), estoque, áreas de entrega, equipe e "Vende pelo site". Fase 3: transferência de estoque entre lojas e página de cada loja (`/lojas`) **prontas** (21/11). Ficou para depois: loja sugerida pela localização. Detalhes em [`docs/MULTILOJA.md`](MULTILOJA.md). |
 | **Quem fez e quando** (data/hora de criação e da última alteração, e quem fez: pessoa ou sistema, em tudo) | **Feito e testado no painel** (28/10). Falta conferir os casos de cliente no site, pagamento pelo Mercado Pago e pedido expirado. Detalhes em [`docs/AUDITORIA.md`](AUDITORIA.md). |
 | Proteção contra robôs (Turnstile) | **Pronta no código** (16/12). Falta ligar em produção: chave na Vercel, publicar e depois ligar no Supabase (seção 14). |
-| Outras telas do painel no celular | As listas e tabelas já se adaptam. As telas de detalhe e de cadastro (detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações) ainda não foram revisadas uma a uma no celular. |
+| Outras telas do painel no celular | **Pronto** (17/12): todas as telas de detalhe e de cadastro revisadas uma a uma no celular. |
 | Notificações no celular (push) para a equipe | **Feito** (ver "Notificações no celular"). Falta só a configuração de chaves no servidor (anexo técnico). |
 
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: telas de detalhe e cadastro no celular
+
+- Todas as ~45 telas do painel (listas, detalhes e cadastros, nas três áreas) abertas num iPhone simulado: nenhuma sai
+da tela. Corrigido o que atrapalhava o uso com o dedo:
+  - **Home e destaques:** o título do banner não fica mais espremido ao lado da imagem; "Editar" rola até o formulário.
+  - **Cadastro de produto:** fotos em duas colunas no celular (a etiqueta "Capa · cor" e os botões cabem), botões e
+    seletor de variação maiores.
+  - **Cliente:** os três números lado a lado (antes eram três cartões grandes) e os itens de cada pedido aparecem
+    inteiros.
+  - **Equipe e cargos:** tocar num cargo rola até o editor; o texto de cada área e as caixinhas extras não ficam mais
+    uma palavra por linha; o quadro vazio "escolha um cargo" some no celular.
+  - **Agenda e Perguntas do orçamento solar:** caixinhas viraram botões maiores (Equipe escalada, Para quem aparece).
+  - "Tirar", "Remover foto", "Remover vídeo", "Remover arquivo", "Cancelar convite" e "Tirar da equipe" com área de
+    toque maior. Textos "crie ao lado" trocados (no celular o formulário fica embaixo).
+- Os campos já tinham letra de 16 px em telas de toque (o iPhone não dá zoom ao tocar).
+- Sem migration. Arquivos: `src/app/admin/home/page.tsx`, `src/app/admin/produtos/[id]/page.tsx`,
+`src/app/admin/clientes/[id]/page.tsx`, `src/app/admin/equipe/page.tsx`, `src/app/admin/agenda/form.tsx`,
+`src/app/admin/solar/perguntas/page.tsx`, `src/app/admin/cupons/page.tsx`, `src/components/admin/ui.tsx` (Card com `id`),
+botões de remover em `src/components/admin/*-input.tsx`, `attachments-block.tsx` e `src/app/admin/solar/[id]/page.tsx`.
 
 ### 17/12/2026: números de gestão nos Relatórios (migration 0084)
 

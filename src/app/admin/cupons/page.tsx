@@ -116,7 +116,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
           {coupons.length === 0 ? (
             <div className="px-6 py-14 text-center text-muted">
               <div className="text-4xl">🏷️</div>
-              <p className="mt-3 font-semibold text-ink">Nenhum cupom ainda. Crie o primeiro ao lado.</p>
+              <p className="mt-3 font-semibold text-ink">Nenhum cupom ainda. Crie o primeiro em “Novo cupom”.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
