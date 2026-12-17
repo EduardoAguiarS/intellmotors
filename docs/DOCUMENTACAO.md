@@ -130,7 +130,7 @@ dela permite.
 | **Liberação de vendas** | Fila de clientes fora da área que pediram entrega. "Liberar" gera um link único com o frete combinado; "Recusar" fecha a solicitação. |
 | **Cupons** | Cupom de % ou valor fixo, com validade, limite de usos, limite por cliente, valor mínimo e alcance (loja toda, categoria, produto/variação ou produtos "Escolha do Binho"). |
 | **Clientes** | Lista com busca e filtros, detalhe de cada cliente (pedidos, chamados, avise-me) e exportação em planilha (CSV). |
-| **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. Na lista, a etiqueta dourada ⭐ mostra quem tem o selo, e o filtro **Vitrine** separa: só destaques, só Escolha do Binho, os dois, ou nenhum. |
+| **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. Na lista, a etiqueta dourada ⭐ mostra quem tem o selo, e o filtro **Vitrine** separa: só destaques, só Escolha do Binho, os dois, ou nenhum. **Preço e estoque podem ficar para depois:** sem preço, o produto é salvo **fora do site** ("Preço a definir") e só vai para o site quando tiver preço. O filtro **Pendentes** mostra o que falta em cada um (preço, foto, estoque nunca lançado, custo). A tela **Revisar preços e estoque** junta tudo numa tabela: preço, quantidade contada e custo da loja escolhida, e "Ativo", salvando de uma vez. |
 | **Categorias** | Nome, ícone, descrição e ordem. |
 | **Estoque** | Saldo por variação, histórico de entradas e saídas e ajustes manuais. |
 | **Home e destaques** | Banners, produtos em destaque e a janela de abertura (story). |
@@ -356,7 +356,7 @@ Comparado ao PRD (documento de requisitos):
 | E-mails automáticos (confirmação de pedido, link de liberação, avise-me) | **Aguardando domínio próprio.** Sem domínio, os serviços de e-mail não entregam para clientes. Hoje os links seguem pelo WhatsApp. |
 | Avise-me por e-mail | Quem tem conta já recebe pelo sininho. Quem deixou só o e-mail (sem conta) fica guardado esperando o envio por e-mail. |
 | Pagamento online desligável (só "Combinar com o vendedor") | **Não existe ainda** (decidido em 05/12, não construído). Entra na área de pagamentos, antes da virada. Depois: segundo gateway (ex.: Asaas). |
-| Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Planejado** (17/12): hoje o preço é obrigatório. |
+| Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Pronto** (17/12): preço a definir, filtro Pendentes e tela Revisar preços e estoque. |
 | Ligar e desligar módulos do painel (gerenciador de menu) | **Planejado** (17/12). |
 | Avise-me quando o **produto inteiro** é reativado | O aviso dispara quando a variação volta a ter estoque ou é reativada. Se o produto todo estava desativado e foi reativado, o aviso só sai na próxima mudança de estoque daquela variação. |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
@@ -373,6 +373,27 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: cadastro com preço e estoque a definir (migrations 0078 e 0079)
+
+- **Preço opcional no cadastro.** Em branco = "Preço a definir": o produto é salvo **fora do site** e não entra na venda
+manual. Para ativar, precisa de preço em todas as variações ativas; o banco garante isso (0078), então um produto sem
+preço nunca chega ao checkout. Kits "só orçamento" e peças fora do site podem ficar sem preço; no site, o kit sem preço
+mostra **"Sob consulta"** (cartão, página do kit e prévia ao compartilhar sem valor).
+- Variação nova sem preço num produto que já está no site entra **desativada**, com aviso.
+- **Lista de produtos:** filtro **Pendentes** e etiqueta "Falta: preço, foto, estoque, custo" (custo só para quem vê
+custo; "estoque" = nunca lançado, diferente de esgotado; kits só orçamento só cobram a foto). Preço zerado aparece como
+"Preço a definir".
+- **Nova tela Produtos → Revisar preços e estoque:** uma linha por variação com preço, quantidade contada e custo da loja
+escolhida, e "Ativo". Salva só o que foi mudado (uma venda feita com a tela aberta não é desfeita); a primeira
+quantidade numa loja entra como **estoque inicial** com o custo junto; depois, como ajuste por contagem. Cada coluna
+segue a permissão do cargo (produtos, estoque, custo). Uma linha com problema não impede as outras.
+- **Venda manual:** item com preço zerado é recusado (o vendedor digita o valor combinado).
+- Arquivos: `supabase/migrations/0078_preco_a_definir.sql`, `0079_pendencias_cadastro.sql`, `src/lib/pending.ts`,
+`src/lib/pending-server.ts`, `src/app/admin/produtos/actions.ts`, `page.tsx`, `[id]/page.tsx`, `revisar/`,
+`src/components/admin/product-fields.tsx`, `src/app/admin/pedidos/novo/actions.ts`, `src/components/admin/manual-order-form.tsx`,
+`src/components/store/product-card.tsx`, `solar-kit-cta.tsx`, `src/app/(loja)/produto/[slug]/page.tsx` e
+`opengraph-image.tsx`. Testes: `tests/db/preco-a-definir.test.ts`, `tests/unit/pendencias.test.ts`.
 
 ### 17/12/2026: plano até a virada e documentos em dia
 

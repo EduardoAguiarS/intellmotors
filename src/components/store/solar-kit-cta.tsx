@@ -16,11 +16,18 @@ export function SolarKitCta({
   const contact = useSiteContact();
   return (
     <div className="mt-4 rounded-[24px] bg-[#14161A] p-5 text-white sm:p-6">
-      {oldPrice && <span className="block text-[13px] text-white/45 line-through">{brl(oldPrice)}</span>}
-      <span className="block text-[13px] text-white/60">a partir de</span>
-      <span className="font-display block text-[36px] font-semibold leading-none">{brl(price)}</span>
+      {/* preço 0 = "a definir" (0078): kit só orçamento pode ficar no site sem valor de referência */}
+      {price > 0 ? (
+        <>
+          {oldPrice && <span className="block text-[13px] text-white/45 line-through">{brl(oldPrice)}</span>}
+          <span className="block text-[13px] text-white/60">a partir de</span>
+          <span className="font-display block text-[36px] font-semibold leading-none">{brl(price)}</span>
+        </>
+      ) : (
+        <span className="font-display block text-[30px] font-semibold leading-none">Sob consulta</span>
+      )}
       <p className="mt-2.5 text-[13.5px] leading-relaxed text-white/70">
-        Valor de referência. O orçamento final depende do seu consumo, do telhado e da instalação.
+        {price > 0 ? "Valor de referência. " : ""}O orçamento final depende do seu consumo, do telhado e da instalação.
       </p>
       <Link
         href={`/energia-solar/orcamento?kit=${encodeURIComponent(slug)}`}

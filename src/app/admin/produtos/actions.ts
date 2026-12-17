@@ -106,10 +106,20 @@ function readProduct(fd: FormData, path: string) {
   };
 }
 
+/*
+ * Preço a definir (0078, 17/12/2026): preço em branco grava 0 = "a definir". O produto à venda no site não pode ter
+ * variação ativa sem preço (o banco recusa com 'price_required'); kits "só orçamento" e peças fora do site podem.
+ */
+const PRICE_REQUIRED_MSG =
+  "Produto no site precisa de preço em todas as variações ativas. Defina o preço, ou desative o produto (ou a variação) até ter o valor.";
+const isPriceRequired = (e: { message?: string } | null | undefined) => /price_required/.test(e?.message ?? "");
+
 function readVariant(fd: FormData, path: string) {
-  const price = parseBRL(fd.get("price"));
-  if (price === null || Number.isNaN(price) || price <= 0) fail(path, "Informe um preço de tabela válido (ex.: 4.990,00).");
+  const raw = parseBRL(fd.get("price"));
+  if (raw !== null && (Number.isNaN(raw) || raw < 0)) fail(path, "Preço de tabela: use números como 4.990,00 (ou deixe em branco se ainda não sabe).");
+  const price = raw ?? 0;
   const promo = parseBRL(fd.get("promo_price"));
+  if (promo !== null && price === 0) fail(path, "Para usar preço promocional, informe antes o preço de tabela.");
   if (promo !== null && (Number.isNaN(promo) || promo <= 0 || promo >= price))
     fail(path, "O preço promocional precisa ser maior que zero e menor que o de tabela.");
   const min = parseIntField(fd.get("min_stock"), 1);
@@ -179,6 +189,17 @@ export async function createProduct(fd: FormData) {
   const variant = readVariant(fd, path);
   const stock = readInitialStock(fd, path);
 
+  // sem preço: produto vendido no site nasce FORA do site (fica pendente até ter preço). Kit só orçamento e peça fora
+  // do site podem ficar ativos sem preço (0078).
+  let heldBack = false;
+  if (variant.price_cents === 0 && product.active && !product.quote_only) {
+    const { data: cat } = await supabase.from("categories").select("site_visible").eq("id", product.category_id).maybeSingle();
+    if (cat?.site_visible !== false) {
+      product.active = false;
+      heldBack = true;
+    }
+  }
+
   // slug único: tenta o gerado e, se já existir, acrescenta um sufixo curto
   let productId: string | null = null;
   let slug = product.slug;
@@ -205,7 +226,12 @@ export async function createProduct(fd: FormData) {
 
   const editPath = `/admin/produtos/${productId}`;
   if (stockErr) fail(editPath, `Produto criado, mas o estoque inicial não foi lançado: ${stockErr.message}`);
-  done(editPath, "Produto criado. Agora adicione as fotos.");
+  done(
+    editPath,
+    heldBack
+      ? "Produto criado fora do site, com preço a definir. Adicione as fotos; quando tiver o preço, defina aqui ou em Revisar preços e estoque e ative."
+      : "Produto criado. Agora adicione as fotos."
+  );
 }
 
 export async function updateProduct(productId: string, fd: FormData) {
@@ -215,7 +241,8 @@ export async function updateProduct(productId: string, fd: FormData) {
   const product = readProduct(fd, path);
 
   const { error } = await supabase.from("products").update(product).eq("id", productId);
-  if (error) fail(path, error.code === "23505" ? "Já existe outro produto com esse endereço (slug)." : error.message);
+  if (error)
+    fail(path, error.code === "23505" ? "Já existe outro produto com esse endereço (slug)." : isPriceRequired(error) ? PRICE_REQUIRED_MSG : error.message);
 
   await setFeatured(supabase, productId, fd.get("featured") === "on");
   // kit: refaz a ficha a partir das peças; peça: refaz a ficha dos kits que usam ela (ROADMAP B2)
@@ -232,16 +259,29 @@ export async function addVariant(productId: string, fd: FormData) {
   const variant = readVariant(fd, path);
   const stock = readInitialStock(fd, path);
 
-  const { data: v, error } = await supabase
-    .from("product_variants")
-    .insert({ product_id: productId, ...variant })
-    .select("id")
-    .single();
+  const insert = (active?: boolean) =>
+    supabase
+      .from("product_variants")
+      .insert({ product_id: productId, ...variant, ...(active === false ? { active } : {}) })
+      .select("id")
+      .single();
+  let { data: v, error } = await insert();
+  // sem preço num produto que está no site: entra desativada até ter preço (0078)
+  let heldBack = false;
+  if (isPriceRequired(error)) {
+    ({ data: v, error } = await insert(false));
+    heldBack = !error;
+  }
   if (error || !v) fail(path, skuOrMsg(error?.code, error?.message));
 
   const stockErr = await addInitialStock(supabase, v.id, stock.qty, staff.user_id, stock.cost);
   if (stockErr) fail(path, `Variação criada, mas o estoque inicial não foi lançado: ${stockErr.message}`);
-  done(path, `Variação "${variant.name}" adicionada.`);
+  done(
+    path,
+    heldBack
+      ? `Variação "${variant.name}" adicionada desativada, com preço a definir. Ative quando tiver o preço.`
+      : `Variação "${variant.name}" adicionada.`
+  );
 }
 
 export async function updateVariant(productId: string, variantId: string, fd: FormData) {
@@ -255,7 +295,7 @@ export async function updateVariant(productId: string, variantId: string, fd: Fo
     .update({ ...variant, active: fd.get("variant_active") === "on" })
     .eq("id", variantId)
     .eq("product_id", productId);
-  if (error) fail(path, skuOrMsg(error.code, error.message));
+  if (error) fail(path, isPriceRequired(error) ? PRICE_REQUIRED_MSG : skuOrMsg(error.code, error.message));
   done(path, `Variação "${variant.name}" salva.`);
 }
 

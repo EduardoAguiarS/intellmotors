@@ -172,7 +172,7 @@ export default async function ProdutoPage({ params, searchParams }: Params) {
               <ShareButton
                 url={`${origin}/produto/${p.slug}`}
                 title={p.name}
-                text={`Olha esse ${p.name} na ${STORE.name}, por ${brl(def.price)}:`}
+                text={def.price > 0 ? `Olha esse ${p.name} na ${STORE.name}, por ${brl(def.price)}:` : `Olha esse ${p.name} na ${STORE.name}:`}
               />
             </div>
           </div>
