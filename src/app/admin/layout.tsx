@@ -52,7 +52,7 @@ const nav: Item[] = [
   { href: "/admin/categorias", label: "Categorias de kits", short: "Categorias", icon: "🗂️", module: "products", area: "solar" },
   { href: "/admin/solar/perguntas", label: "Perguntas do formulário", short: "Perguntas", icon: "📝", module: "solar", area: "solar" },
   { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "solar", area: "solar" },
-  { href: "/admin/home", label: "Banners da home solar", short: "Banners", icon: "🖼️", module: "content", area: "solar" },
+  { href: "/admin/home", label: "Home solar: banners e kits", short: "Home", icon: "🖼️", module: "content", area: "solar" },
   // 🛵 Mobilidade
   { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders", area: "mobilidade" },
   { href: "/admin/liberacoes", label: "Liberação de vendas", short: "Liberações", icon: "📍", module: "releases", area: "mobilidade" },

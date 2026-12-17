@@ -22,7 +22,7 @@ Faça no site publicado (intellmotors.vercel.app) e no painel (/admin), com dado
 | 8 | Ver o pedido pago e o estoque baixando | Mobilidade → Pedidos; Mobilidade → Estoque |
 | 9 | Dar entrada no estoque e transferir entre lojas | Mobilidade → Estoque |
 | 10 | Criar um cupom e usar no checkout | Mobilidade → Cupons |
-| 11 | Trocar um banner da home e ver no site | Mobilidade → Home e destaques (ou Solar → Banners da home solar) |
+| 11 | Trocar um banner da home e ver no site | Mobilidade → Home e destaques (ou Solar → Home solar: banners e kits) |
 | 12 | Criar um cargo "Vendedor" de uma loja só e entrar com ele | Geral → Equipe e cargos |
 | 13 | Abrir um chamado de suporte como cliente e responder no painel | Site → Suporte; Geral → Suporte |
 

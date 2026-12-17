@@ -199,10 +199,19 @@ export async function addFeatured(fd: FormData) {
 export async function moveFeatured(productId: string, dir: "up" | "down") {
   await guard();
   const supabase = await createClient();
-  const { data } = await supabase.from("featured_products").select("product_id, sort_order").order("sort_order");
-  const list = data ?? [];
+  const { data } = await supabase
+    .from("featured_products")
+    .select("product_id, sort_order, product:products(category:categories(area))")
+    .order("sort_order");
+  const list = (data ?? []) as unknown as { product_id: string; product: { category: { area: string | null } | null } | null }[];
   const i = list.findIndex((f) => f.product_id === productId);
-  const j = dir === "up" ? i - 1 : i + 1;
+  // por área (como nos banners): troca com o vizinho que aparece na mesma tela
+  const area = await getAdminAreaCookie();
+  const shown = (f: (typeof list)[number]) =>
+    !area || area === "geral" || (f.product?.category?.area === "solar" ? "solar" : "mobilidade") === area;
+  const step = dir === "up" ? -1 : 1;
+  let j = i + step;
+  while (j >= 0 && j < list.length && !shown(list[j])) j += step;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
   await Promise.all(
