@@ -1,5 +1,5 @@
 # Testes automáticos (docs/ROADMAP.md, item G).
-# A cada push e Pull Request: TypeScript + testes de funções; depois, testes de regras do banco num Supabase
+# A cada push e Pull Request: TypeScript + testes de funções; depois, testes de regras do banco e testes de tela (Playwright) num Supabase
 # montado DO ZERO aqui no GitHub (todas as migrations + supabase/seed.sql). Nenhum segredo necessário:
 # o banco daqui é descartável e não tem relação com desenvolvimento, testes do Mac ou produção.
 
@@ -56,6 +56,46 @@ jobs:
           echo "SUPABASE_TEST_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}" >> "$GITHUB_ENV"
       - name: Testes de regras do banco (tests/db)
         run: npm run test:db
+      - name: Desligar o Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  telas:
+    name: Telas (Playwright)
+    runs-on: ubuntu-latest
+    needs: funcoes
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0 # mesma versão do Mac
+      - name: Supabase do zero (migrations + seed)
+        run: supabase start
+      - name: Endereço e chave do banco desta execução
+        run: |
+          eval "$(supabase status -o env)"
+          echo "SUPABASE_TEST_URL=${API_URL}" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY:-$SECRET_KEY}" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}" >> "$GITHUB_ENV"
+      - name: Navegador dos testes
+        run: npx playwright install --with-deps chromium
+      - name: Testes de tela (tests/e2e), no computador e no celular
+        run: npx playwright test
+      - name: Relatório dos testes de tela (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-telas
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
       - name: Desligar o Supabase
         if: always()
         run: supabase stop --no-backup

@@ -25,7 +25,7 @@ Pagamentos, e instalação nova nasce desligada.
 | 7 | **Números de gestão que faltam** ✅ 17/12 (0084) | Em Relatórios: tempo até o 1º atendimento solar (conta a partir de 17/12), estoque parado (60 dias) e valor pelo custo, movimentações do período, cupons, instalações (concluídas, atrasadas, fechamento → instalação), suporte por tipo e vendas por pessoa da equipe |
 | 8 | **Telas de detalhe e cadastro no celular** ✅ 17/12 | Todas as telas do painel revisadas num iPhone simulado; corrigidos fotos do produto, banners da home, números do cliente, editor de cargo, áreas de toque pequenas e links "Editar" que não desciam ao formulário |
 | 9 | **Conferir o B3** ✅ 17/12 | Conferido de ponta a ponta (peças fora do site, materiais no orçamento, proposta em PDF, reserva no Fechado, "o que comprar", baixa do kit e dos materiais na instalação, com teste novo). Acrescentado: custo estimado do material e margem da proposta no orçamento, para quem tem "Custo e margem" |
-| 10 | **Varredura completa** | Cenários e critérios de aceite por área em `docs/CENARIOS.md`; os principais viram **testes de tela automáticos (Playwright)** que rodam a cada mudança (item G, passo 5); passada em todas as telas no computador e no celular, com cada cargo; corrigir o que aparecer |
+| 10 | **Varredura completa** ✅ 17/12 | Feito: `docs/CENARIOS.md`, testes de tela no CI (20 testes: site, compra, todas as telas com Superadmin, Vendedor e Estoque, transferência, no computador e no celular). Plano original: cenários e critérios de aceite por área em `docs/CENARIOS.md`; os principais viram **testes de tela automáticos (Playwright)** que rodam a cada mudança (item G, passo 5); passada em todas as telas no computador e no celular, com cada cargo; corrigir o que aparecer |
 | 11 | **Virada** | Roteiro em `docs/GO-LIVE.md` |
 
 ### Depois da virada
@@ -449,7 +449,7 @@ Entram os três:
   dos pedidos depois da exclusão da conta [REVISAR].
 - **Falta da loja:** razão social, CNPJ e endereço da empresa para os textos; e-mail de privacidade; nome do responsável.
 
-## G. Testes automáticos 🚧 (passos 1–4 prontos em 22/11; Playwright em PR separado)
+## G. Testes automáticos ✅ (passos 1–4 prontos em 22/11; passo 5, Playwright, pronto em 17/12)
 
 > Decidido por enquete em 22/11 e ajustado no mesmo dia: **Vitest + Playwright numa pipeline do GitHub Actions**,
 > construídos em blocos para colar no terminal (mesmo formato do resto do projeto). Sem pgTAP e sem depender de Docker

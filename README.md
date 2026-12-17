@@ -57,6 +57,7 @@ src/components             componentes da loja (store/) e do painel (admin/); br
 public/brand               arquivos da logo (claro e escuro)
 public/painel.*            app do painel no celular: manifesto e service worker
 tests/unit, tests/db       testes de funções e de regras do banco (Vitest)
+tests/e2e                  testes de tela (Playwright), no computador e no celular
 docs/DOCUMENTACAO.md       documentação para leigos + histórico de mudanças
 docs/ROADMAP.md            plano e decisões (o topo vale até a virada)
 docs/GO-LIVE.md            roteiro da produção nas contas da loja
@@ -102,13 +103,22 @@ quando mudar setup, estrutura ou situação.
 
 ## Testes
 
-Testes automáticos com **Vitest**, rodando no Mac e a cada push no GitHub Actions (`.github/workflows/testes.yml`).
-Desenho completo e progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md), item G.
+Testes automáticos com **Vitest** e **Playwright**, rodando no Mac e a cada push no GitHub Actions
+(`.github/workflows/testes.yml`). Desenho completo em [`docs/ROADMAP.md`](docs/ROADMAP.md), item G; o que cada teste
+garante, por área, em [`docs/CENARIOS.md`](docs/CENARIOS.md).
 
 | Comando | O que testa | Banco |
 |---|---|---|
 | `npm test` | Funções do código: preço, Pix, parcelas, datas, CEP, CPF, telefone (`tests/unit/`) | nenhum |
 | `npm run test:db` | Regras do banco: estoque e transferência, checkout e entrega, cupons, permissões, pagamento e expiração (`tests/db/`) | **só de testes** |
+| `npm run test:e2e` | Telas, num navegador de verdade, no computador (1366 px) e no celular (390 px): home, busca, produto, compra "Combinar com o vendedor", login do painel, todas as telas do menu com Superadmin, Vendedor e Estoque, transferência de estoque (`tests/e2e/`) | **só de testes** |
+
+**Testes de tela (Playwright)**
+- No Mac, `npm run test:e2e` sobe um site próprio na porta 3100 (pasta `.next-e2e`) ligado ao banco de testes; pode
+  rodar com o `npm run dev` (porta 3000) no ar. Na 1ª vez: `npx playwright install chromium`.
+- Cada execução cria duas lojas, uma categoria, um produto, um cliente e três pessoas da equipe (prefixo `teste-`)
+  e apaga tudo no fim (`tests/e2e/global-setup.ts`). Falhou? Fotos e o passo a passo ficam em `test-results/`
+  (`npx playwright show-trace …`); no GitHub, a falha aparece como anotação e o relatório vai como artefato.
 
 **Banco dos testes de banco**
 - No Mac: projeto Supabase `intellmotors-testes` (São Paulo), com endereço e chaves no `.env.test.local` (fora do git).
