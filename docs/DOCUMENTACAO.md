@@ -133,7 +133,7 @@ dela permite.
 | **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. Na lista, a etiqueta dourada ⭐ mostra quem tem o selo, e o filtro **Vitrine** separa: só destaques, só Escolha do Binho, os dois, ou nenhum. **Preço e estoque podem ficar para depois:** sem preço, o produto é salvo **fora do site** ("Preço a definir") e só vai para o site quando tiver preço. O filtro **Pendentes** mostra o que falta em cada um (preço, foto, estoque nunca lançado, custo). A tela **Revisar preços e estoque** junta tudo numa tabela: preço, quantidade contada e custo da loja escolhida, e "Ativo", salvando de uma vez. |
 | **Categorias** | Nome, ícone, descrição e ordem. |
 | **Estoque** | Saldo por variação, histórico de entradas e saídas e ajustes manuais. |
-| **Home e destaques** | Banners, produtos em destaque e a janela de abertura (story). |
+| **Home e destaques** | Banners, produtos em destaque e a janela de abertura (story). Cada área cuida da sua home: em Mobilidade, os banners e destaques da home de mobilidade e a janela; em Solar (**Home solar: banners e kits**), só os banners e os **kits em destaque** da home solar; em Geral, tudo, com uma etiqueta dizendo em qual home cada destaque aparece. |
 | **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
 | **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
 | **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
@@ -382,6 +382,18 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: cada área cuida da sua home (banners e destaques)
+
+- **Painel → Solar → Home solar: banners e kits** (antes "Banners da home solar"): os destaques agora são só os
+**kits em destaque** da home solar, e a lista para adicionar mostra só kits. Em Mobilidade, só os produtos dela. Em
+Geral, todos, com a etiqueta "☀️ Home solar" ou "🛵 Home mobilidade". As setas ↑↓ trocam só com o vizinho da mesma
+tela (como nos banners), então mexer na ordem dos kits não bagunça a de mobilidade.
+- A lista para adicionar destaque não oferece mais peças e materiais (categorias fora do site), que nunca apareciam
+na vitrine.
+- No celular, o nome do destaque quebra linha em vez de virar "Kit …", e o seletor ocupa a largura toda.
+- Testado no navegador nas três áreas, com troca de ordem dos kits conferida na home solar (e desfeita).
+- Arquivos: `src/app/admin/home/page.tsx`, `src/app/admin/home/actions.ts`, `src/app/admin/layout.tsx`.
 
 ### 17/12/2026: área de pagamentos (migration 0080)
 
@@ -884,7 +896,7 @@ não for encontrado, os campos ficam em branco para preencher à mão. O endere�
   aberta. Ao trocar, a pessoa vai para a tela inicial da área. Arquivos: src/lib/admin-area.ts (áreas, telas de cada área,
   barra do celular), src/lib/admin-area-server.ts (lê a área no servidor), src/components/admin/admin-area.tsx (chave e menu).
 - **Menu:** Painel e Notificações sempre; Solar = Orçamentos, Agenda, Kits, Categorias de kits, Perguntas do formulário,
-  Banners da home solar; Mobilidade = Pedidos, Liberação de vendas, Cupons, Produtos, Categorias, Estoque, Home e destaques;
+  Home solar: banners e kits; Mobilidade = Pedidos, Liberação de vendas, Cupons, Produtos, Categorias, Estoque, Home e destaques;
   Geral = Clientes, Suporte, Lojas, Áreas atendidas, Equipe e cargos, Configurações. Cada área só aparece se o cargo tiver
   pelo menos uma tela dela; com uma área só, a chave não aparece.
 - **Telas comuns filtradas pela área:** Produtos/Kits e Categorias pela área da categoria; Banners pela área do banner (mais

@@ -28,10 +28,13 @@ type Featured = {
   product: {
     name: string;
     active: boolean | null;
-    category: { name: string } | null;
+    category: { name: string; area: string | null } | null;
     images: { storage_path: string; sort_order: number | null }[] | null;
   } | null;
 };
+
+/** Área do produto na home: kits das categorias solares vão para a home solar; o resto, para a de mobilidade. */
+const areaOf = (c: { area: string | null } | null | undefined) => (c?.area === "solar" ? "solar" : "mobilidade");
 
 const arrowCls = "h-7 w-7 rounded-lg border border-line bg-white text-xs disabled:opacity-30";
 
@@ -49,24 +52,31 @@ export default async function HomeAdminPage({
     supabase.from("banners").select("id, title, subtitle, image_path, mobile_image_path, link, sort_order, active, area").order("sort_order"),
     supabase
       .from("featured_products")
-      .select("product_id, sort_order, product:products(name, active, category:categories(name), images:product_images(storage_path, sort_order))")
+      .select("product_id, sort_order, product:products(name, active, category:categories(name, area), images:product_images(storage_path, sort_order))")
       .order("sort_order"),
-    supabase.from("products").select("id, name").eq("active", true).order("name"),
+    // só produtos que aparecem no site (categoria visível): peças e materiais nunca vão para a vitrine
+    supabase.from("products").select("id, name, category:categories!inner(area, site_visible)").eq("active", true).eq("category.site_visible", true).order("name"),
     supabase.from("home_popup").select("active, media_path, media_type, cta_text, cta_link, allow_reply, instagram_url").eq("id", 1).maybeSingle(),
   ]);
 
   // painel por área (ROADMAP A4): banners da área escolhida e os de "todas"
   const area = await getAdminAreaCookie();
   const banners = ((bannerRows ?? []) as Banner[]).filter((b) => !area || area === "geral" || b.area === "todas" || b.area === area);
-  const featured = (featuredRows ?? []) as unknown as Featured[];
+  // destaques também por área: na tela Solar só os kits, na de Mobilidade só os produtos dela; em Geral, todos
+  const inArea = (a: "solar" | "mobilidade") => !area || area === "geral" || a === area;
+  const allFeatured = (featuredRows ?? []) as unknown as Featured[];
+  const featured = allFeatured.filter((f) => inArea(areaOf(f.product?.category)));
   const editing = banners.find((b) => b.id === editar) ?? null;
-  const featuredIds = new Set(featured.map((f) => f.product_id));
-  const candidates = (productRows ?? []).filter((p) => !featuredIds.has(p.id));
+  const featuredIds = new Set(allFeatured.map((f) => f.product_id));
+  const candidates = ((productRows ?? []) as unknown as { id: string; name: string; category: { area: string | null } | null }[]).filter(
+    (p) => !featuredIds.has(p.id) && inArea(areaOf(p.category)),
+  );
+  const showAreaChip = !area || area === "geral";
 
   return (
     <>
       <PageHeader
-        title={area === "solar" ? "Banners da home solar" : "Home e destaques"}
+        title={area === "solar" ? "Home solar: banners e kits em destaque" : "Home e destaques"}
         desc="O que aparece na página inicial da loja."
         actions={
           <Link href={area === "solar" ? "/energia-solar" : "/"} target="_blank" className={btn("default", "sm")}>
@@ -234,14 +244,18 @@ export default async function HomeAdminPage({
       </div>
 
       {/* DESTAQUES */}
-      <h2 id="destaques" className="font-display mb-1 mt-10 scroll-mt-6 text-lg font-semibold">Destaques</h2>
+      <h2 id="destaques" className="font-display mb-1 mt-10 scroll-mt-6 text-lg font-semibold">
+        {area === "solar" ? "Kits em destaque" : "Destaques"}
+      </h2>
       <p className="mb-4 text-sm text-muted">
-        Os produtos da vitrine do topo. Cada categoria vira uma aba, e uma aba pode ter vários destaques: eles aparecem um depois do
-        outro, na ordem desta lista (use ↑↓). Categoria sem destaque mostra o produto mais novo com foto.
+        {area === "solar" ? "Os kits da vitrine do topo da home solar." : "Os produtos da vitrine do topo."} Cada categoria vira uma aba, e
+        uma aba pode ter vários destaques: eles aparecem um depois do outro, na ordem desta lista (use ↑↓). Categoria sem destaque
+        mostra o {area === "solar" ? "kit" : "produto"} mais novo com foto.
+        {showAreaChip && " Kits solares aparecem na home solar; os demais, na home de mobilidade."}
       </p>
       <Card>
         {featured.length === 0 ? (
-          <p className="px-6 py-10 text-center text-sm text-muted">Nenhum produto em destaque.</p>
+          <p className="px-6 py-10 text-center text-sm text-muted">Nenhum {area === "solar" ? "kit" : "produto"} em destaque.</p>
         ) : (
           <ul>
             {featured.map((f, i) => {
@@ -267,10 +281,12 @@ export default async function HomeAdminPage({
                       <span className="text-lg">🖼️</span>
                     )}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <b className="block truncate">{p?.name ?? "Produto removido"}</b>
+                  <div className="min-w-[140px] flex-1">
+                    {/* no celular o nome quebra linha em vez de virar "Kit …" */}
+                    <b className="block break-words sm:truncate">{p?.name ?? "Produto removido"}</b>
                     <span className="text-xs text-muted">{p?.category?.name ?? "Sem categoria"}</span>
                   </div>
+                  {showAreaChip && <Chip tone="info">{areaOf(p?.category) === "solar" ? "☀️ Home solar" : "🛵 Home mobilidade"}</Chip>}
                   {p && !p.active && <Chip tone="neutral">Produto inativo</Chip>}
                   {p && !cover && <Chip tone="warn">Sem foto: não aparece na vitrine</Chip>}
                   <Link href={`/admin/produtos/${f.product_id}`} className={btn("ghost", "sm")}>Ver produto</Link>
@@ -286,15 +302,17 @@ export default async function HomeAdminPage({
         )}
         {canWrite && (
           <form action={addFeatured} className="flex flex-wrap items-center gap-2 border-t border-line-2 px-4 py-4">
-            <select name="product_id" required defaultValue="" className={`${inputCls} max-w-sm`}>
+            <select name="product_id" required defaultValue="" className={`${inputCls} w-full sm:max-w-sm`}>
               <option value="" disabled>
-                {candidates.length ? "Escolha um produto ativo…" : "Todos os produtos ativos já estão em destaque"}
+                {candidates.length
+                  ? `Escolha ${area === "solar" ? "um kit ativo" : "um produto ativo"}…`
+                  : `Todos os ${area === "solar" ? "kits ativos" : "produtos ativos"} já estão em destaque`}
               </option>
               {candidates.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
-            <SubmitButton className={btn("primary", "sm")}>+ Adicionar aos destaques</SubmitButton>
+            <SubmitButton className={`${btn("primary", "sm")} w-full sm:w-auto`}>+ Adicionar aos destaques</SubmitButton>
           </form>
         )}
       </Card>

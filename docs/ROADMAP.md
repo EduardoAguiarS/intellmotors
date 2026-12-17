@@ -18,7 +18,7 @@ Pagamentos, e instalação nova nasce desligada.
 |---|---|---|
 | 1 | **Cadastro com preço e estoque a definir** ✅ 17/12 (0078, 0079) | Preço passa a ser opcional. Produto sem preço fica "Preço a definir", **fora do site** e fora da venda manual; para ativar, o sistema pede o preço. Estoque inicial e custo continuam opcionais. Lista de produtos ganha o filtro **Pendentes** (sem preço, sem estoque, sem custo, sem foto). Nova tela **Revisar preços e estoque**: uma linha por produto, preço, quantidade e custo editáveis direto na tabela, para fechar tudo com a loja de uma vez |
 | 2 | **Área de pagamentos (gateway) em Configurações** ✅ 17/12 (0080) | Configurações → **Pagamentos**: escolher o gateway (Mercado Pago; **Asaas** aparece "em breve") e ligar/desligar **Pix online** e **cartão online**; "Combinar com o vendedor" sempre ligado. Só o Superadmin altera. Para ligar, testa a conexão (Edge Function `pagamento-status`) e recusa se faltar chave, se a chave for recusada ou se for modo de teste na produção. O banco recusa pedido com forma desligada. Desligado, o site para de mostrar preço no Pix e parcelas. **Decidido:** chaves ficam nos segredos do servidor (a tela só mostra se existem). Desconto do Pix e parcelas continuam em Configurações. Para o Asaas: comentário no topo de `src/lib/payment-gateway.ts` |
-| 3 | **Banners da home solar** sem os destaques da Mobilidade (sobra do A4) | Cada área mostra só o que é dela |
+| 3 | **Banners da home solar** sem os destaques da Mobilidade (sobra do A4) ✅ 17/12 | Cada área mostra só o que é dela: Solar → "Home solar: banners e kits" com os kits em destaque; Mobilidade só os produtos dela; Geral tudo, com etiqueta. Setas trocam só com o vizinho da mesma tela |
 | 4 | **Avise-me quando o produto inteiro é reativado** | Reativar o produto dispara o aviso das variações com estoque |
 | 5 | **Gerenciador de menu (ligar e desligar módulos)** 📐 | Configurações, só Superadmin: lista do menu por área (Solar, Mobilidade, Geral) com liga/desliga. Desligado some do menu de todos e a tela mostra "módulo desligado"; nada é apagado. Diferente do cargo: o cargo diz **quem** vê; o gerenciador diz **o que a loja usa** |
 | 6 | **C2 exportar relatórios** | Permissão nova no cargo, **"Exportar relatórios"** (hoje quem vê o relatório baixa a planilha) |
@@ -156,7 +156,7 @@ depois (checkout pelo WhatsApp).
   solares já fechados, foto e descrição das peças, geração medida de cada loja (Lojas).
 - **Dados de teste:** apagar ou desativar "dgsdgsrgsrgsr fd", "Teste Claude 3/4", o pedido SOL-ZXX5JE e a instalação de
   27/11 ligada a ele; renomear o kit de teste (hoje 5,58 kWp).
-- **Sobras conhecidas:** Banners da home solar ainda mostram destaques da Mobilidade (A4); reserva de peças não se completa
+- **Sobras conhecidas:** ~~Banners da home solar ainda mostram destaques da Mobilidade (A4)~~ (resolvido em 17/12); reserva de peças não se completa
   sozinha quando chega estoque; reabrir uma instalação concluída não devolve as peças (fazer por ajuste).
 
 ### Nova ordem de construção (25/11/2026)
@@ -259,7 +259,8 @@ depois (checkout pelo WhatsApp).
   bolinha vermelha na área escondida que tem pendência; Kits, Categorias e Banners filtrados pela área (subir/descer troca só
   com o vizinho da mesma tela); tela inicial de Solar (novos, em análise, enviados, fechados em 30 dias, agenda da semana) e de
   Geral (chamados e atalhos); Agenda aparece só para quem tem a área no cargo ou foi escalado.
-- **Falta (fica para depois):** em "Banners da home solar" ainda aparecem os destaques e a janela da home de mobilidade.
+- ~~**Falta:** em "Banners da home solar" ainda aparecem os destaques e a janela da home de mobilidade.~~ Resolvido em 17/12
+  (a janela já tinha saído; os destaques agora são por área).
 - **Decidido em 23/11/2026 (enquete):** chave no topo do menu do painel **[☀️ Solar | 🛵 Mobilidade | ⚙️ Geral]**; o menu
   mostra só a área escolhida, e a tela inicial mostra os números dela (solar: leads novos e instalações de hoje;
   mobilidade: pedidos para separar e estoque baixo).
