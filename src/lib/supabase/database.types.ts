@@ -2610,6 +2610,7 @@ export type Database = {
           created_by: string | null
           created_via: string | null
           default_warranty: string
+          hidden_menu: string[]
           id: number
           interest_free_installments: number
           max_installments: number
@@ -2635,6 +2636,7 @@ export type Database = {
           created_by?: string | null
           created_via?: string | null
           default_warranty?: string
+          hidden_menu?: string[]
           id?: number
           interest_free_installments?: number
           max_installments?: number
@@ -2659,6 +2661,7 @@ export type Database = {
           created_by?: string | null
           created_via?: string | null
           default_warranty?: string
+          hidden_menu?: string[]
           id?: number
           interest_free_installments?: number
           max_installments?: number

@@ -137,7 +137,7 @@ dela permite.
 | **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
 | **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
 | **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
-| **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). Botão **💳 Pagamentos** (só o Superadmin altera): escolhe a empresa de pagamento (gateway; hoje Mercado Pago, Asaas "em breve"), liga e desliga **Pix online** e **cartão online**, e mostra se a conexão e as chaves estão ok. "Combinar com o vendedor" fica sempre ligado. |
+| **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). Botão **🧭 Menu do painel** (só o Superadmin): esconde do painel, para toda a equipe, o que a loja não usa (liga/desliga cada item de Solar, Mobilidade e Geral); a tela desligada mostra "Módulo desligado" a quem abrir pelo endereço; nada é apagado e o site não muda. Botão **💳 Pagamentos** (só o Superadmin altera): escolhe a empresa de pagamento (gateway; hoje Mercado Pago, Asaas "em breve"), liga e desliga **Pix online** e **cartão online**, e mostra se a conexão e as chaves estão ok. "Combinar com o vendedor" fica sempre ligado. |
 
 O menu mostra contadores vermelhos para o que precisa de atenção: liberações pendentes, pedidos
 "combinar com o vendedor" aguardando e chamados abertos.
@@ -366,7 +366,7 @@ Comparado ao PRD (documento de requisitos):
 | Avise-me por e-mail | Quem tem conta já recebe pelo sininho. Quem deixou só o e-mail (sem conta) fica guardado esperando o envio por e-mail. |
 | Pagamento online desligável (só "Combinar com o vendedor") | **Pronto** (17/12): Configurações → Pagamentos. Falta o segundo gateway (ex.: Asaas): a tela já tem o lugar, mas o adaptador de pagamento ainda não existe. |
 | Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Pronto** (17/12): preço a definir, filtro Pendentes e tela Revisar preços e estoque. |
-| Ligar e desligar módulos do painel (gerenciador de menu) | **Planejado** (17/12). |
+| Ligar e desligar módulos do painel (gerenciador de menu) | **Pronto** (17/12, 0082): Configurações → Menu do painel. |
 | Avise-me quando o **produto inteiro** é reativado | **Pronto** (17/12, 0081): reativar o produto avisa na hora quem espera nas lojas que têm saldo. |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
@@ -382,6 +382,23 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: gerenciador de menu do painel (migration 0082)
+
+- **Configurações → 🧭 Menu do painel** (só o Superadmin): os itens do menu de Solar, Mobilidade e Geral com
+liga/desliga. Desligado some do menu (computador e celular) de toda a equipe; desligar todos de uma área tira a área da
+chave Solar | Mobilidade | Geral. Quem abre a tela pelo endereço ou por um aviso vê **"Módulo desligado"** (o
+Superadmin tem o botão para religar). Nada é apagado e o site não muda.
+- Sempre ligados (para ninguém se trancar): Painel, Notificações, Configurações, Equipe e cargos, Duas etapas e Ver o
+tour. Tela que aparece em mais de uma área (ex.: Relatórios) só fecha com todas desligadas; "Kits" desligado em Solar
+não fecha "Produtos" em Mobilidade.
+- Diferente do cargo: o cargo diz **quem** vê cada tela; o menu diz **o que a loja usa**.
+- **Banco (0082):** coluna `hidden_menu` em `store_settings` (chaves "área:endereço"). A lista do menu saiu do layout
+para `src/lib/admin-nav.ts`, usada pelo menu e pelo gerenciador.
+- Testado no navegador (computador e celular): desligar Cupons e Liberação de vendas (somem do menu; /admin/cupons
+mostra o aviso), desligar todo o Solar (a chave Solar some), religar tudo pela tela.
+- Arquivos: `supabase/migrations/0082_menu_do_painel.sql`, `src/lib/admin-nav.ts`, `src/app/admin/layout.tsx`,
+`src/app/admin/config/menu/`, `src/app/admin/config/page.tsx`. Teste: `tests/unit/menu-do-painel.test.ts`.
 
 ### 17/12/2026: avise-me quando o produto inteiro volta (migration 0081)
 
@@ -1423,6 +1440,7 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
 - [ ] **Contato da loja** em `src/lib/store.ts`: WhatsApp, endereço e horário (aparecem no site e nas mensagens).
 - [ ] **Painel → Configurações:** desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazo do link
       de liberação, dados do dono (selo Escolha do Binho).
+- [ ] **Painel → Configurações → Menu do painel:** desligar o que a loja não vai usar (ex.: cupons, liberação de vendas).
 - [ ] **Painel → Áreas atendidas:** CEPs/faixas reais e valores de entrega.
 - [ ] **Catálogo:** produtos com fotos, preços e estoque reais; categorias na ordem certa; destaques e banners.
 - [ ] **Apagar dados de teste:** pedidos, clientes, chamados, cupons e movimentações criados durante os testes.
