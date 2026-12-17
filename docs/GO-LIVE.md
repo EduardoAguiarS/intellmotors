@@ -13,16 +13,16 @@ registrar e redirecionar).
 
 | Conta | Como | Custo |
 |---|---|---|
-| **Vercel** | Time **Intell Solar** na conta do Eduardo (o GitHub dele publica os commits; a Vercel Pro só publica commit de membro). Pro com o **cartão da loja**, **1 assento**. E-mail da loja como **Viewer** e como e-mail de cobrança; razão social e CNPJ nas faturas. Desligar "adicionar automaticamente quem faz commit"; aviso de gasto em US$ 50 | US$ 20/mês |
-| **Supabase** | Organização da loja (e-mail da empresa), **Pro**, projeto em **São Paulo**, Eduardo como Owner | US$ 25/mês |
+| **Vercel** ✅ Pro contratado (16/12) | Time **Intell Solar** na conta do Eduardo (o GitHub dele publica os commits; a Vercel Pro só publica commit de membro). Pro com o **cartão da loja**, **1 assento**. E-mail da loja como **Viewer** e como e-mail de cobrança; razão social e CNPJ nas faturas. Desligar "adicionar automaticamente quem faz commit"; aviso de gasto em US$ 50 | US$ 20/mês |
+| **Supabase** ✅ Pro contratado (16/12) | Organização da loja (e-mail da empresa), **Pro**, projeto em **São Paulo**, Eduardo como Owner | US$ 25/mês |
 | **Resend** | E-mails do sistema (cadastro, senha, pedidos, comprovante). Registros no DNS da Vercel (`send.`, DKIM, DMARC) | grátis até 3.000/mês (100/dia) |
 | **Mercado Pago** | Conta da loja em produção; chaves de produção e webhook no dia | só taxa por venda |
-| **Cloudflare (Turnstile)** | Proteção contra robôs no cadastro, login e "esqueci a senha"; Site Key e Secret no Supabase Auth | grátis |
+| **Cloudflare (Turnstile)** | Proteção contra robôs no login (loja e painel), cadastro, "esqueci a senha" e convite (pronta no código em 16/12). Site Key na Vercel, Secret no Supabase Auth; ordem na seção 7 | grátis |
 
 Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual.
 
 **Banco novo:** começa vazio (nenhum dado atual é real). `supabase db push --dry-run` e depois `db push` com as migrations
-**0001 a 0076**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
+**0001 a 0077**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
 **Authentication**: política de senha (8+, letras e números), proteção contra senhas vazadas, MFA (TOTP) ligado.
 **Security Advisor** sem alertas.
 
@@ -30,7 +30,7 @@ Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual
 1. Contas: Supabase da loja → migrations → Edge Functions e segredos.
 2. Vercel: importar o `intellmotors` no time Intell Solar, variáveis de produção, primeiro deploy.
 3. Domínio no projeto da Vercel → Fernando troca os servidores no Registro.br (pode levar algumas horas).
-4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile. Mercado Pago (chaves + webhook). Push (VAPID).
+4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile (seção 7: Vercel primeiro, Supabase depois). Mercado Pago (chaves + webhook). Push (VAPID).
 5. Primeiro acesso: o Superadmin ativa as **duas etapas** (obrigatórias em produção).
 6. **Cadastro do zero:** lojas (razão social, CNPJ, IE, endereço do CNPJ: Av. Tiradentes, 646, Sala 01, Centro) →
 áreas e frete → configurações → categorias → produtos e fotos → kits e peças → estoque inicial (com NF) → equipe
@@ -116,9 +116,9 @@ As migrations foram aplicadas uma a uma ao longo do tempo, num banco que já tin
 - [ ] **E-mail da loja** que vai ser dono de todas as contas abaixo (não usar e-mail pessoal).
 - [ ] **Cofre de senhas da loja** (ex.: Bitwarden, 1Password) para guardar cada chave e senha deste roteiro.
       Variáveis secretas da Vercel **não podem ser vistas de novo** depois de salvas.
-- [ ] **Supabase:** organização da loja; Eduardo convidado como membro com permissão de administrar. Plano **Pro**
+- [x] **Supabase:** (Pro contratado, 16/12) organização da loja; Eduardo convidado como membro com permissão de administrar. Plano **Pro**
       recomendado: backups diários, e projetos gratuitos são pausados depois de um tempo sem uso.
-- [ ] **Vercel:** time da loja no plano **Pro**, com o Eduardo como membro. Motivos: uso comercial, e no plano
+- [x] **Vercel:** (Pro contratado, 16/12) time da loja no plano **Pro**, com o Eduardo como membro. Motivos: uso comercial, e no plano
       gratuito (Hobby) a Vercel bloqueia o deploy quando quem fez o commit não é o dono da conta.
 - [ ] **Mercado Pago:** conta da loja (a que recebe o dinheiro). Se o Eduardo for mexer nas credenciais, adicioná-lo
       como colaborador.
@@ -229,6 +229,16 @@ No painel do Supabase de **produção**:
   2. *Origens autorizadas:* `https://DOMINIO`. *URIs de redirecionamento:* `https://REF_PROD.supabase.co/auth/v1/callback`.
   3. Supabase → Authentication → Providers → **Google**: colar ID e segredo do cliente.
   4. Vercel: `NEXT_PUBLIC_GOOGLE_AUTH=on`.
+- [ ] **Proteção contra robôs (Turnstile)**, **nesta ordem** (na ordem inversa ninguém entra até a publicação terminar):
+  1. Cloudflare → **Turnstile → Add widget**: nome "Intellsolar Motors", domínios `DOMINIO` e `www.DOMINIO` (e o
+     endereço `.vercel.app` do projeto, para testar antes da virada), modo **Managed**. Guardar Site Key e Secret Key
+     no cofre.
+  2. Vercel: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = Site Key (seção 8) e **publicar de novo** (a variável entra na
+     publicação).
+  3. Abrir `/entrar` e `/admin/entrar` e ver a caixinha "Sucesso".
+  4. Supabase → **Authentication → Attack Protection → Enable Captcha protection**: provedor **Turnstile**, colar a
+     **Secret Key**.
+  5. Testar: entrar, criar conta e "esqueci a senha". O desenvolvimento continua sem captcha (variável vazia).
 
 ---
 
@@ -250,6 +260,7 @@ No painel do Supabase de **produção**:
    | `VAPID_PRIVATE_KEY` | seção 6 (**Sensitive**) |
    | `VAPID_SUBJECT` | `mailto:contato@DOMINIO` |
    | `PUSH_DISPATCH_SECRET` | seção 6 (**Sensitive**) |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Site Key do Turnstile (seção 7) |
 
 3. **Settings → Domains:** ligar o domínio; conferir que `NEXT_PUBLIC_SITE_URL` usa ele; publicar de novo.
 4. Criar o primeiro superadmin (seção 3) e convidar a equipe pelo painel (pelo menos **2 superadmins**).

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStaff, getUser } from "@/lib/auth";
 import { BrandLogo } from "@/components/brand";
+import { Captcha } from "@/components/captcha";
 import { signInWithGoogle } from "@/app/entrar/actions";
 
 /*
@@ -49,6 +50,7 @@ export default async function PainelEntrarPage({ searchParams }: { searchParams:
           <input type="hidden" name="next" value={next} />
           <input name="email" type="email" required defaultValue={email} placeholder="seu@email.com" autoComplete="username" className={inputCls} />
           <input name="password" type="password" required placeholder="Senha" autoComplete="current-password" className={inputCls} />
+          <Captcha />
           <button className="min-h-12 w-full rounded-xl bg-blue-600 py-3 text-[15px] font-semibold text-white transition hover:bg-blue-700">
             Entrar no painel
           </button>

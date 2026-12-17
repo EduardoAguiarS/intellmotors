@@ -3,6 +3,7 @@ import { useState, useTransition, type InputHTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
 import { signUp, type SignUpInput } from "@/app/entrar/actions";
 import { maskCpf, maskDate, maskPhone } from "@/lib/validators";
+import { Captcha } from "@/components/captcha";
 
 const inputCls = "w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15";
 
@@ -14,6 +15,7 @@ export function SignupForm({ next }: { next: string }) {
   const [err, setErr] = useState<{ field?: string; text: string } | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
+  const [captcha, setCaptcha] = useState(""); // prova do "Não sou um robô" (vazia quando a proteção está desligada)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
 
   if (sent) {
@@ -32,7 +34,7 @@ export function SignupForm({ next }: { next: string }) {
         e.preventDefault();
         setErr(null);
         start(async () => {
-          const r = await signUp({ ...f, next });
+          const r = await signUp({ ...f, next, captcha });
           if (!r.ok) return setErr({ field: r.field, text: r.error });
           if (r.loggedIn) {
             router.push(r.next);
@@ -71,6 +73,7 @@ export function SignupForm({ next }: { next: string }) {
         <span>Quero receber ofertas e novidades por WhatsApp e e-mail <span className="text-muted">(opcional)</span>.</span>
       </label>
       <p className="text-xs text-muted">CPF e nascimento são exigidos pelo Mercado Pago e para emitir a garantia. Usamos o telefone só para falar sobre seus pedidos.</p>
+      <Captcha onToken={setCaptcha} />
       {err && <p className="rounded-xl bg-red/10 px-4 py-3 text-sm text-red">{err.text}</p>}
       <button disabled={pending} className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
         {pending ? "Criando conta…" : "Criar conta"}

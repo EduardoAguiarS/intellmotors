@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { CAPTCHA_MSG, captchaFrom, captchaMissing } from "@/lib/captcha";
+import { passwordProblem } from "@/lib/password";
 import { acceptInvite, findInvite, inviteState } from "@/lib/invites";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
@@ -39,8 +41,13 @@ export async function createAccountAndAccept(token: string, fd: FormData) {
   const password = String(fd.get("password") ?? "");
   const password2 = String(fd.get("password2") ?? "");
   if (name.split(" ").length < 2) back(token, "Digite seu nome completo (nome e sobrenome).");
-  if (password.length < 8) back(token, "A senha precisa ter pelo menos 8 caracteres.");
+  // mesma regra de senha do resto do sistema (S2): antes daqui só exigia 8 caracteres
+  const pwErr = passwordProblem(password, { email: invite.email });
+  if (pwErr) back(token, pwErr);
   if (password !== password2) back(token, "As senhas não são iguais.");
+  // a prova do robô é conferida antes de criar a conta: sem ela, o login no fim falharia com a conta já criada
+  const captchaToken = captchaFrom(fd);
+  if (captchaMissing(captchaToken)) back(token, CAPTCHA_MSG);
 
   // e-mail já confirmado: o convite veio de alguém da loja, que conferiu o e-mail com a pessoa
   const { data, error } = await createServiceClient().auth.admin.createUser({
@@ -58,7 +65,8 @@ export async function createAccountAndAccept(token: string, fd: FormData) {
   if (!r.ok) back(token, `Sua conta foi criada, mas: ${r.error} Fale com quem te convidou.`);
 
   const supabase = await createClient();
-  const { error: signInError } = await supabase.auth.signInWithPassword({ email: invite.email, password });
-  if (signInError) redirect(`/entrar?next=${encodeURIComponent("/admin")}`);
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: invite.email, password, options: { captchaToken } });
+  if (signInError)
+    redirect(`/admin/entrar?${new URLSearchParams({ erro: "Seu acesso foi criado. Entre com o e-mail do convite e a senha que você escolheu.", email: invite.email })}`);
   redirect("/admin");
 }

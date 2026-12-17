@@ -4,6 +4,7 @@ import { allAuthUsers } from "@/lib/customers";
 import { findInvite, inviteState } from "@/lib/invites";
 import { signInWithGoogle } from "@/app/entrar/actions";
 import { BrandLogo } from "@/components/brand";
+import { Captcha } from "@/components/captcha";
 import { acceptWithCurrentAccount, createAccountAndAccept } from "./actions";
 
 export const metadata = { title: "Convite para a equipe", robots: { index: false, follow: false } };
@@ -124,8 +125,9 @@ export default async function ConvitePage({
           <form action={createAccountAndAccept.bind(null, token)} className="mt-6 space-y-3">
             <input name="full_name" required defaultValue={invite.display_name.replace(/\s*\(.*\)\s*$/, "")} autoComplete="name" placeholder="Seu nome completo" className={inputCls} />
             <input value={invite.email} readOnly aria-label="E-mail" className={`${inputCls} bg-bg text-muted`} />
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="Crie uma senha (mín. 8)" className={inputCls} />
+            <input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="Crie uma senha (mín. 8, letras e números)" className={inputCls} />
             <input name="password2" type="password" required minLength={8} autoComplete="new-password" placeholder="Repita a senha" className={inputCls} />
+            <Captcha />
             <button className={primaryBtn}>Criar acesso e entrar</button>
           </form>
           {googleOn && (

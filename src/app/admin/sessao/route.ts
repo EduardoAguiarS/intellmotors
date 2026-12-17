@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CAPTCHA_MSG, captchaFrom, captchaMissing, isCaptchaError } from "@/lib/captcha";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -27,13 +28,17 @@ export async function POST(req: NextRequest) {
   };
 
   if (!email || !password) return back({ erro: "Informe e-mail e senha." });
+  const captchaToken = captchaFrom(fd);
+  if (captchaMissing(captchaToken)) return back({ erro: CAPTCHA_MSG, email });
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
   if (error || !data.user) {
-    const msg = error?.message.includes("Email not confirmed")
-      ? "Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam)."
-      : "E-mail ou senha inválidos.";
+    const msg = isCaptchaError(error)
+      ? CAPTCHA_MSG
+      : error?.message.includes("Email not confirmed")
+        ? "Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam)."
+        : "E-mail ou senha inválidos.";
     return back({ erro: msg, email });
   }
 
