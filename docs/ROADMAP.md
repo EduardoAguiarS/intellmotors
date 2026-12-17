@@ -22,7 +22,7 @@ Pagamentos, e instalação nova nasce desligada.
 | 4 | **Avise-me quando o produto inteiro é reativado** ✅ 17/12 (0081) | Reativar o produto dispara o aviso das variações ativas nas lojas com saldo |
 | 5 | **Gerenciador de menu (ligar e desligar módulos)** ✅ 17/12 (0082) | Configurações, só Superadmin: lista do menu por área (Solar, Mobilidade, Geral) com liga/desliga. Desligado some do menu de todos e a tela mostra "módulo desligado"; nada é apagado. Diferente do cargo: o cargo diz **quem** vê; o gerenciador diz **o que a loja usa** |
 | 6 | **C2 exportar relatórios** ✅ 17/12 (0083) | Permissão especial **"Exportar"** no cargo, por área: relatórios de vendas, relatórios solares e planilha de clientes. Sem ela, somem imprimir/PDF e planilha. Cargos existentes vieram com ela marcada |
-| 7 | **Números de gestão que faltam** | Tempo até o primeiro atendimento, estoque parado, cupons, instalações, suporte e equipe |
+| 7 | **Números de gestão que faltam** ✅ 17/12 (0084) | Em Relatórios: tempo até o 1º atendimento solar (conta a partir de 17/12), estoque parado (60 dias) e valor pelo custo, movimentações do período, cupons, instalações (concluídas, atrasadas, fechamento → instalação), suporte por tipo e vendas por pessoa da equipe |
 | 8 | **Telas de detalhe e cadastro no celular** | Detalhe de cliente, chamado, cadastro de produto, Home e destaques, Configurações: revisão uma a uma |
 | 9 | **Conferir o B3** | O B3 parece entregue (peças fora do site 0058, materiais no orçamento 0067, proposta em PDF, reserva no Fechado e "o que comprar" 0068, baixa na instalação). Confirmar na varredura e fechar o item |
 | 10 | **Varredura completa** | Cenários e critérios de aceite por área em `docs/CENARIOS.md`; os principais viram **testes de tela automáticos (Playwright)** que rodam a cada mudança (item G, passo 5); passada em todas as telas no computador e no celular, com cada cargo; corrigir o que aparecer |
@@ -359,13 +359,13 @@ depois (checkout pelo WhatsApp).
 - Telas: valor do estoque hoje (por loja e total), lucro e margem por venda, produto, categoria e loja.
 - Confirmar com o contador: regime tributário (no Simples, em geral o ICMS da compra entra no custo).
 
-### C2. Exportar relatórios 🚧 (permissão feita em 17/12, 0083)
+### C2. Exportar relatórios ✅ (permissão 0083 e números 0084, 17/12)
 - **Tudo que for relatório pode ser exportado**, em **mais de um formato** (planilha Excel/CSV e PDF):
   vendas, lucro e margem, estoque e valor, movimentações (e os que surgirem).
 - Filtros: período e loja (respeitando as lojas de cada pessoa).
 - ✅ **Nova permissão no cargo: "Exportar"** (em Equipe e cargos), por área (vendas, solar, planilha de clientes).
-- Hoje: Relatórios exporta planilha (CSV) e imprime/salva PDF; Clientes exporta planilha. **Falta:** exportar estoque e
-  valor, e movimentações (entram junto com os números de gestão, item 7).
+- ✅ Relatórios exporta planilha (CSV) e imprime/salva PDF, agora com valor do estoque, estoque parado e movimentações
+  (17/12, item 7); Clientes exporta planilha. Excel (.xlsx) próprio não foi feito: o CSV abre no Excel.
 
 ---
 

@@ -137,6 +137,7 @@ dela permite.
 | **Áreas atendidas** | CEPs ou faixas de CEP atendidos, valor da entrega e frete grátis acima de um valor. |
 | **Suporte** | Chamados com conversa, fotos, anotação interna e prazo de 24 h. |
 | **Equipe e cargos** | Quem acessa o painel, com qual cargo, e convites por link. Veja a [seção 8](#8-equipe-cargos-e-convites). |
+| **Relatórios** | Números do período escolhido (este mês, mês anterior, 30/90 dias, este ano ou datas), da loja do seletor e da área. Vendas, lucro e margem, solar (vendido, kWp, conversão). **Números de gestão** (17/12): cupons usados; valor do estoque pelo custo, estoque parado (com saldo e sem venda há mais de 60 dias) e movimentações de estoque do período; tempo até o 1º atendimento dos pedidos solares do site, instalações concluídas e atrasadas e tempo do fechamento à instalação; chamados de suporte por tipo e tempo para resolver; vendas por pessoa da equipe (só na área Geral, para quem vê a equipe). Imprimir/salvar PDF e planilha só para quem tem a permissão "Exportar". |
 | **Configurações** | Desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazos, dados do dono (selo Escolha do Binho). Botão **🧭 Menu do painel** (só o Superadmin): esconde do painel, para toda a equipe, o que a loja não usa (liga/desliga cada item de Solar, Mobilidade e Geral); a tela desligada mostra "Módulo desligado" a quem abrir pelo endereço; nada é apagado e o site não muda. Botão **💳 Pagamentos** (só o Superadmin altera): escolhe a empresa de pagamento (gateway; hoje Mercado Pago, Asaas "em breve"), liga e desliga **Pix online** e **cartão online**, e mostra se a conexão e as chaves estão ok. "Combinar com o vendedor" fica sempre ligado. |
 
 O menu mostra contadores vermelhos para o que precisa de atenção: liberações pendentes, pedidos
@@ -374,6 +375,7 @@ Comparado ao PRD (documento de requisitos):
 | Cadastro de produto sem preço e sem estoque (para fotografar e cadastrar antes de fechar valores) | **Pronto** (17/12): preço a definir, filtro Pendentes e tela Revisar preços e estoque. |
 | Ligar e desligar módulos do painel (gerenciador de menu) | **Pronto** (17/12, 0082): Configurações → Menu do painel. |
 | Avise-me quando o **produto inteiro** é reativado | **Pronto** (17/12, 0081): reativar o produto avisa na hora quem espera nas lojas que têm saldo. |
+| Números de gestão nos relatórios (1º atendimento, estoque parado, cupons, instalações, suporte, equipe) | **Pronto** (17/12, 0084). O tempo do 1º atendimento solar só conta pedidos atendidos a partir de 17/12 (antes não havia onde guardar a hora). |
 | Cadastro de novidades (newsletter) e tela de inscritos com CSV | Não encontrado na loja. |
 | E-mail diário com pendências para a equipe | Depende de e-mail. |
 | Estorno automático no Mercado Pago | Feito manualmente no painel do Mercado Pago. |
@@ -388,6 +390,25 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: números de gestão nos Relatórios (migration 0084)
+
+- Relatórios ganharam um bloco **Números de gestão**, que segue a área e a loja do seletor:
+  - **Cupons usados** no período (usos, desconto dado e vendido com cupom).
+  - **Estoque (Mobilidade):** valor do estoque pelo custo médio (quem tem "Custo e margem"), quantos itens estão
+    **parados** (com saldo e sem venda há mais de 60 dias), a lista dos 20 mais parados e as **movimentações de estoque**
+    do período por tipo (entrada, venda, ajuste, transferência…).
+  - **Energia solar:** **1º atendimento** (mediana do tempo entre o pedido pelo site e a primeira mudança de status,
+    mais quantos esperam agora), instalações concluídas e atrasadas e o tempo do fechamento à instalação.
+  - **Atendimento e equipe (Geral):** chamados abertos, resolvidos, tempo para resolver e tabela por tipo; **vendas por
+    pessoa da equipe** (pedidos com vendedor + orçamentos solares fechados), só para quem vê a equipe.
+- Tudo entra na planilha e no PDF (permissão "Exportar"), sem mudar nada nas exportações.
+- **Banco (0084):** coluna `solar_quotes.first_response_at` gravada por gatilho na primeira saída de "Novo" (pedidos
+antigos ficam sem); consultas `stock_age` e `movement_summary`, feitas no banco para não esbarrar no limite de 1.000
+linhas, liberadas só para o servidor.
+- Testado no navegador (Mobilidade, Solar e Geral; computador e celular).
+- Arquivos: `supabase/migrations/0084_numeros_de_gestao.sql`, `src/app/admin/relatorios/page.tsx`, `src/lib/report-stats.ts`,
+`src/lib/supabase/database.types.ts`. Testes: `tests/unit/numeros-gestao.test.ts`, `tests/db/numeros-gestao.test.ts`.
 
 ### 17/12/2026: permissão "Exportar" nos cargos (migration 0083)
 
