@@ -55,7 +55,7 @@ export function ReportTools({ title }: { title: string }) {
     <div className="flex flex-wrap gap-2 print:hidden">
       <style>{PRINT}</style>
       <button type="button" onClick={() => window.print()} className={btn("default", "sm")}>
-        🖨️ Imprimir tabelas
+        🖨️ Imprimir ou salvar PDF
       </button>
       <button type="button" onClick={() => exportCsv(title)} className={btn("default", "sm")}>
         ⬇️ Exportar planilha

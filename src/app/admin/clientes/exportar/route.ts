@@ -9,7 +9,9 @@ import { fmtDate } from "@/lib/format";
  */
 export async function GET(req: Request) {
   const staff = await getStaff();
-  if (!staff || !can(staff, "customers", "read")) return new Response("Sem permissão.", { status: 403 });
+  // permissão "Baixar a planilha de clientes" (0083): ver a lista não basta
+  if (!staff || !can(staff, "customers", "read") || !can(staff, "customers", "export"))
+    return new Response("Seu cargo não pode baixar a planilha de clientes.", { status: 403 });
 
   const sp = new URL(req.url).searchParams;
   // multiloja: a planilha segue a mesma loja da tela (quem é só de algumas lojas exporta só os clientes delas)

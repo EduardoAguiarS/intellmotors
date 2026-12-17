@@ -129,7 +129,7 @@ dela permite.
 | **Pedidos** | Lista e detalhe de cada pedido: avançar status (separação → entrega/retirada → entregue), confirmar pagamento "combinar com o vendedor", cancelar, mandar mensagem pronta no WhatsApp, **verificar o pagamento no Mercado Pago**. Também registra **pedido manual** (venda feita no balcão ou WhatsApp), que já baixa o estoque. |
 | **Liberação de vendas** | Fila de clientes fora da área que pediram entrega. "Liberar" gera um link único com o frete combinado; "Recusar" fecha a solicitação. |
 | **Cupons** | Cupom de % ou valor fixo, com validade, limite de usos, limite por cliente, valor mínimo e alcance (loja toda, categoria, produto/variação ou produtos "Escolha do Binho"). |
-| **Clientes** | Lista com busca e filtros, detalhe de cada cliente (pedidos, chamados, avise-me) e exportação em planilha (CSV). |
+| **Clientes** | Lista com busca e filtros, detalhe de cada cliente (pedidos, chamados, avise-me) e exportação em planilha (CSV), só para quem tem a permissão "Baixar a planilha de clientes". |
 | **Produtos** | Cadastro completo: fotos (com otimização automática de tamanho), vídeo, variações, preço e promoção, regras de Pix/parcelas próprias, frete grátis ou acréscimo de frete, selo Escolha do Binho. Na lista, a etiqueta dourada ⭐ mostra quem tem o selo, e o filtro **Vitrine** separa: só destaques, só Escolha do Binho, os dois, ou nenhum. **Preço e estoque podem ficar para depois:** sem preço, o produto é salvo **fora do site** ("Preço a definir") e só vai para o site quando tiver preço. O filtro **Pendentes** mostra o que falta em cada um (preço, foto, estoque nunca lançado, custo). A tela **Revisar preços e estoque** junta tudo numa tabela: preço, quantidade contada e custo da loja escolhida, e "Ativo", salvando de uma vez. |
 | **Categorias** | Nome, ícone, descrição e ordem. |
 | **Estoque** | Saldo por variação, histórico de entradas e saídas e ajustes manuais. |
@@ -291,6 +291,12 @@ valem com a área ligada: **ver a equipe toda** (sem ela, a pessoa vê só as ve
 ainda sem dono), **trocar o vendedor** de venda manual em andamento e, para o gestor, **atribuir e trocar o vendedor
 de qualquer venda** e **trocar o responsável de qualquer orçamento**.
 
+**Exportar** — *novo em 17/12/2026.* Mais três caixinhas: **Exportar os relatórios de vendas** (Pedidos),
+**Exportar os relatórios de energia solar** (Energia solar) e **Baixar a planilha de clientes** (Clientes). Sem elas, a
+pessoa vê os relatórios e a lista de clientes na tela, mas não aparecem os botões de imprimir/salvar PDF nem de baixar a
+planilha (e o endereço da planilha de clientes recusa). Os cargos que já existiam vieram com elas marcadas, para nada
+mudar de surpresa: vale desmarcar "Baixar a planilha de clientes" de quem não precisa (a planilha leva CPF e contatos).
+
 **Adicionar pessoa** — *atualizado em 27/10/2026.* Em Equipe e cargos, informe e-mail, nome e cargo.
 
 - **Se a pessoa já tem conta** na loja (e-mail ou Google): entra na equipe na hora.
@@ -382,6 +388,21 @@ Comparado ao PRD (documento de requisitos):
 ---
 
 ## 12. Histórico de mudanças
+
+### 17/12/2026: permissão "Exportar" nos cargos (migration 0083)
+
+- Equipe e cargos ganhou três permissões especiais: **Exportar os relatórios de vendas**, **Exportar os relatórios de
+energia solar** e **Baixar a planilha de clientes**. Sem elas, somem os botões de imprimir/salvar PDF e de planilha em
+Relatórios (e o de planilha em Clientes), e o endereço da planilha de clientes recusa.
+- Em Relatórios na área Geral (vendas e solar juntos), os botões só aparecem para quem pode exportar as duas partes.
+- O botão "Imprimir tabelas" virou **"Imprimir ou salvar PDF"** (o PDF sai pela janela de impressão do navegador).
+- **Banco (0083):** ação `export` em `role_permissions`. Os cargos que já viam pedidos, solar ou clientes receberam
+`export` na migration (no dev: o Vendedor ficou com relatórios de vendas e planilha de clientes).
+- Testado no navegador: as três caixinhas no cargo e os botões em Relatórios. O caso "sem permissão" não foi testado no
+navegador (só há conta de Superadmin no dev); está garantido no código da tela e no endereço da planilha.
+- Arquivos: `supabase/migrations/0083_exportar_relatorios.sql`, `src/lib/permissions.ts`, `src/app/admin/relatorios/page.tsx`,
+`src/components/admin/report-tools.tsx`, `src/app/admin/clientes/page.tsx`, `src/app/admin/clientes/exportar/route.ts`.
+Teste: `tests/db/exportar.test.ts`.
 
 ### 17/12/2026: gerenciador de menu do painel (migration 0082)
 
@@ -1440,6 +1461,8 @@ invalida as inscrições: cada pessoa precisa ativar de novo.
 - [ ] **Contato da loja** em `src/lib/store.ts`: WhatsApp, endereço e horário (aparecem no site e nas mensagens).
 - [ ] **Painel → Configurações:** desconto do Pix, parcelas, parcela mínima, tempo de reserva, prazo do link
       de liberação, dados do dono (selo Escolha do Binho).
+- [ ] **Painel → Equipe e cargos:** revisar em cada cargo as caixinhas de **Exportar** (principalmente "Baixar a
+      planilha de clientes", que leva CPF e contatos).
 - [ ] **Painel → Configurações → Menu do painel:** desligar o que a loja não vai usar (ex.: cupons, liberação de vendas).
 - [ ] **Painel → Áreas atendidas:** CEPs/faixas reais e valores de entrega.
 - [ ] **Catálogo:** produtos com fotos, preços e estoque reais; categorias na ordem certa; destaques e banners.

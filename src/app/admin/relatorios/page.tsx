@@ -139,6 +139,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const area = (await getAdminAreaCookie()) ?? "geral";
   const showMob = canOrders && area !== "solar";
   const showSolar = canSolar && area !== "mobilidade";
+  // permissão "Exportar" do cargo (0083): imprimir/PDF e planilha só para quem pode tirar os dados de todas as partes na tela
+  const canExport = (!showMob || can(staff, "orders", "export")) && (!showSolar || can(staff, "solar", "export"));
 
   const r = reportRange(await searchParams);
   const scope = await getStoreScope(staff.user_id);
@@ -302,7 +304,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Relatórios"
         desc={`${fmtDay(r.de)} a ${fmtDay(r.ate)}${storeLabel ? ` · 🏬 ${storeLabel}` : ""}${area === "geral" ? " · Geral" : area === "solar" ? " · Energia solar" : " · Mobilidade"}`}
-        actions={<ReportTools title={`Relatorio Intell ${r.de} a ${r.ate}`} />}
+        actions={canExport ? <ReportTools title={`Relatorio Intell ${r.de} a ${r.ate}`} /> : undefined}
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-2 print:hidden">
