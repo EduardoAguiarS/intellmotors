@@ -16,6 +16,7 @@ import { InstallApp } from "@/components/admin/install-app";
 import { StoreSwitcher } from "@/components/admin/store-switcher";
 import { getStoreScope, storeFilterIds } from "@/lib/admin-store";
 import { LogoutForm, PushOwnerSync } from "@/components/admin/push-device";
+import { ADMIN_NAV as nav, menuKey, offPathFor } from "@/lib/admin-nav";
 
 /*
  * App do painel no celular (PWA): manifesto em public/painel.webmanifest, ícones em /pwa/app-icon,
@@ -34,49 +35,6 @@ export const viewport: Viewport = {
   themeColor: "#14161A",
   viewportFit: "cover", // ocupa a tela toda no iPhone (o topo e a barra de baixo respeitam o "risco")
 };
-
-type Item = { href: string; label: string; short: string; icon: string; module: string | null; area: AdminArea | null; soon?: boolean };
-
-// Painel por área (ROADMAP A4): área null = aparece nas três (Painel e Notificações).
-// Produtos, Categorias e Home aparecem em Solar e em Mobilidade, com o nome de cada área.
-// soon: true = tela ainda não construída; short: nome curto da barra de baixo do celular
-const nav: Item[] = [
-  { href: "/admin", label: "Painel", short: "Início", icon: "📊", module: null, area: null },
-  { href: "/admin/notificacoes", label: "Notificações", short: "Avisos", icon: "🔔", module: null, area: null },
-  // ☀️ Solar
-  { href: "/admin/solar", label: "Orçamentos", short: "Orçamentos", icon: "☀️", module: "solar", area: "solar" },
-  { href: "/admin/agenda", label: "Agenda", short: "Agenda", icon: "📅", module: "agenda", area: "solar" },
-  { href: "/admin/produtos", label: "Kits", short: "Kits", icon: "🔆", module: "products", area: "solar" },
-  { href: "/admin/produtos?tipo=pecas", label: "Peças e materiais", short: "Peças", icon: "🔩", module: "products", area: "solar" },
-  { href: "/admin/estoque", label: "Estoque de peças", short: "Estoque", icon: "📋", module: "inventory", area: "solar" },
-  { href: "/admin/categorias", label: "Categorias de kits", short: "Categorias", icon: "🗂️", module: "products", area: "solar" },
-  { href: "/admin/solar/perguntas", label: "Perguntas do formulário", short: "Perguntas", icon: "📝", module: "solar", area: "solar" },
-  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "solar", area: "solar" },
-  { href: "/admin/home", label: "Home solar: banners e kits", short: "Home", icon: "🖼️", module: "content", area: "solar" },
-  // 🛵 Mobilidade
-  { href: "/admin/pedidos", label: "Pedidos", short: "Pedidos", icon: "📦", module: "orders", area: "mobilidade" },
-  { href: "/admin/liberacoes", label: "Liberação de vendas", short: "Liberações", icon: "📍", module: "releases", area: "mobilidade" },
-  { href: "/admin/cupons", label: "Cupons", short: "Cupons", icon: "🏷️", module: "coupons", area: "mobilidade" },
-  { href: "/admin/produtos", label: "Produtos", short: "Produtos", icon: "🛴", module: "products", area: "mobilidade" },
-  { href: "/admin/categorias", label: "Categorias", short: "Categorias", icon: "🗂️", module: "products", area: "mobilidade" },
-  { href: "/admin/estoque", label: "Estoque", short: "Estoque", icon: "📋", module: "inventory", area: "mobilidade" },
-  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "mobilidade" },
-  { href: "/admin/home", label: "Home e destaques", short: "Home", icon: "🖼️", module: "content", area: "mobilidade" },
-  // ⚙️ Geral
-  { href: "/admin/relatorios", label: "Relatórios", short: "Relatórios", icon: "📈", module: "orders", area: "geral" },
-  { href: "/admin/metas", label: "Metas do mês", short: "Metas", icon: "🎯", module: "stores", area: "geral" },
-  { href: "/admin/desempenho", label: "Desempenho", short: "Desempenho", icon: "🏆", module: null, area: "geral" },
-  { href: "/admin/visao-lojas", label: "Visão das lojas", short: "Lojas", icon: "🗺️", module: "staff", area: "geral" },
-  { href: "/admin/erros", label: "Erros do site", short: "Erros", icon: "🧯", module: "settings", area: "geral" },
-  { href: "/admin/seguranca", label: "Duas etapas", short: "2 etapas", icon: "🔐", module: null, area: "geral" },
-  { href: "/admin?tour=1", label: "Ver o tour", short: "Tour", icon: "🧭", module: null, area: "geral" },
-  { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: "👤", module: "customers", area: "geral" },
-  { href: "/admin/suporte", label: "Suporte", short: "Suporte", icon: "🛠️", module: "support", area: "geral" },
-  { href: "/admin/lojas", label: "Lojas", short: "Lojas", icon: "🏬", module: "stores", area: "geral" },
-  { href: "/admin/areas", label: "Áreas atendidas", short: "Áreas", icon: "🗺️", module: "areas", area: "geral" },
-  { href: "/admin/equipe", label: "Equipe e cargos", short: "Equipe", icon: "🔐", module: "staff", area: "geral" },
-  { href: "/admin/config", label: "Configurações", short: "Ajustes", icon: "⚙️", module: "settings", area: "geral" },
-];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // Login do painel (/admin/entrar): sem menu e sem exigir cargo. O caminho vem do middleware.
@@ -122,13 +80,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     releasesQuery = releasesQuery.in("store_id", storeIds);
     ticketsQuery = ticketsQuery.in("store_id", storeIds);
   }
-  const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }, { count: myAppointments }] = await Promise.all([
+  const [{ count: pendingReleases }, { count: awaitingSeller }, { count: openTickets }, { count: myAppointments }, { data: menuCfg }] = await Promise.all([
     releasesQuery,
     awaitingQuery,
     ticketsQuery,
     // agenda: também aparece para quem foi escalado em algum compromisso (mesmo sem a área "Agenda" no cargo)
     supabase.from("appointment_staff").select("*", { count: "exact", head: true }).eq("user_id", staff.user_id),
+    // gerenciador de menu (0082): itens desligados pelo Superadmin
+    supabase.from("store_settings").select("hidden_menu").eq("id", 1).maybeSingle(),
   ]);
+  const hidden = new Set<string>(menuCfg?.hidden_menu ?? []);
+  // tela desligada no gerenciador de menu (aberta pelo endereço ou por um aviso): mostra o aviso no lugar dela
+  const offItem = offPathFor(pathname, hidden);
   const badges: Record<string, number> = {
     "/admin/liberacoes": pendingReleases ?? 0,
     "/admin/pedidos": awaitingSeller ?? 0,
@@ -136,7 +99,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
 
   const allowed = nav.filter(
-    (i) => !i.soon && (i.href === "/admin/agenda" ? can(staff, "agenda", "read") || (myAppointments ?? 0) > 0 : !i.module || can(staff, i.module, "read"))
+    (i) => !i.soon && !hidden.has(menuKey(i)) && (i.href === "/admin/agenda" ? can(staff, "agenda", "read") || (myAppointments ?? 0) > 0 : !i.module || can(staff, i.module, "read"))
   );
   // áreas que o cargo vê (pelo menos uma tela); com uma só, a chave nem aparece
   const areas = (["solar", "mobilidade", "geral"] as const).filter((a) => allowed.some((i) => i.area === a));
@@ -214,7 +177,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <SetupChecklist staff={staff} />
               </>
             )}
-        {children}
+        {offItem ? <ModuleOff label={offItem.label} superadmin={staff.role.is_superadmin} /> : children}
       </main>
 
       <AdminMobileNav name={staff.display_name ?? "Operador"} role={staff.role.name} />
@@ -225,5 +188,25 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <PushOwnerSync userId={staff.user_id} />
     </div>
     </AdminAreaProvider>
+  );
+}
+
+/** Tela desligada no gerenciador de menu (0082). Nada foi apagado: religar devolve tudo como estava. */
+function ModuleOff({ label, superadmin }: { label: string; superadmin: boolean }) {
+  return (
+    <div className="mx-auto mt-10 max-w-md rounded-2xl bg-white p-8 text-center ring-1 ring-line">
+      <div className="text-4xl">🔕</div>
+      <h1 className="font-display mt-3 text-xl font-bold">Módulo desligado</h1>
+      <p className="mt-2 text-sm text-muted">
+        <b className="text-ink">{label}</b> foi desligado do painel desta loja. Nenhum dado foi apagado.
+        {superadmin ? " Para usar de novo, religue no menu do painel." : " Se precisar, fale com o responsável pelo painel."}
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link href="/admin" className="rounded-full border border-line px-4 py-2 text-sm font-semibold">Voltar ao painel</Link>
+        {superadmin && (
+          <Link href="/admin/config/menu" className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">Religar no menu do painel</Link>
+        )}
+      </div>
+    </div>
   );
 }

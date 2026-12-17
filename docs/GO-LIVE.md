@@ -22,7 +22,7 @@ registrar e redirecionar).
 Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual.
 
 **Banco novo:** começa vazio (nenhum dado atual é real). `supabase db push --dry-run` e depois `db push` com as migrations
-**0001 a 0081**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
+**0001 a 0082**; publicar as Edge Functions (`mp-webhook` exige `MP_WEBHOOK_SECRET` em produção). Em
 **Authentication**: política de senha (8+, letras e números), proteção contra senhas vazadas, MFA (TOTP) ligado.
 **Security Advisor** sem alertas.
 
@@ -33,7 +33,7 @@ Total fixo ≈ **US$ 45/mês** (+ IOF do cartão internacional). Domínio: anual
 4. Resend (domínio verificado) → SMTP no Supabase Auth. Turnstile (seção 7: Vercel primeiro, Supabase depois). Push (VAPID). Pagamento online **desligado** em Configurações → Pagamentos (o Mercado Pago entra depois, seções 4 e 5).
 5. Primeiro acesso: o Superadmin ativa as **duas etapas** (obrigatórias em produção).
 6. **Cadastro do zero:** lojas (razão social, CNPJ, IE, endereço do CNPJ: Av. Tiradentes, 646, Sala 01, Centro) →
-áreas e frete → configurações → categorias → produtos e fotos → kits e peças → estoque inicial (com NF) → equipe
+áreas e frete → configurações (e o menu do painel: desligar o que a loja não usa) → categorias → produtos e fotos → kits e peças → estoque inicial (com NF) → equipe
 (convites, cargos, comissão e metas) → perguntas do formulário solar → banners.
 7. **Testes em produção antes de divulgar:** compra real pequena (Pix e cartão) e estorno; cadastro e "esqueci a senha"
 chegando por e-mail; aviso no celular; recibo e comprovante pelo QR; proposta solar; login com Google (se usar).

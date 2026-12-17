@@ -28,7 +28,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Configurações"
         desc="Regras de pagamento e do checkout. Produtos podem ter exceções no próprio cadastro."
-        actions={<Link href="/admin/config/pagamentos" className={btn("dark", "sm")}>💳 Pagamentos</Link>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/config/pagamentos" className={btn("dark", "sm")}>💳 Pagamentos</Link>
+            {staff.role.is_superadmin && <Link href="/admin/config/menu" className={btn("default", "sm")}>🧭 Menu do painel</Link>}
+          </div>
+        }
       />
       <Flash ok={ok} erro={erro} />
 
